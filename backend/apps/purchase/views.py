@@ -6734,12 +6734,20 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
             qs = qs.filter(payment_category='REFUND')
         elif kind == 'freight':
             qs = qs.filter(freight__isnull=False)
-        # ack=pending → freight payments awaiting finance acknowledgement.
+        # Lifecycle filters (every payment, not just freight):
+        #   ack=pending      → awaiting finance acknowledgement (PENDING_ACK)
+        #   ack=to_tally     → acknowledged but not yet keyed into Tally
+        #   ack=acknowledged → acknowledged (any)
+        #   ack=in_tally     → entered in Tally
         ack = (self.request.query_params.get('ack') or '').strip().lower()
         if ack == 'pending':
-            qs = qs.filter(freight__isnull=False, ack_status='PENDING_ACK')
+            qs = qs.filter(ack_status='PENDING_ACK')
+        elif ack == 'to_tally':
+            qs = qs.filter(ack_status='ACKNOWLEDGED', tally_entered_at__isnull=True)
         elif ack in ('ack', 'acknowledged'):
             qs = qs.filter(ack_status='ACKNOWLEDGED')
+        elif ack in ('in_tally', 'entered'):
+            qs = qs.filter(tally_entered_at__isnull=False)
         if self._slim():
             # Narrow the COLUMNS as well as the fields. select_related('bill')
             # pulls all 39 VendorBill columns and 38 Vendor columns for every
@@ -6751,7 +6759,7 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
                 'payment_mode', 'status', 'vendor', 'bill', 'bank_account',
                 # freight-payment columns for the hub list + ack panel.
                 'freight', 'freight__advice_no', 'transporter', 'transporter__name',
-                'tally_voucher_no', 'utr', 'ack_status',
+                'tally_voucher_no', 'utr', 'ack_status', 'tally_entered_at',
                 'vendor__vendor_name', 'vendor__vendor_type',
                 # name key + company for the on-account chip's Transporter-master
                 # fallback (outward/local freight payees have no bill to infer from).
@@ -6882,6 +6890,38 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
     # It changes no value and no filter. Where rows tie, it fixes the order
     # they come back in instead of leaving it to chance.
     ordering = ['-payment_date', '-id']
+
+    @action(detail=True, methods=['post'])
+    def acknowledge(self, request, pk=None):
+        """Finance-manager acknowledgement of ANY payment (PENDING_ACK ->
+        ACKNOWLEDGED). Finance Manager + Admin only; only an acknowledged
+        payment can be marked entered in Tally."""
+        from .payment_lifecycle import acknowledge as _ack, can_finance_act, lifecycle_state
+        from .serializers import PaymentMadeSerializer
+        payment = self.get_object()
+        if not can_finance_act(request.user):
+            return Response({'error': 'Only a Finance Manager or Admin can acknowledge a payment.'}, status=status.HTTP_403_FORBIDDEN)
+        _ack(payment, request.user)
+        data = PaymentMadeSerializer(payment).data
+        data['lifecycle_state'] = lifecycle_state(payment)
+        return Response(data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='mark-entered')
+    def mark_entered(self, request, pk=None):
+        """Mark a payment as keyed into Tally (ACKNOWLEDGED -> ENTERED_IN_TALLY).
+        Finance Manager + Admin only; must be acknowledged first."""
+        from .payment_lifecycle import mark_entered_in_tally, can_finance_act, lifecycle_state
+        from .serializers import PaymentMadeSerializer
+        payment = self.get_object()
+        if not can_finance_act(request.user):
+            return Response({'error': 'Only a Finance Manager or Admin can mark a payment entered in Tally.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            mark_entered_in_tally(payment, request.user)
+        except ValueError as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        data = PaymentMadeSerializer(payment).data
+        data['lifecycle_state'] = lifecycle_state(payment)
+        return Response(data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):

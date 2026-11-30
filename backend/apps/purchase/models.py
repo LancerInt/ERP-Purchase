@@ -3753,11 +3753,20 @@ class PaymentMade(BaseModel):
     )
     ack_status = models.CharField(
         max_length=14, blank=True, default='', choices=ACK_STATUS_CHOICES, db_index=True,
-        help_text='Finance-manager acknowledgement state for a freight payment.')
+        help_text='Finance-manager acknowledgement state (every payment).')
     acknowledged_by = models.ForeignKey(
         'auth.User', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='acknowledged_payments')
     acknowledged_at = models.DateTimeField(null=True, blank=True)
+    # Step after acknowledgement: the payment has been keyed into Tally (same
+    # voucher no + UTR). Only an ACKNOWLEDGED payment can be marked entered, and
+    # only an entered payment can reconcile against the bank statement.
+    tally_entered_at = models.DateTimeField(
+        null=True, blank=True, db_index=True,
+        help_text='When this payment was keyed into Tally (after acknowledgement).')
+    tally_entered_by = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tally_entered_payments')
     # The UTR / bank reference captured for a freight payment, so it can be keyed
     # into Tally and later matched to the imported bank statement line. (reference_no
     # already exists for Tally-import refs; utr is the ERP-entered bank UTR.)
@@ -3810,6 +3819,11 @@ class PaymentMade(BaseModel):
             last = PaymentMade.objects.filter(payment_no__startswith=prefix).order_by('-payment_no').first()
             num = int(last.payment_no.split('-')[-1]) + 1 if last else 1
             self.payment_no = f"{prefix}{num:05d}"
+        # Every NEW payment enters the lifecycle at PENDING_ACK (a Finance
+        # Manager must acknowledge it). Existing rows are back-stamped by the
+        # 0014 data migration, so this only affects records created from now on.
+        if self._state.adding and not self.ack_status:
+            self.ack_status = 'PENDING_ACK'
         super().save(*args, **kwargs)
 
 

@@ -10,8 +10,30 @@ import useApiData from '../../../hooks/useApiData.js';
 import CustomSelect from '@/components/ui/CustomSelect';
 import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
 import { CTRL_ROW, CTRL_FIELD } from '@/components/common/controls';
-import FreightAckPanel from '../../freight/components/FreightAckPanel';
+import PaymentFinanceQueue from '../components/PaymentFinanceQueue';
 import { formatDate, formatCurrency } from '@/utils/formatters';
+
+// Lifecycle pill — the five states every payment moves through. Derived field
+// `lifecycle_state` from the API drives it.
+const LIFE = {
+  PENDING_ACK: { label: 'Pending ack', cls: 'bg-amber-50 text-amber-700 border-amber-200', step: 1 },
+  ACKNOWLEDGED: { label: 'Acknowledged', cls: 'bg-sky-50 text-sky-700 border-sky-200', step: 2 },
+  ENTERED_IN_TALLY: { label: 'In Tally', cls: 'bg-violet-50 text-violet-700 border-violet-200', step: 3 },
+  RECONCILED: { label: 'Reconciled', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', step: 4 },
+};
+function LifecyclePill({ state }) {
+  const m = LIFE[state] || LIFE.PENDING_ACK;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold ${m.cls}`}>
+      <span className="flex gap-0.5">
+        {[1, 2, 3, 4].map((i) => (
+          <span key={i} className={`h-1 w-2.5 rounded-sm ${i <= m.step ? 'bg-current opacity-80' : 'bg-current opacity-20'}`} />
+        ))}
+      </span>
+      {m.label}
+    </span>
+  );
+}
 
 // A payment is Tally-side ONLY when it carries a bank/Day-Book reference — the
 // BK-… voucher a bank-statement import writes into reference_no (or the API's
@@ -314,6 +336,9 @@ export default function PaymentEntries() {
     { key: 'amount', label: 'Amount', sortable: true,
       footer: () => <span className="tabular-nums font-semibold">{formatCurrency(total)}</span>,
       render: (v) => <span className="tabular-nums font-semibold text-slate-800">{formatCurrency(v)}</span> },
+    // Lifecycle state — the five states every payment moves through.
+    { key: 'lifecycle_state', label: 'Lifecycle', sortable: true,
+      render: (v) => <LifecyclePill state={v} /> },
   ];
 
   const hasFilter = period.range || company || kind || cats.size > 0 || src || q.trim();
@@ -346,10 +371,10 @@ export default function PaymentEntries() {
       <PageHeader  title="Payment Entries"
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Payment Entries' }]} />
 
-      {/* Finance-manager acknowledgement of freight payments — this is the one
-          payments page for all modules, so freight acks happen here too. Only
-          an acknowledged freight payment is cleared to be keyed into Tally. */}
-      <FreightAckPanel onChange={refetch} />
+      {/* Finance queue — one place for the finance actions on EVERY payment:
+          acknowledge, then mark entered in Tally. Gated to Finance Manager +
+          Admin. This is the one payments page for all modules. */}
+      <PaymentFinanceQueue onChange={refetch} />
 
       {/* Tabs: the plain entries list, and a By-Category reconciliation that
           sums to the Amount Paid total. */}

@@ -5518,6 +5518,10 @@ class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
     freight_no = serializers.CharField(source='freight.advice_no', read_only=True, default='')
     ack_status_display = serializers.CharField(source='get_ack_status_display', read_only=True, default='')
     acknowledged_by_name = serializers.CharField(source='acknowledged_by.username', read_only=True, default='')
+    tally_entered_by_name = serializers.CharField(source='tally_entered_by.username', read_only=True, default='')
+    # The derived lifecycle state (PENDING_ACK / ACKNOWLEDGED / ENTERED_IN_TALLY
+    # / RECONCILED) — the single source of truth for the row's progress pill.
+    lifecycle_state = serializers.SerializerMethodField()
     payee_name = serializers.SerializerMethodField()
     # The VENDOR master's category (vendor_type: RAW_MATERIAL / PACKING_MATERIAL /
     # EXPENSE / ...). Lets the Payment Entries list show a spend category even for an
@@ -5571,12 +5575,16 @@ class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'company_code', 'company_name', 'bank_account', 'bank_account_code', 'bank_account_name',
             # freight-payment fields
             'freight', 'freight_no', 'transporter', 'transporter_name', 'payee_name',
-            'tally_voucher_no', 'utr', 'ack_status', 'ack_status_display',
-            'acknowledged_by', 'acknowledged_by_name', 'acknowledged_at',
+            'tally_voucher_no', 'utr',
+            # lifecycle (every payment)
+            'ack_status', 'ack_status_display', 'acknowledged_by', 'acknowledged_by_name',
+            'acknowledged_at', 'tally_entered_at', 'tally_entered_by', 'tally_entered_by_name',
+            'lifecycle_state',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'payment_no', 'tally_voucher_no', 'ack_status',
-                            'acknowledged_by', 'acknowledged_at', 'created_at', 'updated_at']
+                            'acknowledged_by', 'acknowledged_at', 'tally_entered_at',
+                            'tally_entered_by', 'created_at', 'updated_at']
         extra_kwargs = {
             'vendor': {'required': False, 'allow_null': True},
             'payment_mode': {'required': False},
@@ -5594,6 +5602,10 @@ class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
         if obj.transporter_id:
             return getattr(obj.transporter, 'name', '') or ''
         return getattr(obj.vendor, 'vendor_name', '') or ''
+
+    def get_lifecycle_state(self, obj):
+        from .payment_lifecycle import lifecycle_state
+        return lifecycle_state(obj)
 
     def get_company_code(self, obj):
         c = getattr(obj.vendor, 'company', None) or getattr(obj.transporter, 'company', None)
@@ -5769,7 +5781,9 @@ class PaymentMadeListSerializer(PaymentMadeSerializer):
             'is_transfer', 'payment_category',
             # freight-payment columns
             'freight', 'freight_no', 'transporter', 'transporter_name', 'payee_name',
-            'tally_voucher_no', 'utr', 'ack_status', 'ack_status_display',
+            'tally_voucher_no', 'utr',
+            # lifecycle (every payment)
+            'ack_status', 'ack_status_display', 'tally_entered_at', 'lifecycle_state',
         ]
 
 
