@@ -31,7 +31,6 @@ export const NAV_SECTIONS = [
     tabLabel: 'Freight',
     groupIcon: Truck,
     items: [
-      { name: 'Analytics', path: '/freight/dashboard', module: 'Freight Analytics', icon: BarChart3 },
       // ONE Freight entry — the list page already carries Inward / Outward /
       // Local as tabs, so three separate sidebar items were redundant. The
       // dedicated direction routes still exist for the tabs and deep links.
@@ -114,7 +113,6 @@ export const NAV_SECTIONS = [
       // One tabbed Freight page (Inward / Local tabs, like Bills) + Payments + Analytics.
       { name: 'Freight', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
       { name: 'Freight Payments', path: '/freight/payments', module: 'Freight Payment', icon: CreditCard },
-      { name: 'Analytics', path: '/freight/dashboard', module: 'Freight Analytics', icon: BarChart3 },
     ],
   },
   {
@@ -455,7 +453,6 @@ export const ROLE_ITEM_WHITELIST = {
       '/expenses/bills',            // Expense Bills
     ] },
     { section: 'freight_wage', items: [
-      '/freight/dashboard',         // Analytics (Freight Analytics)
       '/freight/bills',             // Freight Bills
       '/freight/payments',          // Freight Payments
     ] },

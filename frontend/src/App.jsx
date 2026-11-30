@@ -151,7 +151,6 @@ const PurchaseTdsReconcile = lazy(() => import('./pages/purchase/tds-reconcile/i
 const VendorCustomerReport = lazy(() => import('./pages/reports/vendor-customer/index.jsx'));
 const ReportsSummary = lazy(() => import('./pages/reports/summary/index.jsx'));
 const TwoWayFreight = lazy(() => import('./pages/freight/two-way/index.jsx'));
-const FreightDashboard = lazy(() => import('./pages/freight/dashboard/index.jsx'));
 const FreightWorkspace = lazy(() => import('./pages/freight/workspace/index.jsx'));
 const FreightBills = lazy(() => import('./pages/freight/bills/index.jsx'));
 const PurchaseExpenses = lazy(() => import('./pages/purchase/expenses/index.jsx'));
@@ -694,7 +693,6 @@ function App() {
           <Route path="/freight/lorry-review" element={<ProtectedRoute module="Sales Freight"><LorryFreightReview /></ProtectedRoute>} />
           <Route path="/freight/local"       element={<ProtectedRoute module="Local Freight"><LocalFreightList /></ProtectedRoute>} />
           <Route path="/freight/two-way"     element={<ProtectedRoute module="Freight Advice"><TwoWayFreight /></ProtectedRoute>} />
-          <Route path="/freight/dashboard"   element={<ProtectedRoute module="Freight Analytics"><FreightDashboard /></ProtectedRoute>} />
           <Route path="/freight/workspace"   element={<ProtectedRoute module="Freight Analytics"><FreightWorkspace /></ProtectedRoute>} />
           <Route path="/freight/bills"       element={<ProtectedRoute module="Freight Advice"><FreightBills /></ProtectedRoute>} />
           <Route path="/freight/local/new"   element={<ProtectedRoute module="Local Freight" action="create"><LocalFreightCreate /></ProtectedRoute>} />
