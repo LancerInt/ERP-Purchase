@@ -6980,6 +6980,45 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
                       .values('_b').annotate(n=Count('id'), bal=Sum(_BAL)).order_by('-bal'))
         ]
 
+        # Per-category drill-down for the Payables Overview — each category can be
+        # expanded BILL-WISE (one row per still-owing bill) and VENDOR-WISE (one row
+        # per vendor with their bill count + owing total). Only bills with a balance
+        # are listed, same period scope as by_category above. Bill rows are capped so
+        # a huge category doesn't bloat the payload; vendor rows aggregate everything.
+        _DETAIL_BILL_CAP = 200
+        _owing = (bp.exclude(status='PAID').annotate(_b=_bucket, _bal=_BAL)
+                  .filter(_bal__gt=0))
+        by_category_detail = {}
+        for key in {r['key'] for r in by_category}:
+            qs = _owing.filter(_b=key)
+            # Vendor-wise: group by vendor, count + owing total, biggest first.
+            vendors = [
+                {'vendor_id': v['vendor_id'], 'vendor': v['vendor__vendor_name'] or '—',
+                 'count': v['n'] or 0, 'outstanding': _m(v['bal'])}
+                for v in (qs.values('vendor_id', 'vendor__vendor_name')
+                          .annotate(n=Count('id'), bal=Sum('_bal')).order_by('-bal'))
+            ]
+            # Bill-wise: one row per bill, biggest balance first (capped).
+            bill_rows = list(
+                qs.order_by('-_bal').values(
+                    'id', 'bill_no', 'vendor_invoice_no', 'bill_date',
+                    'vendor__vendor_name', 'total_amount', 'amount_paid', '_bal')[:_DETAIL_BILL_CAP]
+            )
+            bills_list = [
+                {'id': b['id'], 'bill_no': b['bill_no'],
+                 'vendor_invoice_no': b['vendor_invoice_no'] or '',
+                 'bill_date': b['bill_date'].isoformat() if b['bill_date'] else None,
+                 'vendor': b['vendor__vendor_name'] or '—',
+                 'total': _m(b['total_amount']), 'paid': _m(b['amount_paid']),
+                 'outstanding': _m(b['_bal'])}
+                for b in bill_rows
+            ]
+            by_category_detail[key] = {
+                'vendors': vendors,
+                'bills': bills_list,
+                'bills_truncated': qs.count() > _DETAIL_BILL_CAP,
+            }
+
         payload = {
             'period': {'key': period, 'from': d_from.isoformat(), 'to': d_to.isoformat()},
             'rollforward': {
@@ -6997,6 +7036,7 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
                 'open': {'count': op['n'] or 0, 'balance': _m(op['b'])},
             },
             'by_category': by_category,
+            'by_category_detail': by_category_detail,
         }
 
         # ?by_month=1 — a month-by-month roll-forward (Opening + Purchases − Payments

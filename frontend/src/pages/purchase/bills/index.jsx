@@ -5,7 +5,7 @@ import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import { Button } from '../../../components/ui';
-import { Pencil, Trash2, Eye, RefreshCw, CheckCheck, FilePen, BarChart3 } from 'lucide-react';
+import { Pencil, Trash2, Eye, RefreshCw, CheckCheck, FilePen, BarChart3, Image as ImageIcon } from 'lucide-react';
 import ManualBillModal from './ManualBillModal';
 import MobileListCards from '../components/MobileListCards';
 import BillQuickView, { billSource } from './BillQuickView.jsx';
@@ -598,6 +598,19 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
     },
 
     {
+      // Attachment — open the bill's quick-view, which shows the uploaded
+      // invoice document (image thumbnail + full-size viewer).
+      key: 'attachment', label: 'Attachment', sortable: false,
+      render: (_, row) => (
+        <button type="button" onClick={(e) => { e.stopPropagation(); openQuick(row.id); }}
+          title="View attached invoice"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 hover:border-indigo-400 hover:text-indigo-800 hover:bg-indigo-50 transition">
+          <ImageIcon size={13} /> View
+        </button>
+      ),
+    },
+
+    {
       key: 'actions', label: '', sortable: false,
       render: (_, row) => (
         <div className="flex items-center gap-1">
@@ -625,7 +638,7 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
     'bill_date', 'due_date', 'subtotal', 'discount_amount', 'tax_amount',
     'total_amount', 'status', 'notes', 'terms_and_conditions',
   ]);
-  const NEVER_HIDE_COLUMNS = new Set(['actions', 'vendor_invoice_no']);
+  const NEVER_HIDE_COLUMNS = new Set(['actions', 'vendor_invoice_no', 'attachment']);
   const visibleColumns = columns.filter((col) => {
     // The Freight (other_charges) column is meaningful only in the Freight view.
     if (col.key === 'other_charges') return isFreightView;

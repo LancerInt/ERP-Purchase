@@ -43,6 +43,7 @@ from purchase.dashboard_views import (
     PurchaseAccountsSummaryView, PurchaseLedgerView,
 )
 from purchase.freight_overview_views import FreightOverviewView
+from purchase.freight_workspace_views import FreightWorkspaceView, FreightLedgerView
 from purchase.category_views import (
     PurchaseByCategoryView, PurchaseByCategoryItemsView, ExpenseVouchersView,
 )
@@ -55,6 +56,7 @@ from inventory.views import StockDeclarationViewSet
 from ai_parser.gst2b_views import Gst2BUploadView, Gst2BListView, Gst2BReportView
 from bank.views import BankAccountViewSet, BankStatementUploadViewSet
 from finance.ledger_views import VendorLedgerEntriesView
+from finance.bank_views import BankPositionView, BankAccountLedgerView
 from ai_parser.scan_views import (
     ScanUploadView, ScanBatchListView, ScanBatchDetailView, ScanBillDetailView,
     ScanBillActionView, ScanSuggestView, GstinLookupView, ScanConvertedView,
@@ -159,6 +161,10 @@ urlpatterns = [
     # Vendor Ledger — running statement per vendor (bills vs payments).
     path('api/finance/vendor-ledger-entries/', VendorLedgerEntriesView.as_view(), name='finance-vendor-ledger-entries'),
 
+    # Bank Position — per-account opening/inflow/outflow/closing (Cash & Bank).
+    path('api/finance/bank-position/', BankPositionView.as_view(), name='finance-bank-position'),
+    path('api/finance/bank-account-ledger/', BankAccountLedgerView.as_view(), name='finance-bank-account-ledger'),
+
     # Optional lookups not shipped here (finance/sales) — empty so UI resolves.
     path('api/finance/ledgers/', empty_list, name='finance-ledgers-stub'),
     path('api/sales/receivables/', empty_list, name='sales-receivables-stub'),
@@ -179,6 +185,8 @@ urlpatterns = [
     path('api/purchase/vendor-activity/', PurchaseVendorActivityView.as_view(), name='purchase-vendor-activity'),
     path('api/purchase/accounts-summary/', PurchaseAccountsSummaryView.as_view(), name='purchase-accounts-summary'),
     path('api/purchase/freight-overview/', FreightOverviewView.as_view(), name='freight-overview'),
+    path('api/purchase/freight-workspace/', FreightWorkspaceView.as_view(), name='freight-workspace'),
+    path('api/purchase/freight-ledger/', FreightLedgerView.as_view(), name='freight-ledger'),
     path('api/purchase/by-category/', PurchaseByCategoryView.as_view(), name='purchase-by-category'),
     path('api/purchase/by-category/items/', PurchaseByCategoryItemsView.as_view(), name='purchase-by-category-items'),
     path('api/purchase/expense-vouchers/', ExpenseVouchersView.as_view(), name='purchase-expense-vouchers'),

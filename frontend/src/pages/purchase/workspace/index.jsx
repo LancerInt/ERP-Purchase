@@ -16,11 +16,12 @@ import {
   Shield, RotateCcw, Clock, Users as UsersIcon, Star,
   UserX, UserPlus, Target, BarChart3, ArrowLeftRight,
   Loader2, X, Calendar, Sparkles, Check, Building2, GitBranch,
-  FileSpreadsheet, FileText, Award,
+  FileSpreadsheet, FileText, Award, Image as ImageIcon,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import apiClient from '../../../utils/api.js';
 import exportToExcel from '../../../utils/exportExcel.js';
+import BillQuickView from '../bills/BillQuickView.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import { formatDate } from '@/utils/formatters';
 
@@ -219,11 +220,119 @@ function Card({ label, value, sub, color, borderColor }) {
 function TH({ children, right }) {
   return <th className={`${right ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0`}>{children}</th>;
 }
+// Inner table header — same look as TH but NOT sticky, for nested/expanded
+// detail tables where a sticky header would overlap the outer table's sticky
+// header or footer (which looked blurry/doubled).
+function ITH({ children, right }) {
+  return <th className={`${right ? 'text-right' : 'text-left'} px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0`}>{children}</th>;
+}
 function TD({ children, right, bold, color, clickable, onClick }) {
   // Numeric (right-aligned) cells read as values, so they default to semibold;
   // an explicit `bold` goes stronger. Keeps every analytics table's figures legible.
   const weight = bold ? 'font-bold' : (right ? 'font-semibold' : '');
   return <td onClick={onClick} className={`px-2 py-1.5 border-b border-slate-100 border-l border-slate-100 [&:first-child]:border-l-0 text-[11px] ${right ? 'text-right tabular-nums text-slate-800' : ''} ${weight} ${color || ''} ${clickable ? 'text-indigo-600 cursor-pointer hover:underline' : ''}`}>{children}</td>;
+}
+// Bill-wise / Vendor-wise segmented toggle, shared by the three bill-level
+// payables views (This Week, Overdue Ageing, Upcoming).
+function PayViewToggle({ value, onChange }) {
+  return (
+    <div className="inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5 h-[30px]">
+      {[['bills', 'Bill-wise'], ['vendors', 'Vendor-wise']].map(([k, lbl]) => (
+        <button key={k} type="button" onClick={() => onChange(k)}
+          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          {lbl}
+        </button>
+      ))}
+    </div>
+  );
+}
+// "Attachment" cell content — a small View button that opens the image-viewable
+// bill quick-view (the uploaded invoice document). Used in every bill table.
+function AttachmentCell({ onView }) {
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onView(); }}
+      title="View attached invoice"
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 hover:border-indigo-400 hover:text-indigo-800 hover:bg-indigo-50 transition">
+      <ImageIcon size={12} /> View
+    </button>
+  );
+}
+
+// Vendor-wise payables table with expandable rows: each vendor expands to its
+// own bills, and each bill opens the image-viewable quick-view (invoice photo).
+// `variant` selects the summary + bill columns for This Week / Overdue / Upcoming.
+function PayVendorTable({ vendors, variant, bandOf, openKey, onToggle, onOpenBill, emptyText }) {
+  const isUp = variant === 'up';
+  const isAged = variant === 'aged';
+  // Header columns after Vendor / Bills / Earliest Due.
+  const extraHead = isAged
+    ? <><TH right>Worst Late</TH><TH>Band</TH></>
+    : isUp
+      ? <TH right>Due In</TH>
+      : <TH>Status</TH>;
+  const colSpan = 3 + (isAged ? 2 : 1) + 1; // vendor + bills + earliestDue + extra + outstanding
+  const dueColor = isUp ? 'text-emerald-600' : 'text-red-600';
+
+  return (
+    <table className="w-full">
+      <thead><tr><TH first>Vendor</TH><TH right>Bills</TH><TH>Earliest Due</TH>{extraHead}<TH right>Outstanding</TH></tr></thead>
+      <tbody>
+        {vendors.map((v, i) => {
+          const key = v.vendor_id ?? v.vendor_name;
+          const open = openKey === key;
+          return (
+            <React.Fragment key={i}>
+              <tr onClick={() => onToggle(open ? null : key)}
+                className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
+                <TD bold>
+                  <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+                  {v.vendor_name}{v.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}
+                </TD>
+                <TD right>{v.count}</TD>
+                <TD color="text-slate-800">{fmtDate(v.nextDue)}</TD>
+                {isAged && <TD right color="text-red-600">{v.worstLate}d</TD>}
+                {isAged && <TD><span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700">{bandOf(v.worstLate)}</span></TD>}
+                {isUp && <TD right color="text-emerald-600">in {-v.soonestLate}d</TD>}
+                {variant === 'week' && <TD><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${v.overdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{v.overdue ? 'OVERDUE' : 'DUE'}</span></TD>}
+                <TD right bold color={isUp ? 'text-slate-800' : (v.overdue ? 'text-red-600' : 'text-slate-800')}>{fmtRup(v.amt)}</TD>
+              </tr>
+              {open && (
+                <tr>
+                  <td colSpan={colSpan} className="bg-slate-50 border-t border-slate-200 px-3 py-2">
+                    <div className="bg-white rounded-md border border-slate-200 overflow-auto max-h-[50vh]">
+                      <table className="w-full min-w-[520px]">
+                        <thead><tr>
+                          <TH first>Invoice</TH><TH>Due Date</TH><TH right>Days</TH><TH>Category</TH><TH right>Outstanding</TH><TH>Invoice img</TH>
+                        </tr></thead>
+                        <tbody>
+                          {v.bills.map((b, bi) => (
+                            <tr key={bi} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
+                              <TD clickable onClick={() => onOpenBill(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                              <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
+                              <TD right color={b.overdue ? 'text-red-600' : dueColor}>{b.overdue ? `${b.daysLate}d late` : `in ${-b.daysLate}d`}</TD>
+                              <TD><CatPill cat={b.purchase_category} /></TD>
+                              <TD right bold color={b.overdue ? 'text-red-600' : 'text-slate-800'}>{fmtRup(b.amt)}</TD>
+                              <TD>
+                                <button type="button" onClick={() => onOpenBill(b.bill_id)}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">
+                                  <ImageIcon size={12} /> View
+                                </button>
+                              </TD>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </React.Fragment>
+          );
+        })}
+        {vendors.length === 0 && <tr><td colSpan={colSpan} className="text-center py-8 text-slate-400 text-sm">{emptyText}</td></tr>}
+      </tbody>
+    </table>
+  );
 }
 function ComingSoon({ sectionId }) {
   const Icon = SECTION_ICON[sectionId] || Sparkles;
@@ -644,6 +753,9 @@ export default function PurchaseWorkspace() {
   const [payMsme, setPayMsme] = useState('');       // '' | msme | non (Payables sections)
   const [payCat, setPayCat] = useState('');         // '' | RM | PM | FRUIT (Payables sections)
   const [payUpWindow, setPayUpWindow] = useState(0); // Upcoming due-window filter: 0=all, else max days (15/30/45/60/75/90)
+  const [payView, setPayView] = useState('bills');  // 'bills' | 'vendors' — bill-wise vs vendor-grouped (This Week / Overdue / Upcoming)
+  const [payVendorOpen, setPayVendorOpen] = useState(null); // vendor key expanded in a vendor-wise payables table
+  const [quickBillId, setQuickBillId] = useState(null);     // bill opened in the image-viewable quick-view popup
   const [vendorAct, setVendorAct] = useState(null); // vendor-activity (Vendors group)
   const [vendMsme, setVendMsme] = useState('');     // '' | msme | non (Vendors sections)
   const [vendCat, setVendCat] = useState('');       // '' | RM | PM | FRUIT (Vendors sections)
@@ -672,8 +784,11 @@ export default function PurchaseWorkspace() {
   // Expand a vendor row in the Item Drill-down -> that vendor's bills for the item.
   // Open a ledger voucher: a Purchase → the bill popup; others → no-op (payments
   // and notes don't have a standalone page here).
+  // A Purchase voucher opens the image-viewable bill quick-view in-place (so the
+  // uploaded invoice document is visible right here). Non-purchase vouchers have
+  // no bill record, so there is nothing to open.
   const openVch = (r) => {
-    if (r.vch_type === 'Purchase' && r.vch_id) navigate(`/purchase/bills?quick=${r.vch_id}`);
+    if (r.vch_type === 'Purchase' && r.vch_id) setQuickBillId(r.vch_id);
   };
   // Toggle ledger column sort (same key → flip dir; new key → asc).
   const toggleLedgerSort = (key) => setLedgerSort(s => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }));
@@ -1082,6 +1197,37 @@ export default function PurchaseWorkspace() {
     if (!payUpWindow) return payUp.rows;
     return payUp.rows.filter(b => (-b.daysLate) <= payUpWindow);
   }, [payUp.rows, payUpWindow]);
+
+  // Vendor-wise rollup of any bill list: one row per vendor with bill count,
+  // total outstanding, worst days-late, and the soonest due date. Used by the
+  // Bill-wise / Vendor-wise toggle on the three bill-level payables views.
+  const groupByVendor = (rows) => {
+    const m = new Map();
+    for (const b of rows) {
+      const key = b.vendor_id ?? b.vendor_name;
+      let g = m.get(key);
+      if (!g) {
+        g = { vendor_id: b.vendor_id, vendor_name: b.vendor_name,
+              vendor_is_msme: b.vendor_is_msme, count: 0, amt: 0,
+              worstLate: -Infinity, soonestLate: Infinity, nextDue: null,
+              overdue: false, bills: [] };
+        m.set(key, g);
+      }
+      g.count += 1;
+      g.amt += b.amt;
+      g.bills.push(b);
+      if (b.overdue) g.overdue = true;
+      if (b.daysLate > g.worstLate) g.worstLate = b.daysLate;
+      if (b.daysLate < g.soonestLate) g.soonestLate = b.daysLate;
+      if (b.due_date && (!g.nextDue || b.due_date < g.nextDue)) g.nextDue = b.due_date;
+    }
+    const out = [...m.values()];
+    out.forEach((g) => g.bills.sort((a, b) => b.amt - a.amt));
+    return out.sort((a, b) => b.amt - a.amt);
+  };
+  const payWeekVendors = useMemo(() => groupByVendor(payWeek.rows), [payWeek.rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const payAgedVendors = useMemo(() => groupByVendor(payAged.rows), [payAged.rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const payUpVendors = useMemo(() => groupByVendor(payUpRows), [payUpRows]);         // eslint-disable-line react-hooks/exhaustive-deps
 
   // Export datasets for the payables tables.
   const expPayWeek = useMemo(() => ({
@@ -1779,26 +1925,36 @@ export default function PurchaseWorkspace() {
                     <Card label="Vendors" value={payWeek.vendors} sub="affected" />
                   </div>
                   <div className="flex items-center justify-between gap-3 mb-1.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Due or overdue this week</div>
-                    <TableExport cols={expPayWeek.cols} data={expPayWeek.data} filename={`payables-this-week-${slug(companyName)}`} title="Payables — This Week" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{payView === 'vendors' ? 'Vendors due or overdue this week' : 'Due or overdue this week'}</div>
+                    <div className="flex items-center gap-2">
+                      <PayViewToggle value={payView} onChange={setPayView} />
+                      <TableExport cols={expPayWeek.cols} data={expPayWeek.data} filename={`payables-this-week-${slug(companyName)}`} title="Payables — This Week" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
+                    </div>
                   </div>
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
+                    {payView === 'vendors' ? (
+                      <PayVendorTable vendors={payWeekVendors} variant="week"
+                        openKey={payVendorOpen} onToggle={setPayVendorOpen} onOpenBill={setQuickBillId}
+                        emptyText="No payables due this week." />
+                    ) : (
                     <table className="w-full">
-                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Days</TH><TH>Status</TH><TH right>Outstanding</TH></tr></thead>
+                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Days</TH><TH>Status</TH><TH right>Outstanding</TH><TH>Attachment</TH></tr></thead>
                       <tbody>
                         {payWeek.rows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
-                            <TD clickable onClick={() => navigate(`/purchase/bills?quick=${b.bill_id}`)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                            <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color={b.overdue ? 'text-red-600' : 'text-emerald-600'}>{b.overdue ? `${b.daysLate}d late` : `in ${-b.daysLate}d`}</TD>
                             <TD><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${b.overdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{b.overdue ? 'OVERDUE' : 'DUE'}</span></TD>
                             <TD right bold color={b.overdue ? 'text-red-600' : 'text-slate-800'}>{fmtRup(b.amt)}</TD>
+                            <TD><AttachmentCell onView={() => setQuickBillId(b.bill_id)} /></TD>
                           </tr>
                         ))}
-                        {payWeek.rows.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-sm">No payables due this week.</td></tr>}
+                        {payWeek.rows.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-slate-400 text-sm">No payables due this week.</td></tr>}
                       </tbody>
                     </table>
+                    )}
                   </div>
                 </div>
               )
@@ -1825,26 +1981,36 @@ export default function PurchaseWorkspace() {
                     ))}
                   </div>
                   <div className="flex items-center justify-between gap-3 mb-1.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Overdue bills</div>
-                    <TableExport cols={expPayAged.cols} data={expPayAged.data} filename={`payables-overdue-${slug(companyName)}`} title="Payables — Overdue Ageing" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{payView === 'vendors' ? 'Vendors with overdue bills' : 'Overdue bills'}</div>
+                    <div className="flex items-center gap-2">
+                      <PayViewToggle value={payView} onChange={setPayView} />
+                      <TableExport cols={expPayAged.cols} data={expPayAged.data} filename={`payables-overdue-${slug(companyName)}`} title="Payables — Overdue Ageing" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
+                    </div>
                   </div>
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
+                    {payView === 'vendors' ? (
+                      <PayVendorTable vendors={payAgedVendors} variant="aged" bandOf={payAged.bandOf}
+                        openKey={payVendorOpen} onToggle={setPayVendorOpen} onOpenBill={setQuickBillId}
+                        emptyText="No overdue payables." />
+                    ) : (
                     <table className="w-full">
-                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Days Late</TH><TH>Band</TH><TH right>Outstanding</TH></tr></thead>
+                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Days Late</TH><TH>Band</TH><TH right>Outstanding</TH><TH>Attachment</TH></tr></thead>
                       <tbody>
                         {payAged.rows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
-                            <TD clickable onClick={() => navigate(`/purchase/bills?quick=${b.bill_id}`)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                            <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color="text-red-600">{b.daysLate}d</TD>
                             <TD><span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700">{payAged.bandOf(b.daysLate)}</span></TD>
                             <TD right bold color="text-red-600">{fmtRup(b.amt)}</TD>
+                            <TD><AttachmentCell onView={() => setQuickBillId(b.bill_id)} /></TD>
                           </tr>
                         ))}
-                        {payAged.rows.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-sm">No overdue payables.</td></tr>}
+                        {payAged.rows.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-slate-400 text-sm">No overdue payables.</td></tr>}
                       </tbody>
                     </table>
+                    )}
                   </div>
                 </div>
               )
@@ -1885,26 +2051,34 @@ export default function PurchaseWorkspace() {
                         <option value={0}>All upcoming</option>
                         {payUp.bands.map(d => <option key={d} value={d}>Within {d} days</option>)}
                       </select>
+                      <PayViewToggle value={payView} onChange={setPayView} />
                       <TableExport cols={expPayUp.cols} data={expPayUp.data} filename={`payables-upcoming-${slug(companyName)}`} title="Payables — Upcoming" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
                     </div>
                   </div>
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
+                    {payView === 'vendors' ? (
+                      <PayVendorTable vendors={payUpVendors} variant="up"
+                        openKey={payVendorOpen} onToggle={setPayVendorOpen} onOpenBill={setQuickBillId}
+                        emptyText={`No upcoming payables${payUpWindow ? ` within ${payUpWindow} days` : ''}.`} />
+                    ) : (
                     <table className="w-full">
-                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Due In</TH><TH>Category</TH><TH right>Outstanding</TH></tr></thead>
+                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Due Date</TH><TH right>Due In</TH><TH>Category</TH><TH right>Outstanding</TH><TH>Attachment</TH></tr></thead>
                       <tbody>
                         {payUpRows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
-                            <TD clickable onClick={() => navigate(`/purchase/bills?quick=${b.bill_id}`)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                            <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color="text-emerald-600">in {-b.daysLate}d</TD>
                             <TD><CatPill cat={b.purchase_category} /></TD>
                             <TD right bold color="text-slate-800">{fmtRup(b.amt)}</TD>
+                            <TD><AttachmentCell onView={() => setQuickBillId(b.bill_id)} /></TD>
                           </tr>
                         ))}
-                        {payUpRows.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-sm">No upcoming payables{payUpWindow ? ` within ${payUpWindow} days` : ''}.</td></tr>}
+                        {payUpRows.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-slate-400 text-sm">No upcoming payables{payUpWindow ? ` within ${payUpWindow} days` : ''}.</td></tr>}
                       </tbody>
                     </table>
+                    )}
                   </div>
                 </div>
               )
@@ -2079,19 +2253,20 @@ export default function PurchaseWorkspace() {
                   </div>
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
                     <table className="w-full">
-                      <thead><tr><TH first>Vendor</TH><TH>Bill</TH><TH>Bill Date</TH><TH right>Days Since Bill</TH><TH right>Balance</TH><TH>Status</TH></tr></thead>
+                      <thead><tr><TH first>Vendor</TH><TH>Bill</TH><TH>Bill Date</TH><TH right>Days Since Bill</TH><TH right>Balance</TH><TH>Status</TH><TH>Attachment</TH></tr></thead>
                       <tbody>
                         {vMsme.bills.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{b.vendor_name}</TD>
-                            <TD clickable onClick={() => navigate(`/purchase/bills?quick=${b.bill_id}`)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                            <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.bill_date)}</TD>
                             <TD right color={b.over45 ? 'text-red-600' : 'text-slate-500'}>{b.daysSinceBill == null ? '—' : `${b.daysSinceBill}d`}</TD>
                             <TD right bold color="text-amber-600">{fmtINR(b.balance)}</TD>
                             <TD><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${b.over45 ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{b.over45 ? 'OVERDUE-45' : 'DUE'}</span></TD>
+                            <TD><AttachmentCell onView={() => setQuickBillId(b.bill_id)} /></TD>
                           </tr>
                         ))}
-                        {vMsme.bills.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-sm">No open MSME payables.</td></tr>}
+                        {vMsme.bills.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-slate-400 text-sm">No open MSME payables.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -2529,19 +2704,20 @@ export default function PurchaseWorkspace() {
                                             <div className="bg-white rounded-md border border-slate-200 overflow-auto max-h-[50vh]">
                                               <table className="w-full min-w-[640px]">
                                                 <thead><tr>
-                                                  <TH first>Month</TH><TH>Invoice #</TH><TH>Date</TH><TH right>Qty</TH><TH>UOM</TH><TH right>Rate/{drillSelected.uom || 'unit'}</TH><TH right>Taxable value</TH><TH>Status</TH>
+                                                  <TH first>Month</TH><TH>Invoice #</TH><TH>Date</TH><TH right>Qty</TH><TH>UOM</TH><TH right>Rate/{drillSelected.uom || 'unit'}</TH><TH right>Taxable value</TH><TH>Status</TH><TH>Attachment</TH>
                                                 </tr></thead>
                                                 <tbody>
                                                   {drill.rows.map((r, ri) => (
                                                     <tr key={ri} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                                                       <TD color="text-slate-500">{monthLabel(r.month)}</TD>
-                                                      <TD clickable onClick={() => navigate(`/purchase/bills?quick=${r.bill_id}`)}>{r.bill_no || '—'}</TD>
+                                                      <TD clickable onClick={() => setQuickBillId(r.bill_id)}>{r.bill_no || '—'}</TD>
                                                       <TD color="text-slate-500">{r.bill_date ? formatDate(r.bill_date) : '—'}</TD>
                                                       <TD right>{fmtQty(r.qty)}</TD>
                                                       <TD color="text-slate-500 font-medium">{r.uom || '—'}</TD>
                                                       <TD right>{fmtRup(r.rate)}</TD>
                                                       <TD right bold color="text-indigo-700">{fmtINR(r.amount)}</TD>
                                                       <TD color="text-slate-500">{r.status || '—'}</TD>
+                                                      <TD>{r.bill_id ? <AttachmentCell onView={() => setQuickBillId(r.bill_id)} /> : <span className="text-slate-300">—</span>}</TD>
                                                     </tr>
                                                   ))}
                                                 </tbody>
@@ -2770,6 +2946,7 @@ export default function PurchaseWorkspace() {
                           <STH right sortKey="debit" sort={ledgerSort} onSort={toggleLedgerSort}>Debit</STH>
                           <STH right sortKey="credit" sort={ledgerSort} onSort={toggleLedgerSort}>Credit</STH>
                           <STH right sortKey="balance" sort={ledgerSort} onSort={toggleLedgerSort}>Balance</STH>
+                          <TH>Attachment</TH>
                         </tr></thead>
                         <tbody>
                           {sortRows(ledger.flat || [], ledgerSort.key, ledgerSort.dir, {
@@ -2785,15 +2962,17 @@ export default function PurchaseWorkspace() {
                               <TD right color="text-red-600">{r.debit ? fmtRup(r.debit) : ''}</TD>
                               <TD right color="text-emerald-700">{r.credit ? fmtRup(r.credit) : ''}</TD>
                               <TD right bold color="text-slate-800">{fmtRup(r.balance)} <span className="text-[9px] text-slate-400 font-bold">{r.balance_type}</span></TD>
+                              <TD>{r.vch_type === 'Purchase' && r.vch_id ? <AttachmentCell onView={() => setQuickBillId(r.vch_id)} /> : <span className="text-slate-300">—</span>}</TD>
                             </tr>
                           ))}
-                          {(ledger.flat || []).length === 0 && <tr><td colSpan={8} className="text-center py-8 text-slate-400 text-sm">No ledger entries in this period.</td></tr>}
+                          {(ledger.flat || []).length === 0 && <tr><td colSpan={9} className="text-center py-8 text-slate-400 text-sm">No ledger entries in this period.</td></tr>}
                           {(ledger.flat || []).length > 0 && (
-                            <tr className="bg-slate-50 font-bold sticky bottom-0">
+                            <tr className="bg-slate-100 font-bold sticky bottom-0 z-20 border-t-2 border-slate-300 [&>td]:bg-slate-100">
                               <TD> </TD><TD>Total · {ledger.totals?.voucher_count} vouchers</TD><TD> </TD><TD> </TD><TD> </TD>
                               <TD right color="text-red-600">{fmtRup(ledger.totals?.debit)}</TD>
                               <TD right color="text-emerald-700">{fmtRup(ledger.totals?.credit)}</TD>
                               <TD right bold>{fmtRup(ledger.totals?.closing)} <span className="text-[9px] text-slate-400 font-bold">{ledger.totals?.closing_type}</span></TD>
+                              <TD> </TD>
                             </tr>
                           )}
                         </tbody>
@@ -2831,14 +3010,14 @@ export default function PurchaseWorkspace() {
                                   <TD right bold>{fmtRup(v.closing)} <span className="text-[9px] text-slate-400 font-bold">{v.closing_type}</span></TD>
                                 </tr>
                                 {open && (
-                                  <tr><td colSpan={5} className="bg-slate-50/60 p-0">
+                                  <tr><td colSpan={5} className="bg-slate-100 p-0">
                                     <div className="p-2 pl-8">
                                       <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bill-wise ledger · {v.vendor}</div>
                                       <div className="bg-white rounded-md border border-slate-200 overflow-auto">
                                         <table className="w-full">
-                                          <thead><tr><TH>Date</TH><TH>Particulars</TH><TH>Vch Type</TH><TH>Vch No</TH><TH right>Debit</TH><TH right>Credit</TH><TH right>Balance</TH></tr></thead>
+                                          <thead><tr><ITH>Date</ITH><ITH>Particulars</ITH><ITH>Vch Type</ITH><ITH>Vch No</ITH><ITH right>Debit</ITH><ITH right>Credit</ITH><ITH right>Balance</ITH><ITH>Attachment</ITH></tr></thead>
                                           <tbody>
-                                            <tr className="bg-slate-50"><TD> </TD><TD bold>Opening Balance</TD><TD> </TD><TD> </TD><TD right> </TD><TD right> </TD><TD right bold>{fmtRup(v.opening)} <span className="text-[9px] text-slate-400 font-bold">{v.opening_type}</span></TD></tr>
+                                            <tr className="bg-slate-50"><TD> </TD><TD bold>Opening Balance</TD><TD> </TD><TD> </TD><TD right> </TD><TD right> </TD><TD right bold>{fmtRup(v.opening)} <span className="text-[9px] text-slate-400 font-bold">{v.opening_type}</span></TD><TD> </TD></tr>
                                             {v.ledger.map((r, i) => (
                                               <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                                                 <TD color="text-slate-800">{fmtDate(r.date)}</TD>
@@ -2848,9 +3027,10 @@ export default function PurchaseWorkspace() {
                                                 <TD right color="text-red-600">{r.debit ? fmtRup(r.debit) : ''}</TD>
                                                 <TD right color="text-emerald-700">{r.credit ? fmtRup(r.credit) : ''}</TD>
                                                 <TD right bold>{fmtRup(r.balance)} <span className="text-[9px] text-slate-400 font-bold">{r.balance_type}</span></TD>
+                                                <TD>{r.vch_type === 'Purchase' && r.vch_id ? <AttachmentCell onView={() => setQuickBillId(r.vch_id)} /> : <span className="text-slate-300">—</span>}</TD>
                                               </tr>
                                             ))}
-                                            <tr className="bg-slate-50 font-bold"><TD> </TD><TD>Closing Balance</TD><TD> </TD><TD> </TD><TD right color="text-red-600">{fmtRup(v.debit_total)}</TD><TD right color="text-emerald-700">{fmtRup(v.credit_total)}</TD><TD right bold>{fmtRup(v.closing)} <span className="text-[9px] text-slate-400 font-bold">{v.closing_type}</span></TD></tr>
+                                            <tr className="bg-slate-50 font-bold"><TD> </TD><TD>Closing Balance</TD><TD> </TD><TD> </TD><TD right color="text-red-600">{fmtRup(v.debit_total)}</TD><TD right color="text-emerald-700">{fmtRup(v.credit_total)}</TD><TD right bold>{fmtRup(v.closing)} <span className="text-[9px] text-slate-400 font-bold">{v.closing_type}</span></TD><TD> </TD></tr>
                                           </tbody>
                                         </table>
                                       </div>
@@ -2862,7 +3042,7 @@ export default function PurchaseWorkspace() {
                           })}
                           {(ledger.vendors || []).length === 0 && <tr><td colSpan={5} className="text-center py-8 text-slate-400 text-sm">No vendor ledgers in this period.</td></tr>}
                           {(ledger.vendors || []).length > 0 && (
-                            <tr className="bg-slate-50 font-bold sticky bottom-0">
+                            <tr className="bg-slate-100 font-bold sticky bottom-0 z-20 border-t-2 border-slate-300 [&>td]:bg-slate-100">
                               <TD>Total · {ledger.totals?.vendor_count} vendors</TD><TD> </TD>
                               <TD right color="text-red-600">{fmtRup(ledger.totals?.debit)}</TD>
                               <TD right color="text-emerald-700">{fmtRup(ledger.totals?.credit)}</TD>
@@ -3198,7 +3378,7 @@ export default function PurchaseWorkspace() {
                         </div>
                         <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
                           <table className="min-w-[640px] w-full">
-                            <thead><tr><TH first>Invoice #</TH><TH>Date</TH><TH>Branch</TH><TH right>Taxable</TH><TH right>Total (incl GST)</TH></tr></thead>
+                            <thead><tr><TH first>Invoice #</TH><TH>Date</TH><TH>Branch</TH><TH right>Taxable</TH><TH right>Total (incl GST)</TH><TH>Attachment</TH></tr></thead>
                             <tbody>
                               {branchBills.map((r, i) => {
                                 const open = branchOpen === r.bill_id;
@@ -3209,16 +3389,17 @@ export default function PurchaseWorkspace() {
                                       className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                                       <TD bold>
                                         <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                                        <span className="text-indigo-600 hover:underline" onClick={(e) => { e.stopPropagation(); navigate(`/purchase/bills?quick=${r.bill_id}`); }}>{r.bill_no || '—'}</span>
+                                        <span className="text-indigo-600 hover:underline" onClick={(e) => { e.stopPropagation(); setQuickBillId(r.bill_id); }}>{r.bill_no || '—'}</span>
                                       </TD>
                                       <TD color="text-slate-800">{fmtDate(r.bill_date)}</TD>
                                       <TD color="text-slate-600"><span title={r.branch} className="whitespace-nowrap">{shortBranch(r.branch)}</span></TD>
                                       <TD right>{fmtINR(r.taxable)}</TD>
                                       <TD right bold color="text-slate-900">{fmtINR(r.total)}</TD>
+                                      <TD><AttachmentCell onView={() => setQuickBillId(r.bill_id)} /></TD>
                                     </tr>
                                     {open && (
                                       <tr>
-                                        <td colSpan={5} className="bg-slate-50 border-t border-slate-200 px-3 py-2">
+                                        <td colSpan={6} className="bg-slate-50 border-t border-slate-200 px-3 py-2">
                                           {det?.loading ? (
                                             <div className="text-[11px] text-slate-400 py-2">Loading line items…</div>
                                           ) : (det?.lines?.length ? (
@@ -3254,7 +3435,7 @@ export default function PurchaseWorkspace() {
                                   </React.Fragment>
                                 );
                               })}
-                              {branchBills.length === 0 && <tr><td colSpan={5} className="text-center py-8 text-slate-400 text-sm">No branch bills for this period</td></tr>}
+                              {branchBills.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-sm">No branch bills for this period</td></tr>}
                             </tbody>
                           </table>
                         </div>
@@ -3270,6 +3451,18 @@ export default function PurchaseWorkspace() {
           </div>
         </div>
       </div>
+
+      {/* Bill quick-view — opens from a vendor-wise payables bill row, showing
+          the invoice (with its scanned image thumbnails + full-size viewer). */}
+      {quickBillId && (
+        <BillQuickView
+          id={quickBillId}
+          canEdit={false}
+          onClose={() => setQuickBillId(null)}
+          onOpenFull={(bid) => { setQuickBillId(null); navigate(`/purchase/bills/${bid}`); }}
+          onEdit={() => {}}
+        />
+      )}
     </div>,
     document.body,
   );

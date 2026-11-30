@@ -9,10 +9,29 @@ from common.models import BaseModel
 
 class BankAccount(BaseModel):
     """Stub: a bank account a payment can be drawn from."""
+    ACCOUNT_TYPE_CHOICES = (
+        ('CC', 'Cash Credit'),
+        ('OD', 'Overdraft'),
+        ('EXP', 'Expense'),
+        ('FREIGHT', 'Freight'),
+        ('CA', 'Current Account'),
+        ('OTHER', 'Other'),
+    )
     code = models.CharField(max_length=50, blank=True, default='')
     nickname = models.CharField(max_length=100, blank=True, default='')
     bank_name = models.CharField(max_length=150, blank=True, default='')
     account_number = models.CharField(max_length=50, blank=True, default='')
+    account_type = models.CharField(
+        max_length=10, choices=ACCOUNT_TYPE_CHOICES, blank=True, default='',
+        db_index=True,
+        help_text='CC / OD / EXP / Freight — groups the Finance workspace Bank Position.',
+    )
+    # Passbook opening balance for the account (an OD drawn balance is negative).
+    # Closing in Bank Position = opening + Σ statement credits − Σ statement debits.
+    opening_balance = models.DecimalField(
+        max_digits=18, decimal_places=2, default=0,
+        help_text='Opening balance; negative for a drawn OD.',
+    )
     company = models.ForeignKey('core.Company', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:

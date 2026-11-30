@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ExternalLink, Pencil, ChevronLeft, FileText, Image as ImageIcon } from 'lucide-react';
+import { X, ExternalLink, Pencil, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import StatusBadge from '../../../components/common/StatusBadge';
 import apiClient from '../../../utils/api.js';
 import { formatDate, formatCurrency } from '@/utils/formatters';
@@ -62,6 +62,7 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [attachments, setAttachments] = useState([]);
+  const [lightbox, setLightbox] = useState(null); // index of the image open in the viewer
 
   useEffect(() => {
     if (!id) return undefined;
@@ -70,6 +71,7 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
     setError(null);
     setBill(null);
     setAttachments([]);
+    setLightbox(null);
     apiClient.get(`/api/purchase/bills/${id}/`)
       .then(({ data }) => { if (alive) setBill(data); })
       .catch(() => { if (alive) setError('Could not load this bill.'); })
@@ -85,10 +87,15 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
   // Esc closes, matching the backdrop click.
   useEffect(() => {
     if (!id) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      // Esc closes the image viewer first (if open), otherwise the whole card.
+      if (lightbox != null) setLightbox(null);
+      else onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [id, onClose]);
+  }, [id, onClose, lightbox]);
 
   if (!id) return null;
 
@@ -111,6 +118,12 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
       return { key: `scan-${i}`, url, name, category: 'INVOICE', isImage: isImageFile(name, '') || /\.(png|jpe?g|webp)/i.test(url) };
     })),
   ].filter((f) => f.url);
+  // Image attachments only — these get thumbnails + the click-to-view lightbox.
+  const imageFiles = files.filter((f) => f.isImage);
+  const openImage = (file) => {
+    const idx = imageFiles.findIndex((f) => f.key === file.key);
+    if (idx >= 0) setLightbox(idx);
+  };
 
   const Row = ({ label, value, strong, tone }) => (
     <div className="flex items-center justify-between py-1">
@@ -273,12 +286,27 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
                       Attachments
                       <span className="text-indigo-600 bg-indigo-50 rounded-full px-1.5 text-[10px] font-bold">{files.length}</span>
                     </p>
+                    {/* Image attachments as clickable thumbnails — click to view
+                        the bill photo full-size in the lightbox. */}
+                    {imageFiles.length > 0 && (
+                      <div className="grid grid-cols-3 gap-1.5 mb-1.5">
+                        {imageFiles.map((f) => (
+                          <button key={f.key} type="button" onClick={() => openImage(f)}
+                            title={`View ${f.name}`}
+                            className="group relative aspect-square rounded-lg border border-slate-200 bg-white overflow-hidden hover:border-indigo-400 hover:ring-2 hover:ring-indigo-200 transition focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                            <img src={f.url} alt={f.name} loading="lazy"
+                              className="w-full h-full object-cover" />
+                            <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/55 to-transparent px-1 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-white truncate">{attLabel(f.category)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {/* Non-image files (PDFs, etc.) stay as open-in-new-tab links. */}
                     <div className="flex flex-col gap-1.5">
-                      {files.map((f) => (
+                      {files.filter((f) => !f.isImage).map((f) => (
                         <a key={f.key} href={f.url} target="_blank" rel="noopener noreferrer"
                           className="group flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-700">
-                          {f.isImage ? <ImageIcon size={13} className="text-slate-400 group-hover:text-indigo-500 shrink-0" />
-                            : <FileText size={13} className="text-slate-400 group-hover:text-indigo-500 shrink-0" />}
+                          <FileText size={13} className="text-slate-400 group-hover:text-indigo-500 shrink-0" />
                           <span className="truncate flex-1 min-w-0">{f.name}</span>
                           <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400 bg-slate-50 rounded px-1 shrink-0">{attLabel(f.category)}</span>
                         </a>
@@ -305,6 +333,53 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
           )}
         </div>
       </aside>
+
+      {/* Image viewer (lightbox) — opens over the card when a thumbnail is
+          clicked, so a scanned bill photo is viewable full-size right here. */}
+      {lightbox != null && imageFiles[lightbox] && (
+        <div className="fixed inset-0 z-[90] flex flex-col bg-slate-900/90 animate-[fadeIn_120ms_ease-out]"
+          onClick={() => setLightbox(null)}>
+          {/* Top bar */}
+          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 text-white"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold truncate">{imageFiles[lightbox].name}</p>
+              <p className="text-[11px] text-white/60">
+                {attLabel(imageFiles[lightbox].category)}
+                {imageFiles.length > 1 && ` · ${lightbox + 1} of ${imageFiles.length}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a href={imageFiles[lightbox].url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[12px] font-medium">
+                <ExternalLink size={14} /> Open
+              </a>
+              <button type="button" onClick={() => setLightbox(null)} aria-label="Close viewer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"><X size={18} /></button>
+            </div>
+          </div>
+          {/* Image stage */}
+          <div className="flex-1 min-h-0 flex items-center justify-center px-4 pb-4 relative"
+            onClick={(e) => e.stopPropagation()}>
+            {imageFiles.length > 1 && (
+              <button type="button" aria-label="Previous"
+                onClick={() => setLightbox((lightbox - 1 + imageFiles.length) % imageFiles.length)}
+                className="absolute left-2 sm:left-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white">
+                <ChevronLeft size={24} />
+              </button>
+            )}
+            <img src={imageFiles[lightbox].url} alt={imageFiles[lightbox].name}
+              className="max-h-full max-w-full object-contain rounded-lg shadow-2xl" />
+            {imageFiles.length > 1 && (
+              <button type="button" aria-label="Next"
+                onClick={() => setLightbox((lightbox + 1) % imageFiles.length)}
+                className="absolute right-2 sm:right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white">
+                <ChevronRight size={24} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 

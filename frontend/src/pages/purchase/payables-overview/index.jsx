@@ -7,7 +7,7 @@ import useApiData from '../../../hooks/useApiData.js';
 import apiClient from '../../../utils/api.js';
 import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
 import { formatCurrency } from '@/utils/formatters';
-import { Receipt, Wallet, CheckCircle2, AlertCircle, Layers, ExternalLink } from 'lucide-react';
+import { Receipt, Wallet, CheckCircle2, AlertCircle, Layers, ExternalLink, ChevronRight, FileText, Users } from 'lucide-react';
 
 // Short, friendly company name (mirrors the Payments Made / dashboard toggle).
 function niceCompany(code, raw) {
@@ -123,6 +123,13 @@ export default function PayablesOverview() {
   const pct = (n) => (totalBillsN ? Math.round((n / totalBillsN) * 100) : 0);
   const months = summary?.months || [];
   const cats = summary?.by_category || [];
+  const catDetail = summary?.by_category_detail || {};
+
+  // Which category is expanded in the By-category panel, and whether its drill
+  // shows BILL-WISE or VENDOR-WISE rows. Reset when the summary reloads.
+  const [openCat, setOpenCat] = useState(null);
+  const [drillMode, setDrillMode] = useState('bills'); // 'bills' | 'vendors'
+  useEffect(() => { setOpenCat(null); }, [company, rangeFrom, rangeTo]);
 
   return (
     <MainLayout>
@@ -220,7 +227,7 @@ export default function PayablesOverview() {
               </div>
             </div>
 
-            {/* By category */}
+            {/* By category — each row expands to a BILL-WISE / VENDOR-WISE drill */}
             <div className="bg-white rounded-lg border border-slate-200 p-4">
               <div className="flex items-center gap-2 mb-3">
                 <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700"><Receipt size={16} /></div>
@@ -228,17 +235,86 @@ export default function PayablesOverview() {
               </div>
               <div className="space-y-1.5">
                 {cats.length === 0 && <div className="text-sm text-slate-400 py-2">No open bills.</div>}
-                {cats.map((c) => (
-                  <button key={c.key} type="button"
-                    onClick={() => c.key !== 'OTHER' && goBills({ purchase_category: c.key }, true)}
-                    className={`w-full flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2 transition ${c.key !== 'OTHER' ? 'hover:border-indigo-300 hover:bg-slate-50 cursor-pointer' : 'cursor-default'}`}>
-                    <span className="text-sm font-medium text-slate-700">{c.label}</span>
-                    <span className="flex items-center gap-3">
-                      <span className="text-xs text-slate-400">{c.count} bills</span>
-                      <span className="text-sm font-bold text-slate-900 tabular-nums">{fc(c.outstanding)}</span>
-                    </span>
-                  </button>
-                ))}
+                {cats.map((c) => {
+                  const open = openCat === c.key;
+                  const d = catDetail[c.key] || { bills: [], vendors: [], bills_truncated: false };
+                  const rows = drillMode === 'vendors' ? d.vendors : d.bills;
+                  return (
+                    <div key={c.key} className={`rounded-lg border transition ${open ? 'border-indigo-200 shadow-sm' : 'border-slate-100'}`}>
+                      <button type="button"
+                        onClick={() => setOpenCat(open ? null : c.key)}
+                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition ${open ? 'bg-indigo-50/60' : 'hover:bg-slate-50'}`}>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <ChevronRight size={14} className={`text-slate-400 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
+                          <span className="text-sm font-medium text-slate-700 truncate">{c.label}</span>
+                        </span>
+                        <span className="flex items-center gap-3 shrink-0">
+                          <span className="text-xs text-slate-400">{c.count} bills</span>
+                          <span className="text-sm font-bold text-slate-900 tabular-nums">{fc(c.outstanding)}</span>
+                        </span>
+                      </button>
+
+                      {open && (
+                        <div className="px-3 pb-3 pt-1">
+                          {/* Bills / Vendors toggle */}
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                              {[
+                                { k: 'bills', lbl: 'Bill-wise', icon: FileText },
+                                { k: 'vendors', lbl: 'Vendor-wise', icon: Users },
+                              ].map((t) => (
+                                <button key={t.k} type="button" onClick={() => setDrillMode(t.k)}
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition ${drillMode === t.k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                                  <t.icon size={13} />{t.lbl}
+                                </button>
+                              ))}
+                            </div>
+                            {c.key !== 'OTHER' && (
+                              <button type="button" onClick={() => goBills({ purchase_category: c.key }, true)}
+                                className="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700">
+                                Open in Bills <ExternalLink size={11} />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-100">
+                            {rows.length === 0 && <div className="text-xs text-slate-400 px-3 py-4 text-center">Nothing owing here.</div>}
+
+                            {drillMode === 'vendors' && rows.map((v) => (
+                              <div key={v.vendor_id || v.vendor}
+                                className="flex items-center justify-between gap-3 px-3 py-1.5 border-b border-slate-50 last:border-0 hover:bg-slate-50">
+                                <span className="text-xs font-medium text-slate-700 truncate">{v.vendor}</span>
+                                <span className="flex items-center gap-3 shrink-0">
+                                  <span className="text-[11px] text-slate-400">{v.count} bill{v.count === 1 ? '' : 's'}</span>
+                                  <span className="text-xs font-bold text-slate-900 tabular-nums">{fc(v.outstanding)}</span>
+                                </span>
+                              </div>
+                            ))}
+
+                            {drillMode === 'bills' && rows.map((b) => (
+                              <button key={b.id} type="button"
+                                onClick={() => navigate(`/purchase/bills/${b.id}`)}
+                                className="w-full flex items-center justify-between gap-3 px-3 py-1.5 border-b border-slate-50 last:border-0 hover:bg-slate-50 text-left">
+                                <span className="min-w-0">
+                                  <span className="block text-xs font-medium text-slate-700 truncate">{b.vendor}</span>
+                                  <span className="block text-[10px] text-slate-400 truncate">
+                                    {b.vendor_invoice_no || b.bill_no}{b.bill_date ? ` · ${b.bill_date}` : ''}
+                                  </span>
+                                </span>
+                                <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">{fc(b.outstanding)}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {drillMode === 'bills' && d.bills_truncated && (
+                            <div className="text-[10px] text-slate-400 mt-1.5 text-center">
+                              Showing the 200 largest. Use “Open in Bills” for the full list.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -108,6 +108,9 @@ export const NAV_SECTIONS = [
     tabLabel: 'Freight',
     groupIcon: Truck,
     items: [
+      // Workspace — one analytical surface (by-type, transporters, payables,
+      // RCM/TDS/MSME) over the inbound freight data; mirrors Purchase workspace.
+      { name: 'Workspace', path: '/freight/workspace', module: 'Freight Analytics', icon: BarChart3 },
       // One tabbed Freight page (Inward / Local tabs, like Bills) + Payments + Analytics.
       { name: 'Freight', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
       { name: 'Freight Payments', path: '/freight/payments', module: 'Freight Payment', icon: CreditCard },
