@@ -316,6 +316,7 @@ export default function PurchasePermissionsPage() {
       <PageHeader
         title="Purchase Module Permissions"
         subtitle="Dedicated permission controls for the Purchase module — page, button, field and warehouse-based data access"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

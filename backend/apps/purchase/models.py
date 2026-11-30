@@ -1129,6 +1129,15 @@ class PurchaseOrder(BaseModel):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='closed_purchase_orders'
     )
+    vendor_confirmed = models.BooleanField(
+        default=False,
+        help_text="Vendor has acknowledged and accepted this PO"
+    )
+    vendor_confirmed_at = models.DateTimeField(null=True, blank=True)
+    vendor_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='confirmed_purchase_orders'
+    )
     linked_prs = models.ManyToManyField(
         PurchaseRequest,
         related_name='purchase_orders'
@@ -3894,6 +3903,7 @@ class PurchaseAttachment(BaseModel):
         # Invoice / quote / document justifying a line's unit price when the
         # Purchase Coordinator routes a product straight to PO (Skip RFQ).
         ('RATE_PROOF', _('Rate Proof')),
+        ('ACKNOWLEDGEMENT', _('Acknowledgement')),
     )
 
     module = models.CharField(max_length=20, choices=MODULE_CHOICES, db_index=True)

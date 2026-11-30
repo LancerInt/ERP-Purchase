@@ -2,7 +2,7 @@ import CustomDatePicker from "@/components/ui/CustomDatePicker";
 import CustomSelect from "@/components/ui/CustomSelect";
 import { promptText } from '@/components/common/prompt';
 import POAmendment from '../components/POAmendment';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -16,6 +16,8 @@ import {
   Trash2,
   PackageCheck,
   FileDown,
+  Upload,
+  Paperclip,
 } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
 import StatusBadge from '../../../components/common/StatusBadge';
@@ -48,7 +50,7 @@ export default function PurchaseOrderDetail() {
     else if (window.history.state?.idx > 0) navigate(-1);
     else navigate('/purchase/orders');
   };
-  const { canCreate, canEdit, canDelete, canApprove, canSendEmail, canRequestAmendment, canApproveAmendment } = usePermissions();
+  const { canCreate, canEdit, canDelete, canApprove, canConfirm, canSendEmail, canRequestAmendment, canApproveAmendment } = usePermissions();
   const { isHidden, isReadOnly } = useFieldPermissions('Purchase Order');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Purchase Order Line');
 
@@ -57,6 +59,7 @@ export default function PurchaseOrderDetail() {
   const [isApproving, setIsApproving] = useState(false);
   const [isIssuing, setIsIssuing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
+  const [isAcknowledging, setIsAcknowledging] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Split-into-batches modal (DRAFT single-line POs only).
@@ -213,6 +216,7 @@ export default function PurchaseOrderDetail() {
     && (po?.po_lines || []).length === 1
     && parseFloat((po?.po_lines || [])[0]?.quantity_ordered || 0) > 0;
   const canSendPOEmail = (isApproved || isIssued) && !isCancelled && !isClosed && canSendEmail('Purchase Order');
+  const canAcknowledgePO = (isApproved || isIssued) && !po?.vendor_confirmed && !isCancelled && !isClosed && canConfirm('Purchase Order');
   const canCreateReceipt = canCreate('Receipt Advice');
 
   // Handle approve
@@ -312,6 +316,29 @@ export default function PurchaseOrderDetail() {
       toast.error(err.response?.data?.error || 'Failed to reject PO');
     } finally {
       setIsRejecting(false);
+    }
+  };
+
+  // Handle vendor acknowledgement (with optional file attachment)
+  const [ackModalOpen, setAckModalOpen] = useState(false);
+  const [ackFile, setAckFile] = useState(null);
+  const ackFileRef = useRef(null);
+  const handleAcknowledge = async () => {
+    setIsAcknowledging(true);
+    try {
+      const formData = new FormData();
+      if (ackFile) formData.append('file', ackFile);
+      await apiClient.post(`/api/purchase/orders/${id}/acknowledge/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('PO acknowledged successfully!');
+      setAckModalOpen(false);
+      setAckFile(null);
+      fetchPO();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to acknowledge PO');
+    } finally {
+      setIsAcknowledging(false);
     }
   };
 
@@ -429,6 +456,7 @@ export default function PurchaseOrderDetail() {
               {po.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{po.company_name}</span>}
               {po.warehouse_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{po.warehouse_name}</span>}
               {po?.email_sent && <span className="px-2 py-0.5 rounded bg-emerald-100 text-[10px] font-semibold text-emerald-700">Mail Sent</span>}
+              {po?.vendor_confirmed && <span className="px-2 py-0.5 rounded bg-teal-100 text-[10px] font-semibold text-teal-700">Acknowledged</span>}
               <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{formatCurrency(grandTotal || po.total_order_value || 0)}</span>
             </div>
           </div>
@@ -468,12 +496,17 @@ export default function PurchaseOrderDetail() {
                 Split
               </button>
             )}
-            {canSendPOEmail && !isEditing && (
+            {canSendPOEmail && !isEditing && !po?.vendor_confirmed && (
               <button onClick={() => navigate(`/purchase/orders/${id}/send-email`)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition text-xs font-medium ${po?.email_sent ? 'border border-primary-300 text-primary-700 hover:bg-primary-50' : 'bg-primary-600 text-white hover:bg-primary-700'}`}>
                 <Mail size={13} /> {po?.email_sent ? 'Resend' : 'Send Email'}
               </button>
             )}
-            {canCreateReceipt && (isApproved || isIssued) && !po?.is_fully_received && (po?.email_sent || po?.fulfillment_status === 'PARTIALLY_RECEIVED') && !isEditing && (
+            {canAcknowledgePO && !isEditing && (
+              <button onClick={() => setAckModalOpen(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition text-xs font-medium">
+                <CheckCircle size={13} /> Acknowledgement
+              </button>
+            )}
+            {canCreateReceipt && (isApproved || isIssued) && !po?.is_fully_received && po?.vendor_confirmed && (po?.email_sent || po?.fulfillment_status === 'PARTIALLY_RECEIVED') && !isEditing && (
               <button onClick={() => navigate(`/purchase/receipts/new?po_id=${id}`)} className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition text-xs font-medium">
                 <PackageCheck size={13} /> Receipt
               </button>
@@ -491,6 +524,7 @@ export default function PurchaseOrderDetail() {
           {po.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{po.company_name}</span>}
           {po.warehouse_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{po.warehouse_name}</span>}
           {po?.email_sent && <span className="px-2 py-0.5 rounded bg-emerald-100 text-[10px] font-semibold text-emerald-700">Mail Sent</span>}
+          {po?.vendor_confirmed && <span className="px-2 py-0.5 rounded bg-teal-100 text-[10px] font-semibold text-teal-700">Acknowledged</span>}
           <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{formatCurrency(grandTotal || po.total_order_value || 0)}</span>
         </div>
 
@@ -1056,6 +1090,46 @@ export default function PurchaseOrderDetail() {
           </div>
         );
       })()}
+
+      {/* Acknowledgement modal */}
+      {ackModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-5">
+            <h3 className="text-base font-semibold text-slate-800 mb-1">Vendor Acknowledgement</h3>
+            <p className="text-sm text-slate-600 mb-4">Mark <span className="font-medium">{po?.po_no}</span> as acknowledged by the vendor.</p>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">Attachment (optional)</label>
+            <div
+              onClick={() => ackFileRef.current?.click()}
+              className="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition"
+            >
+              <input
+                ref={ackFileRef}
+                type="file"
+                className="hidden"
+                onChange={(e) => setAckFile(e.target.files?.[0] || null)}
+              />
+              {ackFile ? (
+                <div className="flex items-center justify-center gap-2 text-sm text-teal-700">
+                  <Paperclip size={14} />
+                  <span className="truncate max-w-[250px]">{ackFile.name}</span>
+                  <button onClick={(e) => { e.stopPropagation(); setAckFile(null); }} className="text-slate-400 hover:text-red-500 ml-1"><XCircle size={14} /></button>
+                </div>
+              ) : (
+                <div className="text-slate-400 text-sm">
+                  <Upload size={20} className="mx-auto mb-1 text-slate-300" />
+                  Click to upload vendor acknowledgement document
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={() => { setAckModalOpen(false); setAckFile(null); }} className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition">Cancel</button>
+              <button onClick={handleAcknowledge} disabled={isAcknowledging} className="px-4 py-2 text-sm font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition disabled:opacity-50">
+                {isAcknowledging ? 'Acknowledging...' : 'Confirm Acknowledgement'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </MainLayout>
   );
 }

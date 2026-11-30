@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django_filters.rest_framework import DjangoFilterBackend
 from master.import_mixin import BulkImportMixin
 from django.db import transaction
@@ -3135,6 +3135,48 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         with transaction.atomic():
             actor = getattr(request.user, 'stakeholder_profile', None) or request.user
             po = PurchaseOrderService.issue_po(po, actor)
+
+        serializer = self.get_serializer(po)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'], url_path='acknowledge',
+            parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def acknowledge(self, request, pk=None):
+        """Record vendor acknowledgement of this PO, with optional file attachment."""
+        po = self.get_object()
+        if po.vendor_confirmed:
+            return Response({'error': 'PO already acknowledged'}, status=status.HTTP_400_BAD_REQUEST)
+        if po.status not in ('APPROVED', 'ISSUED'):
+            return Response({'error': 'Only APPROVED or ISSUED POs can be acknowledged'}, status=status.HTTP_400_BAD_REQUEST)
+        if not check_permission(request.user, 'Purchase Order', 'confirm'):
+            return Response({'error': 'You do not have permission to acknowledge POs'}, status=status.HTTP_403_FORBIDDEN)
+
+        from django.utils import timezone
+        po.vendor_confirmed = True
+        po.vendor_confirmed_at = timezone.now()
+        po.vendor_confirmed_by = request.user
+        po.save(update_fields=['vendor_confirmed', 'vendor_confirmed_at', 'vendor_confirmed_by'])
+
+        uploaded_file = request.FILES.get('file')
+        if uploaded_file:
+            PurchaseAttachment.objects.create(
+                module='PO',
+                record_id=po.id,
+                category='ACKNOWLEDGEMENT',
+                file=uploaded_file,
+                file_name=uploaded_file.name,
+                file_size=uploaded_file.size,
+                file_type=uploaded_file.content_type or '',
+                uploaded_by=request.user,
+            )
+
+        AuditLog.objects.create(
+            user=request.user,
+            role_name=get_user_role_name(request.user),
+            module_name='Purchase Order',
+            action='EDIT',
+            details=f'PO {po.po_no} acknowledged by vendor'
+        )
 
         serializer = self.get_serializer(po)
         return Response(serializer.data)

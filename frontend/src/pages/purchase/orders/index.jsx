@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import Pagination from '../../../components/common/Pagination';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ProductsCell from '../../../components/common/ProductsCell';
-import { Eye, Pencil, PackageCheck, Trash2, MailCheck, Mail, MessageCircle, X, Loader2 } from 'lucide-react';
+import { Eye, Pencil, PackageCheck, Trash2, MailCheck, Mail, MessageCircle, X, Loader2, CheckCircle, Upload, Paperclip, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import apiClient from '../../../utils/api.js';
 import useApiData from '../../../hooks/useApiData.js';
@@ -21,7 +21,7 @@ import exportToExcel from '../../../utils/exportExcel.js';
 export default function PurchaseOrderList() {
   const navigate = useNavigate();
   const { data, isLoading, error, refetch } = useApiData('/api/purchase/orders/?slim=1');
-  const { canCreate, canEdit, canDelete, canExport } = usePermissions();
+  const { canCreate, canEdit, canDelete, canExport, canConfirm } = usePermissions();
   const { isHidden } = useFieldPermissions('Purchase Order');
   const { company: globalCompany } = useGlobalCompany();
   const [searchTerm, setSearchTerm] = useState('');
@@ -40,6 +40,31 @@ export default function PurchaseOrderList() {
       refetch();
     } catch (err) {
       toast.error(err.response?.data?.detail || err.response?.data?.error || 'Failed to delete');
+    }
+  };
+
+  const [acknowledgingId, setAcknowledgingId] = useState(null);
+  const [ackModalRow, setAckModalRow] = useState(null);
+  const [ackFile, setAckFile] = useState(null);
+  const ackFileRef = useRef(null);
+  const openAckModal = (e, row) => { e.stopPropagation(); setAckModalRow(row); setAckFile(null); };
+  const handleAcknowledge = async () => {
+    if (!ackModalRow) return;
+    setAcknowledgingId(ackModalRow.id);
+    try {
+      const formData = new FormData();
+      if (ackFile) formData.append('file', ackFile);
+      await apiClient.post(`/api/purchase/orders/${ackModalRow.id}/acknowledge/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(`${ackModalRow.po_no} acknowledged!`);
+      setAckModalRow(null);
+      setAckFile(null);
+      refetch();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to acknowledge PO');
+    } finally {
+      setAcknowledgingId(null);
     }
   };
 
@@ -242,10 +267,17 @@ export default function PurchaseOrderList() {
           actions: (row) => [
             { icon: Eye, label: 'View', cls: 'text-blue-700 hover:bg-blue-50', onClick: () => navigate(`/purchase/orders/${row.id}`) },
             {
+              icon: CheckCircle,
+              label: 'Acknowledgement',
+              cls: 'text-teal-700 hover:bg-teal-50',
+              hidden: !(canConfirm('Purchase Order') && (row.status === 'APPROVED' || row.status === 'ISSUED') && !row.vendor_confirmed && row.email_sent),
+              onClick: (e) => openAckModal(e || { stopPropagation: () => {} }, row),
+            },
+            {
               icon: PackageCheck,
               label: 'Receipt',
               cls: 'text-indigo-700 hover:bg-indigo-50',
-              hidden: !(canCreate('Receipt Advice') && (row.status === 'APPROVED' || row.status === 'ISSUED') && !row.is_fully_received && (row.email_sent || row.fulfillment_status === 'PARTIALLY_RECEIVED')),
+              hidden: !(canCreate('Receipt Advice') && (row.status === 'APPROVED' || row.status === 'ISSUED') && !row.is_fully_received && row.vendor_confirmed && (row.email_sent || row.fulfillment_status === 'PARTIALLY_RECEIVED')),
               onClick: () => navigate(`/purchase/receipts/new?po_id=${row.id}`),
             },
           ],
@@ -271,14 +303,15 @@ export default function PurchaseOrderList() {
                 {!colHidden('fulfillment_status') && <th className={thCls}>Status</th>}
                 {!colHidden('email_sent') && <th className={thCls}>Mail</th>}
                 <th className={thCls}></th>
+                <th className={thCls}></th>
                 <th className={thCls}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={12} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
+                <tr><td colSpan={13} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
               ) : pagedData.length === 0 ? (
-                <tr><td colSpan={12} className="text-center py-8 text-slate-400 text-[12px]">No purchase orders found</td></tr>
+                <tr><td colSpan={13} className="text-center py-8 text-slate-400 text-[12px]">No purchase orders found</td></tr>
               ) : pagedData.map(row => {
                 const inProgress = row.status === 'APPROVED' || row.status === 'ISSUED';
                 const startedReceiving = row.fulfillment_status === 'PARTIALLY_RECEIVED';
@@ -315,7 +348,18 @@ export default function PurchaseOrderList() {
                       </td>
                     )}
                     <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
-                      {canCreate('Receipt Advice') && inProgress && !row.is_fully_received && (row.email_sent || startedReceiving) ? (
+                      {canConfirm('Purchase Order') && inProgress && !row.vendor_confirmed && row.email_sent ? (
+                        <button onClick={(e) => openAckModal(e, row)} className="inline-flex items-center gap-1 px-2 py-1 bg-teal-600 text-white text-[11px] font-medium rounded-md hover:bg-teal-700 transition">
+                          <CheckCircle size={12} /> Acknowledgement
+                        </button>
+                      ) : row.vendor_confirmed ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-teal-100 text-teal-700 border border-teal-200 rounded text-[10px] font-medium">
+                          <CheckCircle size={11} /> Acknowledged
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
+                      {canCreate('Receipt Advice') && inProgress && !row.is_fully_received && row.vendor_confirmed && (row.email_sent || startedReceiving) ? (
                         <button onClick={() => navigate(`/purchase/receipts/new?po_id=${row.id}`)} className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-600 text-white text-[11px] font-medium rounded-md hover:bg-indigo-700 transition">
                           <PackageCheck size={12} /> Receipt
                         </button>
@@ -347,6 +391,46 @@ export default function PurchaseOrderList() {
         <Pagination page={page} pageSize={PAGE_SIZE} total={filteredData.length} onChange={setPage} />
       </div>
       </ListState>
+
+      {/* Acknowledgement modal */}
+      {ackModalRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-5">
+            <h3 className="text-base font-semibold text-slate-800 mb-1">Vendor Acknowledgement</h3>
+            <p className="text-sm text-slate-600 mb-4">Mark <span className="font-medium">{ackModalRow.po_no}</span> as acknowledged by the vendor.</p>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">Attachment (optional)</label>
+            <div
+              onClick={() => ackFileRef.current?.click()}
+              className="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition"
+            >
+              <input
+                ref={ackFileRef}
+                type="file"
+                className="hidden"
+                onChange={(e) => setAckFile(e.target.files?.[0] || null)}
+              />
+              {ackFile ? (
+                <div className="flex items-center justify-center gap-2 text-sm text-teal-700">
+                  <Paperclip size={14} />
+                  <span className="truncate max-w-[250px]">{ackFile.name}</span>
+                  <button onClick={(e) => { e.stopPropagation(); setAckFile(null); }} className="text-slate-400 hover:text-red-500 ml-1"><XCircle size={14} /></button>
+                </div>
+              ) : (
+                <div className="text-slate-400 text-sm">
+                  <Upload size={20} className="mx-auto mb-1 text-slate-300" />
+                  Click to upload vendor acknowledgement document
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={() => { setAckModalRow(null); setAckFile(null); }} className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition">Cancel</button>
+              <button onClick={handleAcknowledge} disabled={acknowledgingId === ackModalRow.id} className="px-4 py-2 text-sm font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition disabled:opacity-50">
+                {acknowledgingId === ackModalRow.id ? 'Acknowledging...' : 'Confirm Acknowledgement'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </MainLayout>
   );
 }

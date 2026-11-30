@@ -1913,12 +1913,19 @@ class PurchaseOrderSerializer(FieldPermissionMixin, serializers.ModelSerializer)
     fulfillment_status = serializers.SerializerMethodField()
     fulfillment_status_display = serializers.SerializerMethodField()
     email_sent = serializers.SerializerMethodField()
+    vendor_confirmed_by_name = serializers.SerializerMethodField()
     product_names = serializers.SerializerMethodField()
 
     def _store(self, bucket):
         """Per-response memo - see _ctx_store. Lets the page-wide maps below
         be built once and read by every row."""
         return _ctx_store(self, bucket)
+
+    def get_vendor_confirmed_by_name(self, obj):
+        u = obj.vendor_confirmed_by
+        if not u:
+            return ''
+        return u.get_full_name() or u.username
 
     def get_product_names(self, obj):
         return _names_from_lines(obj.po_lines.all())
@@ -1941,7 +1948,8 @@ class PurchaseOrderSerializer(FieldPermissionMixin, serializers.ModelSerializer)
             'close_reason', 'closed_at',
             'po_lines', 'eta_updates', 'total_order_value', 'total_received',
             'is_fully_received', 'fulfillment_status', 'fulfillment_status_display',
-            'email_sent', 'product_names', 'created_at', 'updated_at'
+            'email_sent', 'vendor_confirmed', 'vendor_confirmed_at', 'vendor_confirmed_by_name',
+            'product_names', 'created_at', 'updated_at'
         ]
         read_only_fields = [
             'id', 'po_no', 'revision_no', 'po_date', 'created_at', 'updated_at',
@@ -2160,7 +2168,7 @@ class PurchaseOrderListSerializer(PurchaseOrderSerializer):
             'terms_and_conditions', 'broker_name', 'status',
             'linked_prs', 'linked_pr_numbers', 'total_order_value',
             'is_fully_received', 'fulfillment_status', 'email_sent',
-            'product_names',
+            'vendor_confirmed', 'product_names',
         ]
 
 
@@ -2839,6 +2847,21 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
                     "Open the PO and use 'Create Receipt', or (if authorised) "
                     "record a Direct Receipt instead."
                 )
+
+            # Block receipt if any linked PO has not been acknowledged by vendor
+            linked_po_ids = [po.id if hasattr(po, 'id') else po for po in (data.get('linked_pos') or [])]
+            if not linked_po_ids and self.instance is not None:
+                linked_po_ids = list(self.instance.linked_pos.values_list('id', flat=True))
+            if linked_po_ids:
+                from .models import PurchaseOrder as _PO
+                unconfirmed = _PO.objects.filter(id__in=linked_po_ids, vendor_confirmed=False)
+                if unconfirmed.exists():
+                    po_nos = ', '.join(unconfirmed.values_list('po_no', flat=True))
+                    raise serializers.ValidationError(
+                        f"Cannot create receipt — PO {po_nos} has not been "
+                        f"acknowledged by the vendor yet. Use the Acknowledge "
+                        f"button on the PO before creating a receipt."
+                    )
 
         if not receipt_lines_data:
             return data
