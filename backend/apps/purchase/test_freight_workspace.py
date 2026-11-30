@@ -27,10 +27,11 @@ FY_START = datetime.date(TODAY.year if TODAY.month >= 4 else TODAY.year - 1, 4, 
 D = max(FY_START + datetime.timedelta(days=5), TODAY - datetime.timedelta(days=10))
 
 
-def _tpt(company, name, code, *, gta=False, msme=False, constitution=''):
+def _tpt(company, name, code, *, gta=False, msme=False, constitution='', opted_fy='', fcm=''):
     return Transporter.objects.create(
         company=company, name=name, transporter_code=code,
         is_gta=gta, is_msme=msme, constitution=constitution,
+        annexure_v_opted_fy=opted_fy, fcm_slab=fcm,
     )
 
 
@@ -113,11 +114,28 @@ class FreightWorkspaceTests(TestCase):
 
     def test_rcm_base_and_gst(self):
         d = self._get(company=self.ss.id)
-        # GTA freight: FA-1 100000 + FA-2 50000 + OF-1 30000 = 180000; non-GTA LF-1 20000
+        # GTA, NOT opted forward: FA-1 100000 + FA-2 50000 + OF-1 30000 = 180000 -> RCM 5%
         self.assertEqual(Decimal(d['rcm']['rcm_base']), Decimal('180000'))
         self.assertEqual(Decimal(d['rcm']['rcm_gst']), Decimal('9000.00'))     # 5%
+        # non-GTA (LF-1 20000) -> EXEMPT, not forward
+        self.assertEqual(Decimal(d['rcm']['exempt_base']), Decimal('20000'))
+        self.assertEqual(Decimal(d['rcm']['forward_base']), Decimal('0'))
         self.assertEqual(Decimal(d['rcm']['itc_claimable']), Decimal('9000.00'))
-        self.assertEqual(Decimal(d['rcm']['forward_base']), Decimal('20000'))
+
+    def test_rcm_full_rule_forward_and_exempt(self):
+        # A GTA that OPTED forward charge at 18% (with ITC), and one at 5% (no ITC).
+        fwd18 = _tpt(self.ss, 'Opted18', 'TPT-F18', gta=True, opted_fy='2026-27', fcm='18')
+        fwd5 = _tpt(self.ss, 'Opted5', 'TPT-F05', gta=True, opted_fy='2026-27', fcm='5')
+        _adv(self.ss, fwd18, 'FWD18', amount=100000)
+        _adv(self.ss, fwd5, 'FWD05', amount=100000)
+        d = self._get(company=self.ss.id)
+        r = d['rcm']
+        self.assertEqual(Decimal(r['fwd18_base']), Decimal('100000'))
+        self.assertEqual(Decimal(r['fwd18_gst']), Decimal('18000.00'))   # 18%
+        self.assertEqual(Decimal(r['fwd5_base']), Decimal('100000'))
+        self.assertEqual(Decimal(r['fwd5_gst']), Decimal('5000.00'))     # 5% no ITC
+        # ITC = RCM gst (9000) + 18% FCM gst (18000); 5% FCM has no ITC
+        self.assertEqual(Decimal(r['itc_claimable']), Decimal('27000.00'))
 
     def test_tds_194c_rates(self):
         d = self._get(company=self.ss.id)

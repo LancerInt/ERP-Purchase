@@ -168,6 +168,13 @@ function SummaryCard({ title, count, countLabel = 'rows', expandHint, right, chi
   );
 }
 
+// Transporter GST-treatment pill (RCM / FWD / EXEMPT).
+function TaxPill({ mode }) {
+  if (mode === 'EXEMPT') return <Pill tone="fwd">Exempt</Pill>;
+  if (mode === 'FWD') return <Pill tone="loc">Fwd</Pill>;
+  return <Pill tone="rcm">RCM</Pill>;
+}
+
 // Ledger voucher-type pill.
 function VchPill({ type }) {
   const cls = { Advice: 'bg-rose-50 text-rose-700', Payment: 'bg-emerald-50 text-emerald-700' }[type] || 'bg-indigo-50 text-indigo-700';
@@ -306,7 +313,7 @@ function TptExpandTable({ groups, openKey, onToggle, dueCol, emptyText, onSlip }
                 <TD right>{g.advices.length}</TD>
                 {dueCol
                   ? <TD color="text-slate-800">{g.nextDue != null ? (g.nextDue < 0 ? `${-g.nextDue}d late` : `in ${g.nextDue}d`) : '—'}</TD>
-                  : <TD>{g.rcm ? <Pill tone="rcm">RCM</Pill> : <Pill tone="fwd">Fwd</Pill>}</TD>}
+                  : <TD><TaxPill mode={g.tax_mode || (g.rcm ? 'RCM' : 'FWD')} /></TD>}
                 <TD right bold>{fmtRup(g.amount)}</TD>
               </tr>
               {open && (
@@ -436,7 +443,7 @@ export default function FreightWorkspace() {
     const m = new Map();
     rows.forEach((a) => {
       const key = a.transporter_id || a.transporter;
-      if (!m.has(key)) m.set(key, { id: a.transporter_id, name: a.transporter, rcm: a.rcm, is_msme: a.is_msme, amount: 0, nextDue: null, advices: [] });
+      if (!m.has(key)) m.set(key, { id: a.transporter_id, name: a.transporter, rcm: a.rcm, tax_mode: a.tax_mode, is_msme: a.is_msme, amount: 0, nextDue: null, advices: [] });
       const g = m.get(key);
       g.advices.push(a);
       g.amount += num(a.amount);
@@ -540,7 +547,7 @@ export default function FreightWorkspace() {
                     <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
                     {t.name}
                   </TD>
-                  <TD>{t.rcm ? <Pill tone="rcm">RCM</Pill> : <Pill tone="fwd">Fwd</Pill>}</TD>
+                  <TD><TaxPill mode={t.tax_mode || (t.rcm ? 'RCM' : 'FWD')} /></TD>
                   <TD>{t.is_msme ? <Pill tone="msme">MSME</Pill> : '—'}</TD>
                   <TD right>{num(t.trips)}</TD>
                   <TD right bold color="text-indigo-700">{fmtRup(t.amount)}</TD>
@@ -877,14 +884,53 @@ export default function FreightWorkspace() {
         const r = data.rcm || {};
         return (
           <div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
-              <Card label="RCM Base" value={fmtINR(r.rcm_base)} sub="GTA reverse charge" borderColor="border-violet-400" color="text-violet-600" />
-              <Card label="RCM GST 5%" value={fmtINR(r.rcm_gst)} sub="payable to govt" borderColor="border-violet-400" color="text-violet-600" />
-              <Card label="ITC Claimable" value={fmtINR(r.itc_claimable)} sub="input credit" borderColor="border-emerald-400" color="text-emerald-600" />
-              <Card label="Forward-charge" value={fmtINR(r.forward_base)} sub="GST in bill" />
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+              <Card label="RCM GST 5%" value={fmtINR(r.rcm_gst)} sub={`on ${fmtINR(r.rcm_base)} · ITC claimable`} borderColor="border-violet-400" color="text-violet-600" />
+              <Card label="ITC Claimable" value={fmtINR(r.itc_claimable)} sub="RCM + 18% FCM" borderColor="border-emerald-400" color="text-emerald-600" />
+              <Card label="Forward-charge" value={fmtINR(r.forward_base)} sub="5% + 18% in bill" borderColor="border-sky-400" color="text-sky-600" />
+              <Card label="Exempt" value={fmtINR(r.exempt_base)} sub="non-GTA · no GST" />
             </div>
-            <div className="bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-3 text-[11.5px] text-indigo-800 leading-relaxed">
-              <b>How RCM works:</b> On GTA freight, GST is not paid to the transporter — you self-invoice, pay 5% to the government, and claim it back as ITC. So the transporter payable is <b>freight only</b>; the GST nets to zero against input credit.
+            <SummaryCard title="GST Treatment by Rule" count={4} countLabel="buckets" right={<ExportBtns />}>
+              <thead><tr><TH>Treatment</TH><TH>Rule</TH><TH right>Freight Base</TH><TH right>Rate</TH><TH right>GST</TH><TH right>ITC</TH></tr></thead>
+              <tbody>
+                <tr className="odd:bg-white even:bg-primary-50/40">
+                  <TD bold><Pill tone="rcm">RCM</Pill></TD>
+                  <TD color="text-slate-500">GTA, not opted forward — recipient pays 5%</TD>
+                  <TD right>{fmtRup(r.rcm_base)}</TD><TD right>5%</TD>
+                  <TD right bold color="text-violet-600">{fmtRup(r.rcm_gst)}</TD>
+                  <TD right color="text-emerald-600">{fmtRup(r.rcm_gst)}</TD>
+                </tr>
+                <tr className="odd:bg-white even:bg-primary-50/40">
+                  <TD bold><Pill tone="loc">FWD 5%</Pill></TD>
+                  <TD color="text-slate-500">GTA opted forward (Annexure V) — 5%, no ITC</TD>
+                  <TD right>{fmtRup(r.fwd5_base)}</TD><TD right>5%</TD>
+                  <TD right bold color="text-sky-600">{fmtRup(r.fwd5_gst)}</TD>
+                  <TD right color="text-slate-400">—</TD>
+                </tr>
+                <tr className="odd:bg-white even:bg-primary-50/40">
+                  <TD bold><Pill tone="out">FWD 18%</Pill></TD>
+                  <TD color="text-slate-500">GTA opted forward — 18%, with ITC</TD>
+                  <TD right>{fmtRup(r.fwd18_base)}</TD><TD right>18%</TD>
+                  <TD right bold color="text-amber-600">{fmtRup(r.fwd18_gst)}</TD>
+                  <TD right color="text-emerald-600">{fmtRup(r.fwd18_gst)}</TD>
+                </tr>
+                <tr className="odd:bg-white even:bg-primary-50/40">
+                  <TD bold><Pill tone="fwd">EXEMPT</Pill></TD>
+                  <TD color="text-slate-500">Non-GTA / individual truck owner — no GST</TD>
+                  <TD right>{fmtRup(r.exempt_base)}</TD><TD right>—</TD>
+                  <TD right color="text-slate-400">—</TD><TD right color="text-slate-400">—</TD>
+                </tr>
+                <tr className="bg-slate-100 font-bold sticky bottom-0 z-20 border-t-2 border-slate-300 [&>td]:bg-slate-100">
+                  <TD bold>Total</TD><TD> </TD>
+                  <TD right>{fmtRup(num(r.rcm_base) + num(r.fwd5_base) + num(r.fwd18_base) + num(r.exempt_base))}</TD>
+                  <TD> </TD>
+                  <TD right bold>{fmtRup(num(r.rcm_gst) + num(r.fwd5_gst) + num(r.fwd18_gst))}</TD>
+                  <TD right bold color="text-emerald-600">{fmtRup(r.itc_claimable)}</TD>
+                </tr>
+              </tbody>
+            </SummaryCard>
+            <div className="bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-3 text-[11.5px] text-indigo-800 leading-relaxed mt-3">
+              <b>GTA RCM rules:</b> On GTA freight where the transporter has <b>not</b> opted forward charge, GST is not paid to the transporter — you self-invoice, pay <b>5%</b> under reverse charge, and claim it back as ITC. A GTA that filed <b>Annexure V</b> bills GST forward (5% no-ITC, or 18% with ITC). A <b>non-GTA</b> individual truck owner is <b>exempt</b> — no GST either way.
             </div>
           </div>
         );

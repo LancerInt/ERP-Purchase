@@ -50,10 +50,34 @@ def _pd(s):
         return None
 
 
-# RCM GST rate on GTA freight (reverse charge), and TDS 194C rates.
+# Freight GST rates seen in the books: RCM (reverse charge, 5%) and
+# forward-charge at 5% or 18% (matching the Tally "Freight Inward Charges @ 5%
+# / @ 18% / - RCM" ledger split). TDS 194C rates.
 _RCM_RATE = Decimal('0.05')
+_FWD_5 = Decimal('0.05')
+_FWD_18 = Decimal('0.18')
 _TDS_COMPANY = Decimal('0.02')
 _TDS_INDIVIDUAL = Decimal('0.01')
+
+
+def _gst_treatment(t):
+    """Decide a transporter's freight GST treatment, matching the real books:
+
+      * NOT a GTA (individual truck owner / unregistered) -> EXEMPT (no GST).
+      * GTA that has OPTED forward charge (filed Annexure V for an FY) ->
+        FORWARD at its slab: 5% (fcm_slab '5') else 18%.
+      * GTA that has NOT opted forward charge -> RCM at 5% (recipient
+        self-invoices, pays 5%, claims it back as ITC).
+
+    Returns (mode, rate) where mode in {'RCM','FWD','EXEMPT'}.
+    """
+    if not getattr(t, 'is_gta', False):
+        return ('EXEMPT', Decimal('0'))
+    opted = bool((getattr(t, 'annexure_v_opted_fy', '') or '').strip())
+    if opted:
+        rate = _FWD_5 if str(getattr(t, 'fcm_slab', '') or '') == '5' else _FWD_18
+        return ('FWD', rate)
+    return ('RCM', _RCM_RATE)
 
 
 def _direction_bucket(fa):
@@ -274,7 +298,9 @@ class FreightWorkspaceView(APIView):
         transporters = {}          # id -> rollup
         routes = {}                # state -> {trips, amount}
         rcm_base = Decimal('0')
-        fwd_base = Decimal('0')
+        fwd5_base = Decimal('0')
+        fwd18_base = Decimal('0')
+        exempt_base = Decimal('0')
         tds_company_base = Decimal('0')
         tds_individual_base = Decimal('0')
         pay_days = []
@@ -306,7 +332,8 @@ class FreightWorkspaceView(APIView):
                 'paid': Decimal('0'), 'outstanding': Decimal('0'),
                 'is_msme': bool(getattr(t, 'is_msme', False)),
                 'is_gta': bool(getattr(t, 'is_gta', False)),
-                'rcm': bool(getattr(t, 'is_gta', False)),
+                'rcm': _gst_treatment(t)[0] == 'RCM',
+                'tax_mode': _gst_treatment(t)[0],  # RCM / FWD / EXEMPT
                 'constitution': getattr(t, 'constitution', '') or '',
                 'last_date': None,
             })
@@ -332,7 +359,8 @@ class FreightWorkspaceView(APIView):
                 'due_in': due_in,
                 'amount': _money(amt),
                 'outstanding': _money(bal),
-                'rcm': bool(getattr(t, 'is_gta', False)),
+                'rcm': _gst_treatment(t)[0] == 'RCM',
+                'tax_mode': _gst_treatment(t)[0],
                 'is_msme': bool(getattr(t, 'is_msme', False)),
                 'has_attachment': fa.id in att_ids,
             })
@@ -351,11 +379,17 @@ class FreightWorkspaceView(APIView):
             else:
                 r['inward'] += amt
 
-            # RCM vs forward — GTA transporter => reverse charge on freight
-            if getattr(t, 'is_gta', False):
+            # GTA GST treatment — RCM (5%) / forward (5% or 12%) / exempt
+            mode, rate = _gst_treatment(t)
+            if mode == 'RCM':
                 rcm_base += amt
+            elif mode == 'FWD':
+                if rate == _FWD_18:
+                    fwd18_base += amt
+                else:
+                    fwd5_base += amt
             else:
-                fwd_base += amt
+                exempt_base += amt
 
             # TDS 194C — company constitution 2%, else 1%
             constitution = (getattr(t, 'constitution', '') or '').upper()
@@ -427,6 +461,11 @@ class FreightWorkspaceView(APIView):
             key=lambda x: _d(x['amount']), reverse=True)
 
         rcm_gst = rcm_base * _RCM_RATE
+        fwd5_gst = fwd5_base * _FWD_5
+        fwd18_gst = fwd18_base * _FWD_18
+        # ITC claimable: RCM GST (self-paid, reclaimed) + 18%-FCM GST (billed,
+        # with ITC). 5%-FCM has no ITC; exempt has no GST.
+        itc = rcm_gst + fwd18_gst
         tds_company = tds_company_base * _TDS_COMPANY
         tds_individual = tds_individual_base * _TDS_INDIVIDUAL
 
@@ -457,8 +496,13 @@ class FreightWorkspaceView(APIView):
             'rcm': {
                 'rcm_base': _money(rcm_base),
                 'rcm_gst': _money(rcm_gst),
-                'itc_claimable': _money(rcm_gst),
-                'forward_base': _money(fwd_base),
+                'fwd5_base': _money(fwd5_base),
+                'fwd5_gst': _money(fwd5_gst),
+                'fwd18_base': _money(fwd18_base),
+                'fwd18_gst': _money(fwd18_gst),
+                'exempt_base': _money(exempt_base),
+                'forward_base': _money(fwd5_base + fwd18_base),
+                'itc_claimable': _money(itc),
             },
             'tds_194c': {
                 'company_base': _money(tds_company_base),
