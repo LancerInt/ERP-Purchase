@@ -10,6 +10,7 @@ import useApiData from '../../../hooks/useApiData.js';
 import CustomSelect from '@/components/ui/CustomSelect';
 import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
 import { CTRL_ROW, CTRL_FIELD } from '@/components/common/controls';
+import FreightAckPanel from '../../freight/components/FreightAckPanel';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 
 // A payment is Tally-side ONLY when it carries a bank/Day-Book reference — the
@@ -344,6 +345,11 @@ export default function PaymentEntries() {
     <MainLayout>
       <PageHeader  title="Payment Entries"
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Payment Entries' }]} />
+
+      {/* Finance-manager acknowledgement of freight payments — this is the one
+          payments page for all modules, so freight acks happen here too. Only
+          an acknowledged freight payment is cleared to be keyed into Tally. */}
+      <FreightAckPanel onChange={refetch} />
 
       {/* Tabs: the plain entries list, and a By-Category reconciliation that
           sums to the Amount Paid total. */}

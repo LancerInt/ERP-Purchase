@@ -14,7 +14,6 @@ import apiClient from '../../../utils/api.js';
 import toast from 'react-hot-toast';
 import { Trash2, Eye, Paperclip, X, Layers, ChevronDown } from 'lucide-react';
 import MobileListCards from '../../purchase/components/MobileListCards';
-import FreightAckPanel from '../components/FreightAckPanel';
 import { confirm } from '@/components/common/confirm';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 
@@ -314,10 +313,6 @@ export default function FreightPaymentList() {
         subtitle="Payments made to transporters"
         breadcrumbs={[{ label: 'Freight' }, { label: 'Freight Payments' }]}
       />
-
-      {/* Finance-manager acknowledgement of recorded freight payments — only
-          an acknowledged payment is cleared to be keyed into Tally. */}
-      <FreightAckPanel onChange={fetchData} />
 
       {/* Tabs: the plain list, and a By-Transporter rollup that reconciles to
           the window total (mirrors Payment Entries' List / By Category). */}
