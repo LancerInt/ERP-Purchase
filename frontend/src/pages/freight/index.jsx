@@ -16,6 +16,7 @@ import { CTRL_SEG, CTRL_SEG_ITEM, CTRL_FIELD, CTRL_ROW } from '@/components/comm
 import toast from 'react-hot-toast';
 import { Pencil, Trash2, Eye, Truck, ArrowDownLeft, ArrowUpRight, IndianRupee, Clock, CheckCircle, CheckCircle2, AlertTriangle, CreditCard, Paperclip, X, RefreshCw, Upload, Loader2 } from 'lucide-react';
 import MobileListCards from './components/MobileListCards';
+import FreightPayDialog from './components/FreightPayDialog';
 import { confirm } from '@/components/common/confirm';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 
@@ -47,6 +48,7 @@ export default function UnifiedFreightList() {
   const [error, setError] = useState(null);
   const [attachmentModal, setAttachmentModal] = useState(null); // { freightId, attachments }
   const [loadingAttachments, setLoadingAttachments] = useState(false);
+  const [payTarget, setPayTarget] = useState(null); // freight row being paid
   // Upload Register (Excel/CSV, outward) + per-row slip upload
   const { options: companyOptions } = useLookup('/api/companies/');
   const [showUpload, setShowUpload] = useState(false);
@@ -474,8 +476,16 @@ export default function UnifiedFreightList() {
       if (['CANCELLED', 'PAID', 'DRAFT', 'PENDING_APPROVAL', 'PENDING'].includes(row.status_raw)) return null;
       // Prepaid freight has no payment to record — hide the CTA.
       if (row.freight_terms_raw === 'PAID') return null;
+      // Inbound (purchase) freight pays through the Payments Made hub via the
+      // inline dialog (auto Tally voucher + UTR + proof). Sales/local keep the
+      // dedicated create page until their hub path exists.
+      const openPay = (e) => {
+        e.stopPropagation();
+        if (row.direction_key === 'purchase') setPayTarget(row);
+        else navigate(`/freight/payments/new?type=${row.direction_key}&freight_id=${row.id}`);
+      };
       return (
-        <button onClick={(e) => { e.stopPropagation(); navigate(`/freight/payments/new?type=${row.direction_key}&freight_id=${row.id}`); }}
+        <button onClick={openPay}
           className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-600 text-white text-[10px] font-medium rounded border border-emerald-600 hover:bg-emerald-700 transition whitespace-nowrap leading-none" title="Make Payment">
           <CreditCard size={10} /> Payment
         </button>
@@ -737,6 +747,14 @@ export default function UnifiedFreightList() {
           pagination
         />
       </div>
+
+      {payTarget && (
+        <FreightPayDialog
+          freight={payTarget}
+          onClose={() => setPayTarget(null)}
+          onPaid={() => { setPayTarget(null); fetchData(); }}
+        />
+      )}
     </MainLayout>
   );
 }

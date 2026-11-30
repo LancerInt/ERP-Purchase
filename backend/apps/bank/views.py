@@ -174,7 +174,25 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
             bank_account_id=upload.bank_account_id,
             bill_id=bill_id or None,
             notes=f'From bank statement: {line.narration[:180]}',
-            status='CONFIRMED',
+            status='APPROVED',   # valid PaymentMade status (was 'CONFIRMED', not a choice)
+        )
+        return pay
+
+    def _record_freight_line(self, upload, line, freight, amount=None):
+        """Record a debit line as a freight payment in the hub, via the shared
+        service — mints the voucher no, sets the UTR from the statement
+        reference, PENDING_ACK, and links the line. Returns the PaymentMade."""
+        from decimal import Decimal
+        from purchase.freight_voucher import create_freight_payment
+        amt = Decimal(str(amount)) if amount is not None else (line.debit or Decimal('0'))
+        pay = create_freight_payment(
+            freight,
+            amount=amt,
+            payment_date=line.txn_date,
+            payment_mode='BANK_TRANSFER',
+            bank_account=upload.bank_account if upload.bank_account_id else None,
+            utr=line.reference_no or '',
+            notes=f'From bank statement: {(line.narration or "")[:180]}',
         )
         return pay
 
@@ -188,8 +206,9 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
         line_id = request.data.get('line_id')
         vendor_id = request.data.get('vendor') or request.data.get('party_id')
         bill_id = request.data.get('document_id') or request.data.get('bill')
-        if not line_id or not vendor_id:
-            return Response({'detail': 'line_id and vendor are required.'},
+        freight_id = request.data.get('freight') or request.data.get('freight_id')
+        if not line_id or not (vendor_id or freight_id):
+            return Response({'detail': 'line_id and a vendor or freight are required.'},
                             status=status.HTTP_400_BAD_REQUEST)
         try:
             line = upload.lines.get(pk=line_id)
@@ -203,10 +222,18 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Only debit (money-out) rows can become payments.'},
                             status=status.HTTP_400_BAD_REQUEST)
         with transaction.atomic():
-            pay = self._record_line(upload, line, vendor_id, bill_id)
+            if freight_id:
+                from purchase.models import FreightAdviceInbound
+                freight = FreightAdviceInbound.objects.filter(pk=freight_id).first()
+                if not freight:
+                    return Response({'detail': 'freight not found.'}, status=status.HTTP_404_NOT_FOUND)
+                pay = self._record_freight_line(upload, line, freight)
+            else:
+                pay = self._record_line(upload, line, vendor_id, bill_id)
             line.matched_vendor_payment = pay
             line.save(update_fields=['matched_vendor_payment'])
-        return Response({'payment_id': str(pay.id), 'payment_no': pay.payment_no},
+        return Response({'payment_id': str(pay.id), 'payment_no': pay.payment_no,
+                         'tally_voucher_no': pay.tally_voucher_no},
                         status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'], url_path='create-split-entry')

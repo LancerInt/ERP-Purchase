@@ -5388,6 +5388,80 @@ class FreightAdviceInboundViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @action(detail=True, methods=['post'], url_path='pay')
+    def pay(self, request, pk=None):
+        """Record a freight payment in the Payments Made hub.
+
+        Mints the Tally voucher no (FP/CODE/FY/NNNN — ERP owns it, Tally
+        follows), creates ONE PaymentMade (freight FK, transporter payee, UTR,
+        PENDING_ACK), and refreshes the freight status. A Finance Manager must
+        then acknowledge it (see `acknowledge`) before it is keyed into Tally.
+        """
+        from decimal import Decimal
+        from .freight_voucher import create_freight_payment
+        from .serializers import PaymentMadeSerializer
+        freight = self.get_object()
+
+        if freight.freight_source == 'INVOICE_INCLUDED':
+            return Response({'error': 'This freight is billed inside the vendor invoice — pay it on the vendor bill, not here.'}, status=status.HTTP_400_BAD_REQUEST)
+        if (freight.freight_terms or '').upper() == 'PAID':
+            return Response({'error': 'Freight Terms are "Paid" — this freight was settled at source. No payment can be recorded.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            amount = Decimal(str(request.data.get('amount')))
+        except Exception:
+            return Response({'error': 'A valid amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if amount <= 0:
+            return Response({'error': 'Amount must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        payable = freight.get_total_payable()
+        current_balance = payable - freight.get_total_paid()
+        if amount > current_balance + Decimal('0.01'):
+            return Response({'error': f'Payment amount ({amount}) exceeds balance ({current_balance}).'}, status=status.HTTP_400_BAD_REQUEST)
+        if freight.freight_type == 'LINEHAUL' and abs(amount - current_balance) > Decimal('0.01'):
+            return Response({'error': f'LINEHAUL freight must be paid in full in one payment. Balance is {current_balance}.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        bank_account = None
+        ba_id = request.data.get('bank_account') or request.data.get('bank_account_id')
+        if ba_id:
+            from bank.models import BankAccount
+            bank_account = BankAccount.objects.filter(pk=ba_id).first()
+
+        payment = create_freight_payment(
+            freight,
+            amount=amount,
+            payment_date=request.data.get('payment_date') or freight.freight_date,
+            payment_mode=request.data.get('payment_mode') or 'NEFT',
+            bank_account=bank_account,
+            utr=request.data.get('utr') or request.data.get('reference_no') or '',
+            notes=request.data.get('notes') or '',
+            created_by=request.user,
+        )
+        return Response(PaymentMadeSerializer(payment).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], url_path='acknowledge-payment')
+    def acknowledge_payment(self, request, pk=None):
+        """Finance-manager acknowledgement of a freight payment (PENDING_ACK ->
+        ACKNOWLEDGED). Only a Finance Manager or Admin/superuser may acknowledge;
+        only an acknowledged payment is cleared to be keyed into Tally."""
+        from .freight_voucher import acknowledge_freight_payment
+        from .serializers import PaymentMadeSerializer
+        from .models import PaymentMade
+        freight = self.get_object()
+
+        role = None if request.user.is_superuser else get_user_role_name(request.user)
+        if not (request.user.is_superuser or role == 'Finance Manager'):
+            return Response({'error': 'Only a Finance Manager or Admin can acknowledge a freight payment.'}, status=status.HTTP_403_FORBIDDEN)
+
+        payment_id = request.data.get('payment_id')
+        qs = PaymentMade.objects.filter(freight=freight, ack_status='PENDING_ACK')
+        payment = qs.filter(pk=payment_id).first() if payment_id else qs.first()
+        if not payment:
+            return Response({'error': 'No pending freight payment to acknowledge.'}, status=status.HTTP_404_NOT_FOUND)
+
+        acknowledge_freight_payment(payment, request.user)
+        return Response(PaymentMadeSerializer(payment).data, status=status.HTTP_200_OK)
+
     @action(detail=True, methods=['get'], url_path='payments')
     def list_payments(self, request, pk=None):
         """List all payments for this freight."""
@@ -6658,15 +6732,26 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
             qs = qs.filter(is_transfer=True)
         elif kind == 'refund':
             qs = qs.filter(payment_category='REFUND')
+        elif kind == 'freight':
+            qs = qs.filter(freight__isnull=False)
+        # ack=pending → freight payments awaiting finance acknowledgement.
+        ack = (self.request.query_params.get('ack') or '').strip().lower()
+        if ack == 'pending':
+            qs = qs.filter(freight__isnull=False, ack_status='PENDING_ACK')
+        elif ack in ('ack', 'acknowledged'):
+            qs = qs.filter(ack_status='ACKNOWLEDGED')
         if self._slim():
             # Narrow the COLUMNS as well as the fields. select_related('bill')
             # pulls all 39 VendorBill columns and 38 Vendor columns for every
             # payment so the row can show one bill_no and one vendor_name -
             # on 7,771 payments that is the bulk of the work. .only() keeps the
             # same joins but fetches just the columns the slim serializer reads.
-            qs = qs.select_related('bank_account').only(
+            qs = qs.select_related('bank_account', 'transporter', 'freight').only(
                 'id', 'payment_no', 'payment_date', 'amount', 'reference_no',
                 'payment_mode', 'status', 'vendor', 'bill', 'bank_account',
+                # freight-payment columns for the hub list + ack panel.
+                'freight', 'freight__advice_no', 'transporter', 'transporter__name',
+                'tally_voucher_no', 'utr', 'ack_status',
                 'vendor__vendor_name', 'vendor__vendor_type',
                 # name key + company for the on-account chip's Transporter-master
                 # fallback (outward/local freight payees have no bill to infer from).
@@ -6765,14 +6850,23 @@ class PaymentMadeViewSet(viewsets.ModelViewSet):
         entry_created=True while pointing at nothing — the reconcile report
         would show a settled row with no record behind it.
         """
-        from finance.models import BankStatementLine
+        from bank.models import BankStatementLine
         from .vendor_payments import reverse_payment
 
         with transaction.atomic():
+            # Unlink any bank-statement line that pointed at this payment. The
+            # real bank.BankStatementLine carries only matched_vendor_payment
+            # (no match_status / entry_created / match_notes), so clearing the FK
+            # returns the line to the unrecorded inbox.
             BankStatementLine.objects.filter(matched_vendor_payment=instance).update(
-                matched_vendor_payment=None, match_status='UNMATCHED',
-                entry_created=False, match_notes='')
+                matched_vendor_payment=None)
+            # A freight payment: remember its freight so we can refresh the
+            # advice's paid/balance/status AFTER the payment row is gone.
+            freight = getattr(instance, 'freight', None)
             reverse_payment(instance)
+            if freight is not None:
+                freight.refresh_from_db()
+                freight.update_payment_status()
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['status', 'vendor', 'payment_mode']
     search_fields = ['payment_no', 'vendor__vendor_name', 'reference_no']

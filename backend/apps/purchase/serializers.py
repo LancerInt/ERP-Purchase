@@ -5511,6 +5511,14 @@ class VendorBillSerializer(FieldPermissionMixin, serializers.ModelSerializer):
 class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
     field_permission_module = 'Payment Made'
     vendor_name = serializers.CharField(source='vendor.vendor_name', read_only=True, default='')
+    # Freight-payment fields: payee transporter + the ERP-minted Tally voucher no
+    # + UTR + finance acknowledgement state. Present only for a freight payment
+    # (one with a `freight` FK).
+    transporter_name = serializers.CharField(source='transporter.name', read_only=True, default='')
+    freight_no = serializers.CharField(source='freight.advice_no', read_only=True, default='')
+    ack_status_display = serializers.CharField(source='get_ack_status_display', read_only=True, default='')
+    acknowledged_by_name = serializers.CharField(source='acknowledged_by.username', read_only=True, default='')
+    payee_name = serializers.SerializerMethodField()
     # The VENDOR master's category (vendor_type: RAW_MATERIAL / PACKING_MATERIAL /
     # EXPENSE / ...). Lets the Payment Entries list show a spend category even for an
     # ON-ACCOUNT payment that has no linked bill — the master is the source.
@@ -5543,9 +5551,10 @@ class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
     freight_link = serializers.SerializerMethodField()
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     payment_mode_display = serializers.CharField(source='get_payment_mode_display', read_only=True)
-    # The payment's company (via its vendor) — lets the list filter SS vs UAI etc.
-    company_code = serializers.CharField(source='vendor.company.company_code', read_only=True, default='')
-    company_name = serializers.CharField(source='vendor.company.trade_name', read_only=True, default='')
+    # The payment's company — via its vendor, or (freight payment) via the
+    # transporter. SerializerMethod so a null vendor doesn't crash the attr walk.
+    company_code = serializers.SerializerMethodField()
+    company_name = serializers.SerializerMethodField()
     # Our bank account the payment went out from — drives the account drill-down.
     bank_account_code = serializers.CharField(source='bank_account.code', read_only=True, default='')
     bank_account_name = serializers.CharField(source='bank_account.nickname', read_only=True, default='')
@@ -5560,17 +5569,39 @@ class PaymentMadeSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'bill', 'bill_no', 'bill_status', 'bill_total', 'bill_paid', 'bill_category', 'bill_purchase_category',
             'source_origin', 'freight_link', 'status', 'status_display', 'notes',
             'company_code', 'company_name', 'bank_account', 'bank_account_code', 'bank_account_name',
+            # freight-payment fields
+            'freight', 'freight_no', 'transporter', 'transporter_name', 'payee_name',
+            'tally_voucher_no', 'utr', 'ack_status', 'ack_status_display',
+            'acknowledged_by', 'acknowledged_by_name', 'acknowledged_at',
             'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'payment_no', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'payment_no', 'tally_voucher_no', 'ack_status',
+                            'acknowledged_by', 'acknowledged_at', 'created_at', 'updated_at']
         extra_kwargs = {
+            'vendor': {'required': False, 'allow_null': True},
             'payment_mode': {'required': False},
             'reference_no': {'required': False, 'allow_blank': True},
             'bank_name': {'required': False, 'allow_blank': True},
             'bill': {'required': False, 'allow_null': True},
+            'freight': {'required': False, 'allow_null': True},
+            'transporter': {'required': False, 'allow_null': True},
+            'utr': {'required': False, 'allow_blank': True},
             'status': {'required': False},
             'notes': {'required': False, 'allow_blank': True},
         }
+
+    def get_payee_name(self, obj):
+        if obj.transporter_id:
+            return getattr(obj.transporter, 'name', '') or ''
+        return getattr(obj.vendor, 'vendor_name', '') or ''
+
+    def get_company_code(self, obj):
+        c = getattr(obj.vendor, 'company', None) or getattr(obj.transporter, 'company', None)
+        return getattr(c, 'company_code', '') if c else ''
+
+    def get_company_name(self, obj):
+        c = getattr(obj.vendor, 'company', None) or getattr(obj.transporter, 'company', None)
+        return getattr(c, 'trade_name', '') if c else ''
 
     def get_bill_no(self, obj):
         try:
@@ -5736,6 +5767,9 @@ class PaymentMadeListSerializer(PaymentMadeSerializer):
             'status', 'status_display', 'company_code', 'company_name',
             'bank_account', 'bank_account_code', 'bank_account_name',
             'is_transfer', 'payment_category',
+            # freight-payment columns
+            'freight', 'freight_no', 'transporter', 'transporter_name', 'payee_name',
+            'tally_voucher_no', 'utr', 'ack_status', 'ack_status_display',
         ]
 
 

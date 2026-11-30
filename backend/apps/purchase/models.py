@@ -2996,6 +2996,14 @@ class FreightAdviceInbound(BaseModel):
         paid = sum((p.amount_paid or Decimal('0')
                     for p in self.freight_payments.all()),
                    Decimal('0'))
+        # Freight payments recorded through the Payments Made hub (PaymentMade
+        # with this freight FK) — the new single-source-of-truth path. Excludes
+        # cancelled payments. Summed alongside any legacy FreightPaymentInbound
+        # rows so a freight paid either way reports the right total.
+        paid += sum((p.amount or Decimal('0')
+                     for p in self.hub_payments.all()
+                     if p.status != 'CANCELLED'),
+                    Decimal('0'))
         # Settled from an existing vendor payment (no FreightPaymentInbound row) —
         # the slip is paid in full from that advance.
         if self.settled_from_payment_id:
@@ -3695,8 +3703,18 @@ class PaymentMade(BaseModel):
     )
 
     payment_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
+    # Nullable: a freight payment is made to a TRANSPORTER (see `transporter`
+    # below + the `freight` FK), not a trade vendor, so it carries no vendor.
     vendor = models.ForeignKey(
-        'master.Vendor', on_delete=models.PROTECT, related_name='payments_made'
+        'master.Vendor', on_delete=models.PROTECT, related_name='payments_made',
+        null=True, blank=True,
+    )
+    # Payee for a freight payment (the transporter paid). Mutually exclusive with
+    # `vendor` in practice: a freight payment sets transporter + freight, an
+    # ordinary payment sets vendor.
+    transporter = models.ForeignKey(
+        'master.Transporter', on_delete=models.PROTECT, related_name='payments_made',
+        null=True, blank=True,
     )
     payment_date = models.DateField(db_index=True)
     payment_mode = models.CharField(max_length=20, choices=PAYMENT_MODE_CHOICES, default='BANK_TRANSFER')
@@ -3711,6 +3729,41 @@ class PaymentMade(BaseModel):
     bill = models.ForeignKey(
         VendorBill, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments'
     )
+    # A freight payment settles an inbound freight advice, not a goods bill. This
+    # FK makes the PaymentMade hub the single home for freight payments too (they
+    # show in Payments Made beside vendor payments). Null for ordinary payments.
+    freight = models.ForeignKey(
+        'purchase.FreightAdviceInbound', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='hub_payments',
+        help_text='Set when this payment settles an inbound freight advice.')
+    # The Tally voucher number the ERP MINTS for a freight payment (FP/CODE/FY/
+    # NNNN). The ERP owns this series and Tally follows it — the same string is
+    # keyed into Tally. Blank for non-freight payments (which use payment_no).
+    tally_voucher_no = models.CharField(
+        max_length=32, blank=True, default='', db_index=True,
+        help_text='ERP-minted Tally voucher no for a freight payment (FP/…).')
+    # Finance-manager acknowledgement. After a freight payment is recorded (with
+    # its minted voucher no + UTR), the Finance Manager must acknowledge it before
+    # it is treated as keyed into Tally. PENDING_ACK -> ACKNOWLEDGED. (Blank for
+    # ordinary payments that don't go through this freight gate.)
+    ACK_STATUS_CHOICES = (
+        ('', _('—')),
+        ('PENDING_ACK', _('Pending finance acknowledgement')),
+        ('ACKNOWLEDGED', _('Acknowledged — keyed into Tally')),
+    )
+    ack_status = models.CharField(
+        max_length=14, blank=True, default='', choices=ACK_STATUS_CHOICES, db_index=True,
+        help_text='Finance-manager acknowledgement state for a freight payment.')
+    acknowledged_by = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='acknowledged_payments')
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    # The UTR / bank reference captured for a freight payment, so it can be keyed
+    # into Tally and later matched to the imported bank statement line. (reference_no
+    # already exists for Tally-import refs; utr is the ERP-entered bank UTR.)
+    utr = models.CharField(
+        max_length=40, blank=True, default='', db_index=True,
+        help_text='Bank UTR / transaction reference for a freight payment.')
     # Source Tally payment-voucher identity when imported from Tally; dedupes
     # re-imports so the same payment isn't applied twice.
     tally_guid = models.CharField(max_length=64, blank=True, default='', db_index=True)

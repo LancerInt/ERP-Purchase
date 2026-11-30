@@ -5,25 +5,28 @@ import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ListState from '@/components/common/ListState.jsx';
+import CustomSelect from '@/components/ui/CustomSelect';
 import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { CTRL_ROW, CTRL_FIELD } from '@/components/common/controls';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import apiClient from '../../../utils/api.js';
 import toast from 'react-hot-toast';
-import { Trash2, Eye, Paperclip, X } from 'lucide-react';
+import { Trash2, Eye, Paperclip, X, Layers, ChevronDown } from 'lucide-react';
 import MobileListCards from '../../purchase/components/MobileListCards';
+import FreightAckPanel from '../components/FreightAckPanel';
 import { confirm } from '@/components/common/confirm';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 
-// Type chips split the list the way Payments Made does: a running count per
-// bucket, All first, then the freight-payment statuses. "Waiting" is the
-// approved-but-unpaid freight advices surfaced as to-pay rows.
-const TYPE_CHIPS = [
-  { key: 'all', label: 'All' },
+// Status buckets, now a dropdown filter (mirrors Payment Entries' "All
+// Payments" select). "Waiting" is the approved-but-unpaid freight advices
+// surfaced as to-pay rows.
+const STATUS_OPTIONS = [
+  { key: 'all', label: 'All Statuses' },
   { key: 'paid', label: 'Paid' },
-  { key: 'partial', label: 'Partial' },
+  { key: 'partial', label: 'Partially Paid' },
   { key: 'unpaid', label: 'Unpaid' },
-  { key: 'waiting', label: 'Waiting' },
+  { key: 'waiting', label: 'Waiting for Payment' },
 ];
 
 // Bucket a normalized row into one of the TYPE_CHIPS keys.
@@ -54,7 +57,9 @@ export default function FreightPaymentList() {
 
   // Standard period navigator (All / Today / Week / Month / FY / Custom).
   const period = usePeriodFilter('all');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');   // status bucket
+  const [modeFilter, setModeFilter] = useState('');      // payment mode
+  const [tab, setTab] = useState('list');                // 'list' | 'bytpt'
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -166,10 +171,42 @@ export default function FreightPaymentList() {
     return acc;
   }, {}), [baseData]);
 
-  const filteredData = useMemo(
-    () => (typeFilter === 'all' ? baseData : baseData.filter(row => bucketOf(row) === typeFilter)),
-    [baseData, typeFilter]
-  );
+  // Payment-mode options present in the current window (for the Mode dropdown).
+  const modeOptions = useMemo(() => {
+    const s = new Set();
+    baseData.forEach((r) => { if (!r._isWaiting && r.payment_mode && r.payment_mode !== '-') s.add(r.payment_mode); });
+    return [...s].sort();
+  }, [baseData]);
+
+  const filteredData = useMemo(() => {
+    let list = typeFilter === 'all' ? baseData : baseData.filter(row => bucketOf(row) === typeFilter);
+    if (modeFilter) list = list.filter(row => (row.payment_mode || '') === modeFilter);
+    return list;
+  }, [baseData, typeFilter, modeFilter]);
+
+  // Metric strip figures — mirrors Payment Entries' Entries/Total tiles, but
+  // with the two numbers that matter for freight: Paid (settled) vs Due (the
+  // outstanding balance on waiting/partial rows).
+  const totalAmount = useMemo(
+    () => filteredData.reduce((s, r) => s + (r._isWaiting ? Number(r.balance) || 0 : Number(r.amount_paid) || 0), 0), [filteredData]);
+  const paidAmount = useMemo(
+    () => filteredData.reduce((s, r) => s + (r._isWaiting ? 0 : Number(r.amount_paid) || 0), 0), [filteredData]);
+  const dueAmount = useMemo(
+    () => filteredData.reduce((s, r) => s + (r._isWaiting ? Number(r.balance) || 0 : 0), 0), [filteredData]);
+
+  // By-Transporter rollup — the freight equivalent of Payment Entries'
+  // By-Category reconciliation: every row grouped by transporter, summing to
+  // the window total. Click a row to drill into that transporter's list.
+  const tptTotals = useMemo(() => {
+    const m = new Map();
+    for (const r of filteredData) {
+      const key = r.paid_to || '—';
+      const amt = r._isWaiting ? (Number(r.balance) || 0) : (Number(r.amount_paid) || 0);
+      const cur = m.get(key) || { key, label: key, amount: 0, count: 0 };
+      cur.amount += amt; cur.count += 1; m.set(key, cur);
+    }
+    return [...m.values()].sort((a, b) => b.amount - a.amount);
+  }, [filteredData]);
 
   const handleDelete = async (e, row) => {
     e.stopPropagation();
@@ -189,7 +226,9 @@ export default function FreightPaymentList() {
     )},
     { key: 'paid_to', label: 'Transporter', sortable: true, render: (v) => v || '-' },
     { key: 'payment_date', label: 'Payment Date', sortable: true, render: (v) => v ? formatDate(v) : '-' },
-    { key: 'amount_paid', label: 'Amount', sortable: true, render: (v, row) => row._isWaiting ? (
+    { key: 'amount_paid', label: 'Amount', sortable: true,
+      footer: () => <span className="tabular-nums font-semibold">{formatCurrency(totalAmount)}</span>,
+      render: (v, row) => row._isWaiting ? (
       <span className="font-semibold text-amber-600">{formatCurrency(row.balance)} <span className="text-xs font-normal text-slate-400">due</span></span>
     ) : <span className="font-semibold text-emerald-700">{formatCurrency(v)}</span> },
     { key: 'payment_mode', label: 'Mode', sortable: true, render: (v, row) => row._isWaiting ? '-' : (
@@ -242,6 +281,32 @@ export default function FreightPaymentList() {
   const keyFor = (col) => col.key.replace(/_(name|code|display)$/, '');
   const visibleColumns = columns.filter(c => NEVER_HIDE.has(c.key) || !isHidden(keyFor(c)));
 
+  const hasFilter = period.range || typeFilter !== 'all' || modeFilter;
+
+  // Metric strip — same 4-tile .metric-band as Payment Entries: Entries · Total
+  // · Paid · Due (freight has no on-account/contra, so Paid/Due take those two
+  // slots — the numbers that matter when settling transporters).
+  const metricStrip = (
+    <div className="metric-band metric-band--grid4 mb-3">
+      <div className="px-3 py-2">
+        <p className="text-[11px] text-slate-500">Entries</p>
+        <p className="text-sm font-bold text-slate-900 tabular-nums">{filteredData.length.toLocaleString('en-IN')}</p>
+      </div>
+      <div className="px-3 py-2">
+        <p className="text-[11px] text-slate-500">Total</p>
+        <p className="text-sm font-bold text-slate-900 money">{formatCurrency(totalAmount)}</p>
+      </div>
+      <div className="px-3 py-2">
+        <p className="text-[11px] text-slate-500">Paid</p>
+        <p className={`text-sm font-bold money ${paidAmount ? 'text-emerald-600' : 'text-slate-900'}`}>{formatCurrency(paidAmount)}</p>
+      </div>
+      <div className="px-3 py-2">
+        <p className="text-[11px] text-slate-500">Due</p>
+        <p className={`text-sm font-bold money ${dueAmount ? 'text-amber-600' : 'text-slate-900'}`}>{formatCurrency(dueAmount)}</p>
+      </div>
+    </div>
+  );
+
   return (
     <MainLayout>
       <PageHeader
@@ -250,38 +315,96 @@ export default function FreightPaymentList() {
         breadcrumbs={[{ label: 'Freight' }, { label: 'Freight Payments' }]}
       />
 
-      {/* Period + Type chips on one compact filter row (mirrors Payments Made). */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <PeriodNavigator allowAll {...period.navProps} />
-        {TYPE_CHIPS.map((c) => {
-          const n = typeCounts[c.key] || 0;
-          const active = typeFilter === c.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setTypeFilter(c.key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${active ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}`}
-            >
-              {c.label} <span className={active ? 'text-primary-100' : 'text-slate-400'}>({n})</span>
-            </button>
-          );
-        })}
+      {/* Finance-manager acknowledgement of recorded freight payments — only
+          an acknowledged payment is cleared to be keyed into Tally. */}
+      <FreightAckPanel onChange={fetchData} />
+
+      {/* Tabs: the plain list, and a By-Transporter rollup that reconciles to
+          the window total (mirrors Payment Entries' List / By Category). */}
+      <div className="mb-3 flex gap-5 border-b border-slate-200 text-sm">
+        {[['list', 'List'], ['bytpt', 'By Transporter']].map(([k, lbl]) => (
+          <button key={k} type="button" onClick={() => setTab(k)}
+            className={`pb-2 -mb-px border-b-2 ${tab === k ? 'border-primary-500 text-primary-600 font-semibold' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+            {lbl}{k === 'bytpt' && tptTotals.length ? ` · ${tptTotals.length}` : ''}
+          </button>
+        ))}
       </div>
 
-      {/* Summary strip — count + total paid (same markup as Payments Made). */}
-      {filteredData.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2">
-          <div>
-            <span className="text-[11px] text-slate-500">Payments</span>
-            <p className="text-sm font-bold text-slate-900 tabular-nums">{filteredData.length}</p>
+      {/* Period applies to both tabs. */}
+      {tab === 'bytpt' && (<>
+        <div className={`${CTRL_ROW} mb-3`}>
+          <PeriodNavigator allowAll {...period.navProps} />
+        </div>
+        {metricStrip}
+        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+            <div className="flex items-center gap-2 text-slate-700">
+              <Layers size={18} className="text-primary-600" />
+              <span className="font-semibold">Freight spend — by transporter</span>
+            </div>
+            <div className="text-right">
+              <div className="text-lg font-bold text-slate-900 tabular-nums">{formatCurrency(totalAmount)}</div>
+              <div className="text-[11px] text-slate-400">{filteredData.length.toLocaleString('en-IN')} entries · reconciles to total</div>
+            </div>
           </div>
-          <div>
-            <span className="text-[11px] text-slate-500">Total Paid</span>
-            <p className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(filteredData.reduce((s, r) => s + (Number(r.amount_paid) || 0), 0))}</p>
+          <div className="divide-y divide-slate-100">
+            {tptTotals.length === 0 ? (
+              <p className="text-sm text-slate-500 px-5 py-8 text-center">No freight payments in this period.</p>
+            ) : tptTotals.map((c) => {
+              const pct = totalAmount ? (c.amount / totalAmount) * 100 : 0;
+              return (
+                <div key={c.key} className="flex w-full items-center gap-3 px-5 py-3 text-left">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-teal-500" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-medium text-slate-700">{c.label}</span>
+                      <span className="text-sm font-bold tabular-nums text-slate-900">{formatCurrency(c.amount)}</span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-teal-400" style={{ width: `${Math.max(pct, 2)}%` }} />
+                      </div>
+                      <span className="w-24 shrink-0 text-right text-[11px] tabular-nums text-slate-400">
+                        {pct.toFixed(1)}% · {c.count} pmt
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50 rounded-b-xl">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Freight Spend</span>
+            <span className="text-sm font-bold tabular-nums text-slate-900">{formatCurrency(totalAmount)}</span>
           </div>
         </div>
-      )}
+      </>)}
+
+      {tab === 'list' && (<>
+      {/* One filter row, Payment-Entries style: period → status → mode, Clear. */}
+      <div className={`${CTRL_ROW} mb-3`}>
+        <PeriodNavigator allowAll {...period.navProps} />
+        <CustomSelect value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
+          title="Payment status" className={`${CTRL_FIELD} max-w-[190px]`}>
+          {STATUS_OPTIONS.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}{o.key !== 'all' && typeCounts[o.key] ? ` (${typeCounts[o.key]})` : ''}
+            </option>
+          ))}
+        </CustomSelect>
+        <CustomSelect value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}
+          title="Payment mode" className={`${CTRL_FIELD} max-w-[150px]`}>
+          <option value="">All Modes</option>
+          {modeOptions.map((m) => <option key={m} value={m}>{m}</option>)}
+        </CustomSelect>
+        {hasFilter && (
+          <button type="button"
+            onClick={() => { period.navProps.setPeriod('all'); setTypeFilter('all'); setModeFilter(''); }}
+            className="text-xs text-slate-500 hover:text-slate-800 underline">Clear</button>
+        )}
+      </div>
+
+      {metricStrip}
 
       <ListState error={error} onRetry={fetchData}>
         <MobileListCards
@@ -321,6 +444,7 @@ export default function FreightPaymentList() {
           />
         </div>
       </ListState>
+      </>)}
 
       {/* Attachments Modal */}
       {attachmentModal && (
