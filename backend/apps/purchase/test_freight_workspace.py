@@ -27,11 +27,13 @@ FY_START = datetime.date(TODAY.year if TODAY.month >= 4 else TODAY.year - 1, 4, 
 D = max(FY_START + datetime.timedelta(days=5), TODAY - datetime.timedelta(days=10))
 
 
-def _tpt(company, name, code, *, gta=False, msme=False, constitution='', opted_fy='', fcm=''):
+def _tpt(company, name, code, *, gta=False, msme=False, constitution='',
+         opted_fy='', fcm='', gst_registered=True):
     return Transporter.objects.create(
         company=company, name=name, transporter_code=code,
         is_gta=gta, is_msme=msme, constitution=constitution,
         annexure_v_opted_fy=opted_fy, fcm_slab=fcm,
+        gst_registered=gst_registered,
     )
 
 
@@ -137,6 +139,58 @@ class FreightWorkspaceTests(TestCase):
         # ITC = RCM gst (9000) + 18% FCM gst (18000); 5% FCM has no ITC
         self.assertEqual(Decimal(r['itc_claimable']), Decimal('27000.00'))
 
+    # ── Stronger RCM: conservative default + strict forward + ITC guard ──
+
+    def test_unit_gst_treatment_rule(self):
+        """_gst_treatment resolves ambiguity to RCM, never to forward/exempt."""
+        from purchase.freight_workspace_views import _gst_treatment
+        # explicit non-GTA -> EXEMPT
+        self.assertEqual(_gst_treatment(_tpt(self.ss, 'NonGTA', 'U-1', gta=False))[0], 'EXEMPT')
+        # GTA, no election at all -> RCM
+        self.assertEqual(_gst_treatment(_tpt(self.ss, 'Plain', 'U-2', gta=True))[0], 'RCM')
+        # GTA, opted FY but NO slab (half-filled election) -> RCM, not forward
+        self.assertEqual(_gst_treatment(_tpt(self.ss, 'HalfOpt', 'U-3', gta=True, opted_fy='2026-27'))[0], 'RCM')
+        # GTA, opted + slab but UNREGISTERED -> RCM, not forward
+        self.assertEqual(_gst_treatment(_tpt(self.ss, 'OptUnreg', 'U-4', gta=True, opted_fy='2026-27', fcm='18', gst_registered=False))[0], 'RCM')
+        # GTA, complete + registered election -> FWD
+        m, rate = _gst_treatment(_tpt(self.ss, 'GoodOpt', 'U-5', gta=True, opted_fy='2026-27', fcm='5', gst_registered=True))
+        self.assertEqual(m, 'FWD')
+        self.assertEqual(rate, Decimal('0.05'))
+
+    def test_half_filled_election_falls_to_rcm(self):
+        """A GTA with opted_fy but no fcm_slab must bill as RCM 5%, not forward."""
+        half = _tpt(self.ss, 'HalfElection', 'TPT-HE', gta=True, opted_fy='2026-27')  # no fcm
+        _adv(self.ss, half, 'HE-1', amount=80000)
+        r = self._get(company=self.ss.id)['rcm']
+        # 80000 joins the RCM base (base was 180000) -> 260000 @ 5%
+        self.assertEqual(Decimal(r['rcm_base']), Decimal('260000'))
+        self.assertEqual(Decimal(r['rcm_gst']), Decimal('13000.00'))
+        self.assertEqual(Decimal(r['forward_base']), Decimal('0'))
+
+    def test_unregistered_gta_rcm_blocks_itc(self):
+        """RCM from an UNREGISTERED GTA still books 5% GST, but it is NOT ITC."""
+        unreg = _tpt(self.ss, 'UnregGTA', 'TPT-UR', gta=True, gst_registered=False)
+        _adv(self.ss, unreg, 'UR-1', amount=100000)
+        r = self._get(company=self.ss.id)['rcm']
+        # base counts (180000 + 100000 = 280000), GST accrues (14000),
+        # but the unregistered 5000 is blocked from ITC.
+        self.assertEqual(Decimal(r['rcm_base']), Decimal('280000'))
+        self.assertEqual(Decimal(r['rcm_gst']), Decimal('14000.00'))
+        # only the registered 180000 @5% = 9000 is creditable
+        self.assertEqual(Decimal(r['itc_claimable']), Decimal('9000.00'))
+        self.assertEqual(Decimal(r['itc_blocked']), Decimal('5000.00'))
+
+    def test_itc_sum_reconciles_with_gst(self):
+        """claimable + blocked ITC == total RCM/forward GST that carries any."""
+        r = self._get(company=self.ss.id)['rcm']
+        total_gst = Decimal(r['rcm_gst']) + Decimal(r['fwd5_gst']) + Decimal(r['fwd18_gst'])
+        # fwd5 never claims; everything else is either claimable or blocked
+        non_claiming = Decimal(r['fwd5_gst'])
+        self.assertEqual(
+            Decimal(r['itc_claimable']) + Decimal(r['itc_blocked']) + non_claiming,
+            total_gst,
+        )
+
     def test_tds_194c_rates(self):
         d = self._get(company=self.ss.id)
         # company constitution (VRL) 50000 @2% = 1000; rest 150000 @1% = 1500
@@ -183,3 +237,127 @@ class FreightWorkspaceTests(TestCase):
         d = r.json()
         # rows carry a running balance and sno
         self.assertTrue(all('balance' in x and 'sno' in x for x in d['results']))
+
+
+class FreightRcmRuleTests(TestCase):
+    """Edge cases for the hardened freight RCM / forward-charge / ITC rules.
+
+    Each test builds its OWN company + transporters so the numbers are read in
+    isolation (no coupling to a shared running total), letting one assertion
+    name exactly one rule.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.co = Company.objects.create(company_code='RCM-TST', legal_name='RCM Test Co', trade_name='RCM Test Co')
+        cls.other = Company.objects.create(company_code='OTH-TST', legal_name='Other Co', trade_name='Other Co')
+        cls.user = User.objects.create_superuser('rcmfw', 'r@x.com', 'pw')
+
+    def setUp(self):
+        self.c = APIClient()
+        self.c.force_authenticate(self.user)
+
+    def _get(self, **params):
+        r = self.c.get('/api/purchase/freight-workspace/', params)
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def _rcm(self, **params):
+        return self._get(company=self.co.id, **params)['rcm']
+
+    # ── unit-level decision table ─────────────────────────────────────
+
+    def test_unit_default_gta_true_is_gta(self):
+        """is_gta defaults True; a bare transporter is a GTA → RCM, not exempt."""
+        from purchase.freight_workspace_views import _gst_treatment
+        bare = _tpt(self.co, 'Default', 'RT-0', gta=True)
+        self.assertEqual(_gst_treatment(bare)[0], 'RCM')
+
+    def test_unit_forward_12_slab_rate(self):
+        """Legacy 12% slab is a forward rate (anything not '5' → 18/12 band)."""
+        from purchase.freight_workspace_views import _gst_treatment
+        t = _tpt(self.co, 'Fcm12', 'RT-12', gta=True, opted_fy='2026-27', fcm='12')
+        mode, rate = _gst_treatment(t)
+        self.assertEqual(mode, 'FWD')
+        self.assertEqual(rate, Decimal('0.18'))  # non-'5' slab maps to the 18% band
+
+    def test_unit_claims_itc_matrix(self):
+        from purchase.freight_workspace_views import _claims_itc
+        reg = _tpt(self.co, 'Reg', 'RT-R', gta=True)
+        unreg = _tpt(self.co, 'Unreg', 'RT-U', gta=True, gst_registered=False)
+        fwd5 = _tpt(self.co, 'F5', 'RT-5', gta=True, opted_fy='2026-27', fcm='5')
+        fwd18 = _tpt(self.co, 'F18', 'RT-18', gta=True, opted_fy='2026-27', fcm='18')
+        self.assertTrue(_claims_itc(reg, 'RCM'))            # registered RCM → ITC
+        self.assertFalse(_claims_itc(unreg, 'RCM'))         # unregistered RCM → no ITC
+        self.assertFalse(_claims_itc(fwd5, 'FWD'))          # 5% forward → never ITC
+        self.assertTrue(_claims_itc(fwd18, 'FWD'))          # 18% forward → ITC
+        self.assertFalse(_claims_itc(reg, 'EXEMPT'))        # exempt → no GST, no ITC
+
+    # ── endpoint aggregation ──────────────────────────────────────────
+
+    def test_empty_company_zero_rcm(self):
+        """A company with no freight returns zeroed RCM, not an error."""
+        r = self._rcm()
+        for k in ('rcm_base', 'rcm_gst', 'fwd5_base', 'fwd18_base', 'exempt_base',
+                  'itc_claimable', 'itc_blocked'):
+            self.assertEqual(Decimal(r[k]), Decimal('0'), k)
+
+    def test_exempt_carries_no_gst_no_itc(self):
+        """Explicit non-GTA freight is exempt: base only, zero GST, zero ITC."""
+        non = _tpt(self.co, 'TruckOwner', 'RT-EX', gta=False)
+        _adv(self.co, non, 'EX-1', amount=70000)
+        r = self._rcm()
+        self.assertEqual(Decimal(r['exempt_base']), Decimal('70000'))
+        self.assertEqual(Decimal(r['rcm_base']), Decimal('0'))
+        self.assertEqual(Decimal(r['forward_base']), Decimal('0'))
+        self.assertEqual(Decimal(r['itc_claimable']), Decimal('0'))
+
+    def test_fwd5_registered_base_but_no_itc(self):
+        """5% forward from a registered GTA: GST accrues, but ITC stays zero."""
+        f5 = _tpt(self.co, 'Fwd5Reg', 'RT-F5', gta=True, opted_fy='2026-27', fcm='5')
+        _adv(self.co, f5, 'F5-1', amount=200000)
+        r = self._rcm()
+        self.assertEqual(Decimal(r['fwd5_base']), Decimal('200000'))
+        self.assertEqual(Decimal(r['fwd5_gst']), Decimal('10000.00'))  # 5%
+        self.assertEqual(Decimal(r['itc_claimable']), Decimal('0'))
+        self.assertEqual(Decimal(r['itc_blocked']), Decimal('0'))  # 5% isn't "blocked", just never claims
+
+    def test_mixed_portfolio_full_split(self):
+        """One of each treatment in one company; every bucket + ITC reconciles."""
+        rcm = _tpt(self.co, 'RcmReg', 'M-RCM', gta=True)                                   # 100000 RCM
+        rcm_u = _tpt(self.co, 'RcmUnreg', 'M-RCMU', gta=True, gst_registered=False)        # 100000 RCM no ITC
+        f5 = _tpt(self.co, 'F5', 'M-F5', gta=True, opted_fy='2026-27', fcm='5')            # 100000 FWD5
+        f18 = _tpt(self.co, 'F18', 'M-F18', gta=True, opted_fy='2026-27', fcm='18')        # 100000 FWD18
+        ex = _tpt(self.co, 'Ex', 'M-EX', gta=False)                                        # 100000 exempt
+        for t, no in [(rcm, 'MX-1'), (rcm_u, 'MX-2'), (f5, 'MX-3'), (f18, 'MX-4'), (ex, 'MX-5')]:
+            _adv(self.co, t, no, amount=100000)
+        r = self._rcm()
+        self.assertEqual(Decimal(r['rcm_base']), Decimal('200000'))     # both RCM slips
+        self.assertEqual(Decimal(r['rcm_gst']), Decimal('10000.00'))    # 200000 @5%
+        self.assertEqual(Decimal(r['fwd5_base']), Decimal('100000'))
+        self.assertEqual(Decimal(r['fwd18_base']), Decimal('100000'))
+        self.assertEqual(Decimal(r['exempt_base']), Decimal('100000'))
+        self.assertEqual(Decimal(r['forward_base']), Decimal('200000'))
+        # ITC = registered RCM 5000 + 18% FCM 18000 = 23000; unregistered RCM 5000 blocked
+        self.assertEqual(Decimal(r['itc_claimable']), Decimal('23000.00'))
+        self.assertEqual(Decimal(r['itc_blocked']), Decimal('5000.00'))
+
+    def test_rcm_is_company_scoped(self):
+        """RCM totals only count the queried company's freight."""
+        here = _tpt(self.co, 'Here', 'SC-1', gta=True)
+        there = _tpt(self.other, 'There', 'SC-2', gta=True)
+        _adv(self.co, here, 'SC-A', amount=100000)
+        _adv(self.other, there, 'SC-B', amount=999999)
+        r = self._rcm()
+        self.assertEqual(Decimal(r['rcm_base']), Decimal('100000'))  # not 1099999
+
+    def test_itc_never_exceeds_total_gst(self):
+        """Invariant: claimable ITC ≤ total GST charged, for any mix."""
+        a = _tpt(self.co, 'A', 'INV-1', gta=True)
+        b = _tpt(self.co, 'B', 'INV-2', gta=True, gst_registered=False)
+        c = _tpt(self.co, 'C', 'INV-3', gta=True, opted_fy='2026-27', fcm='18')
+        for t, no in [(a, 'IV-1'), (b, 'IV-2'), (c, 'IV-3')]:
+            _adv(self.co, t, no, amount=50000)
+        r = self._rcm()
+        total_gst = Decimal(r['rcm_gst']) + Decimal(r['fwd5_gst']) + Decimal(r['fwd18_gst'])
+        self.assertLessEqual(Decimal(r['itc_claimable']), total_gst)
