@@ -21,7 +21,7 @@ import {
   Warehouse, Tags, Calculator, BookOpen, Wrench, Handshake, Map,
   GitBranch, CalendarDays, ArrowDownLeft, ArrowUpRight, Wallet,
   TrendingUp, Database, BadgeCheck, Repeat, AlertTriangle, Archive,
-  Coins, ScanLine, FlaskConical, Percent, Download,
+  Coins, ScanLine, FlaskConical, Percent, Download, RotateCcw,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
