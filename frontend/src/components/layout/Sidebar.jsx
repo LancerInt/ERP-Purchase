@@ -541,6 +541,13 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           bar. No-ops on devices without an inset. */}
       <div className="shrink-0 border-t border-slate-100 pb-safe">
         {/* Collapse toggle */}
+        {/* Accent theme picker (Teal / Lagoon / Rosewood) — re-tints the app. */}
+        {!isCollapsed && (
+          <div className="px-4 pt-2 pb-1 flex items-center gap-2 border-t border-slate-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
+            <ThemeSwitcher className="ml-auto" />
+          </div>
+        )}
         <div className={`px-2 py-2 ${isCollapsed ? 'flex justify-center' : ''}`}>
           <Tooltip text={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} show={isCollapsed}>
             <button
@@ -771,13 +778,6 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           is the drawer's one profile affordance — the header avatar menu
           handles it when the drawer is closed. */}
       <div className="shrink-0 border-t border-slate-100 pb-safe">
-        {/* Accent theme picker (Teal / Lagoon / Rosewood) — re-tints the app. */}
-        {!isCollapsed && (
-          <div className="px-3 pt-2.5 pb-1 flex items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
-            <ThemeSwitcher className="ml-auto" />
-          </div>
-        )}
         <div className="px-2 py-2 flex items-center gap-1.5">
           <button
             onClick={() => navigate('/profile')}
