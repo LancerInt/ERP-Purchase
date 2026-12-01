@@ -19,7 +19,7 @@ const FK_FIELDS = new Set([
   'contractor_vendor', 'hr_owner', 'shift_assignment',
   'staff', 'analyst', 'user', 'role', 'employee_record', 'register',
   'receipt_advice', 'dispatch_challan', 'dc_reference', 'job_work_order',
-  'from_warehouse', 'to_warehouse', 'from_godown', 'to_godown',
+  'from_company', 'to_company', 'from_warehouse', 'to_warehouse', 'from_godown', 'to_godown',
   'source_godown', 'destination_godown', 'received_warehouse',
   'linked_rfq', 'linked_transfer', 'linked_sales_order', 'linked_dispatch_challan',
   'rfq', 'po', 'evaluation', 'qc_request', 'original_invoice',
@@ -54,7 +54,7 @@ const NUMERIC_PATTERNS = [
   'opening_balance', 'current_balance', 'max_limit', 'break_duration',
   'grace_period', 'revision_no', 'conversion_factor', 'specific_gravity',
   'shelf_life', 'turnaround_threshold', 'lead_time', 'quote_count',
-  'shipment_quantity', 'cost_per_unit', 'wages',
+  'shipment_quantity', 'cost_per_unit', 'wages', 'freight',
 ];
 
 /**

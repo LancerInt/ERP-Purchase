@@ -446,6 +446,8 @@ export default function ReceiptAdviceDetail() {
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{receipt.receipt_advice_no || 'Receipt Advice'}</h1>
             <StatusBadge status={receipt.approval_status === 'APPROVED' ? 'Approved' : 'Draft'} />
             <div className="hidden sm:flex items-center gap-1.5 ml-1">
+              {receipt.receipt_type === 'INTERSHIFTING' && <span className="px-2 py-0.5 rounded bg-violet-50 text-[10px] font-semibold text-violet-700 border border-violet-200">Intershifting</span>}
+              {receipt.receipt_type === 'BRANCH_TRANSFER' && <span className="px-2 py-0.5 rounded bg-teal-50 text-[10px] font-semibold text-teal-700 border border-teal-200">Branch Transfer</span>}
               {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
               {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
               {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
@@ -460,6 +462,8 @@ export default function ReceiptAdviceDetail() {
 
         {/* Mobile chips row */}
         <div className="flex sm:hidden items-center gap-1.5 flex-wrap ml-7">
+          {receipt.receipt_type === 'INTERSHIFTING' && <span className="px-2 py-0.5 rounded bg-violet-50 text-[10px] font-semibold text-violet-700 border border-violet-200">Intershifting</span>}
+          {receipt.receipt_type === 'BRANCH_TRANSFER' && <span className="px-2 py-0.5 rounded bg-teal-50 text-[10px] font-semibold text-teal-700 border border-teal-200">Branch Transfer</span>}
           {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
           {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
           {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
@@ -560,6 +564,55 @@ export default function ReceiptAdviceDetail() {
                 <div className="shrink-0">
                   <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">Freight Terms</p>
                   <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.freight_terms === 'PAID' ? 'Paid' : receipt.freight_terms === 'TO_PAY' ? 'To Pay' : '-'}</p>
+                </div>
+                )}
+                {/* IST / BT fields */}
+                {receipt.from_warehouse_name && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">From Warehouse</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.from_warehouse_name}</p>
+                </div>
+                )}
+                {receipt.from_company_name && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">From Company</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.from_company_name}</p>
+                </div>
+                )}
+                {receipt.to_company_name && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">To Company</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.to_company_name}</p>
+                </div>
+                )}
+                {receipt.dc_no && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">DC No.</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.dc_no}</p>
+                </div>
+                )}
+                {receipt.vehicle_type_display && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">Vehicle Type</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.vehicle_type_display}</p>
+                </div>
+                )}
+                {receipt.local_freight && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">Local Freight</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">₹{receipt.local_freight}</p>
+                </div>
+                )}
+                {receipt.godown_name && receipt.receipt_type !== 'PURCHASE' && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">To Godown</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.godown_name}</p>
+                </div>
+                )}
+                {receipt.eway_bill_no && (
+                <div className="shrink-0">
+                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">E-Way Bill</p>
+                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.eway_bill_no}</p>
                 </div>
                 )}
                 {!isHidden('remarks') && receipt.remarks && (
@@ -837,6 +890,10 @@ export default function ReceiptAdviceDetail() {
                       {!isLineHidden('godown_location') && (
                         <th style={{ fontSize: 9 }} className="text-left px-2 py-1.5 font-semibold text-slate-400 uppercase">Godown</th>
                       )}
+                      <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Gross Wt</th>
+                      <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Tare Wt</th>
+                      <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Net Wt</th>
+                      <th style={{ fontSize: 9 }} className="text-left px-2 py-1.5 font-semibold text-slate-400 uppercase">QC</th>
                       <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Extra Comm.</th>
                       <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Agent Comm.</th>
                       <th style={{ fontSize: 9 }} className="text-left px-2 py-1.5 font-semibold text-slate-400 uppercase">Remarks</th>
@@ -952,6 +1009,19 @@ export default function ReceiptAdviceDetail() {
                           </CustomSelect>
                         ) : (line.godown_name || '-')}</td>
                         )}
+                        <td className="px-2 py-1.5 text-right">{line.gross_weight || '-'}</td>
+                        <td className="px-2 py-1.5 text-right">{line.tare_weight || '-'}</td>
+                        <td className="px-2 py-1.5 text-right">{line.net_weight_calculated || '-'}</td>
+                        <td className="px-2 py-1.5">
+                          {line.qc_line_status ? (
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              line.qc_line_status === 'APPROVED' ? 'bg-green-100 text-green-700' :
+                              line.qc_line_status === 'REJECTED' ? 'bg-red-100 text-red-700' :
+                              line.qc_line_status === 'CHECKED' ? 'bg-blue-100 text-blue-700' :
+                              'bg-amber-100 text-amber-700'
+                            }`}>{line.qc_line_status}</span>
+                          ) : '-'}
+                        </td>
                         <td className="px-2 py-1.5">{isEditing ? (
                           <input type="number" step="0.01" min="0" value={line.extra_commission || ''} onChange={(e) => handleLineChange(idx, 'extra_commission', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} />
                         ) : (<span className="text-right block">{line.extra_commission || '0'}</span>)}</td>

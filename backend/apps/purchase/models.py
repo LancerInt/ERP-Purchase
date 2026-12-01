@@ -1586,7 +1586,9 @@ class ReceiptAdvice(BaseModel):
     vendor = models.ForeignKey(
         'master.Vendor',
         on_delete=models.PROTECT,
-        related_name='receipt_advices'
+        related_name='receipt_advices',
+        null=True,
+        blank=True,
     )
     vehicle_number = models.CharField(
         max_length=50,
@@ -1653,6 +1655,7 @@ class ReceiptAdvice(BaseModel):
     )
     APPROVAL_STATUS_CHOICES = (
         ('DRAFT', _('Draft')),
+        ('IN_TRANSIT', _('In Transit')),
         ('APPROVED', _('Approved')),
     )
     approval_status = models.CharField(
@@ -1704,6 +1707,80 @@ class ReceiptAdvice(BaseModel):
         ('GIFT', _('Gift / Donation')),
         ('OTHER', _('Other')),
     )
+    RECEIPT_TYPE_CHOICES = (
+        ('PURCHASE', _('Purchase')),
+        ('INTERSHIFTING', _('Intershifting')),
+        ('BRANCH_TRANSFER', _('Branch Transfer')),
+    )
+    receipt_type = models.CharField(
+        max_length=20,
+        choices=RECEIPT_TYPE_CHOICES,
+        default='PURCHASE',
+        db_index=True,
+        help_text="Type of inward: Purchase, Intershifting, or Branch Transfer.",
+    )
+
+    # ── Intershifting / Branch Transfer fields ──────────────────────────
+    from_company = models.ForeignKey(
+        'core.Company', on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name='receipt_advices_from',
+        help_text='Source company (IST/BT).',
+    )
+    from_warehouse = models.ForeignKey(
+        'core.Warehouse', on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name='receipt_advices_from',
+        help_text='Source warehouse (IST/BT).',
+    )
+    from_godown = models.ForeignKey(
+        'core.Godown', on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name='receipt_advices_from',
+        help_text='Source godown (IST/BT).',
+    )
+    to_company = models.ForeignKey(
+        'core.Company', on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name='receipt_advices_to',
+        help_text='Destination company (BT). For IST, derived from destination warehouse.',
+    )
+    VEHICLE_TYPE_CHOICES = (
+        ('COMPANY_VEHICLE', _('Company Vehicle')),
+        ('EXTERNAL_VEHICLE', _('External Vehicle')),
+    )
+    vehicle_type = models.CharField(
+        max_length=20, choices=VEHICLE_TYPE_CHOICES,
+        blank=True, default='',
+        help_text='Company vehicle (no freight) or external vehicle (freight applies).',
+    )
+    local_freight = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text='Local freight amount (₹) when using an external vehicle.',
+    )
+    dc_no = models.CharField(
+        max_length=100, blank=True, default='',
+        help_text='Delivery Challan number (mandatory for Branch Transfer).',
+    )
+    eway_bill_no = models.CharField(
+        max_length=100, blank=True, default='',
+        help_text='E-Way Bill number (required for BT when value > ₹50,000).',
+    )
+    SHIFT_CHOICES = (
+        ('MORNING', _('Morning Shift')),
+        ('AFTERNOON', _('Afternoon Shift')),
+        ('NIGHT', _('Night Shift')),
+    )
+    shift = models.CharField(
+        max_length=20, choices=SHIFT_CHOICES,
+        blank=True, default='',
+        help_text='Shift during which the intershifting occurred.',
+    )
+    reference_no = models.CharField(
+        max_length=100, blank=True, default='',
+        help_text='Internal challan/slip reference (IST).',
+    )
+
     receipt_source = models.CharField(
         max_length=20,
         choices=RECEIPT_SOURCE_CHOICES,
@@ -1748,7 +1825,13 @@ class ReceiptAdvice(BaseModel):
         if not self.receipt_advice_no:
             from datetime import datetime
             year = datetime.now().year
-            prefix = f"GRN-{year}-"
+            type_prefix_map = {
+                'PURCHASE': 'PUR',
+                'INTERSHIFTING': 'IST',
+                'BRANCH_TRANSFER': 'BT',
+            }
+            tag = type_prefix_map.get(self.receipt_type, 'GRN')
+            prefix = f"{tag}-{year}-"
             last = ReceiptAdvice.objects.filter(
                 receipt_advice_no__startswith=prefix
             ).order_by('-receipt_advice_no').first()
@@ -1981,6 +2064,44 @@ class ReceiptLine(BaseModel):
         ),
     )
 
+    # ── Per-line weighment fields ───────────────────────────────────────
+    gross_weight = models.DecimalField(
+        max_digits=14, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Gross weight (vehicle + material).',
+    )
+    tare_weight = models.DecimalField(
+        max_digits=14, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Tare weight (empty vehicle).',
+    )
+    net_weight_calculated = models.DecimalField(
+        max_digits=14, decimal_places=3, null=True, blank=True,
+        help_text='Auto-calculated: gross_weight − tare_weight.',
+    )
+    WEIGHMENT_TYPE_CHOICES = (
+        ('WEIGHBRIDGE', 'Weighbridge'),
+        ('MANUAL', 'Manual Weight'),
+    )
+    weighment_type = models.CharField(
+        max_length=20, choices=WEIGHMENT_TYPE_CHOICES,
+        blank=True, default='',
+        help_text='How the weight was measured.',
+    )
+
+    # ── Per-line QC for Packing Material ────────────────────────────────
+    QC_LINE_STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('CHECKED', 'Checked'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    )
+    qc_line_status = models.CharField(
+        max_length=20, choices=QC_LINE_STATUS_CHOICES,
+        blank=True, default='',
+        help_text='QC status for packing material lines.',
+    )
+
     TOLERANCE_CATEGORIES = {'RAW_MATERIAL', 'PACKING_MATERIAL', 'FRUIT', 'MAIZE', 'FINISHED_GOODS'}
     TOLERANCE_MIN_QTY = Decimal('10')
     TOLERANCE_PCT = Decimal('5')
@@ -2004,6 +2125,11 @@ class ReceiptLine(BaseModel):
             return invoiced == received, Decimal('0')
         diff_pct = abs(invoiced - received) / invoiced * 100
         return diff_pct <= self.TOLERANCE_PCT, diff_pct
+
+    def save(self, *args, **kwargs):
+        if self.gross_weight is not None and self.tare_weight is not None:
+            self.net_weight_calculated = self.gross_weight - self.tare_weight
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ['receipt', 'line_no']

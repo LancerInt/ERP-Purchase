@@ -2220,6 +2220,8 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'is_debit_note',
             'rate', 'gst_percentage',
             'length', 'breadth', 'width', 'weight',
+            'gross_weight', 'tare_weight', 'net_weight_calculated',
+            'weighment_type', 'qc_line_status',
             'category', 'po_line_category', 'qty_within_tolerance', 'has_qty_tolerance',
             'created_at', 'updated_at'
         ]
@@ -2247,6 +2249,11 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'weight': {'required': False, 'allow_null': True},
             'specific_gravity': {'required': False, 'allow_null': True},
             'category': {'required': False, 'allow_blank': True},
+            'gross_weight': {'required': False, 'allow_null': True},
+            'tare_weight': {'required': False, 'allow_null': True},
+            'net_weight_calculated': {'required': False, 'allow_null': True},
+            'weighment_type': {'required': False, 'allow_blank': True},
+            'qc_line_status': {'required': False, 'allow_blank': True},
         }
 
     def get_machinery_name(self, obj):
@@ -2593,6 +2600,12 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
     company_name = serializers.SerializerMethodField()
     qc_routing_display = serializers.CharField(source='get_qc_routing_display', read_only=True)
     qc_status_display = serializers.CharField(source='get_qc_status_display', read_only=True)
+    from_company_name = serializers.SerializerMethodField()
+    from_warehouse_name = serializers.CharField(source='from_warehouse.name', read_only=True, default='')
+    from_godown_name = serializers.CharField(source='from_godown.godown_name', read_only=True, default='')
+    to_company_name = serializers.SerializerMethodField()
+    vehicle_type_display = serializers.CharField(source='get_vehicle_type_display', read_only=True, default='')
+    shift_display = serializers.CharField(source='get_shift_display', read_only=True, default='')
     total_received = serializers.SerializerMethodField()
     # De-duplicated list of product / service names covered by this
     # receipt's lines — mirrors the "Products" column on PR/PO/RFQ lists
@@ -2618,7 +2631,11 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
             'approval_status', 'approved_by', 'approved_at',
             'advance_amount', 'freight_value', 'freight_terms',
             'remarks', 'linked_pos',
-            'receipt_source', 'direct_reason',
+            'receipt_type', 'receipt_source', 'direct_reason',
+            'from_company', 'from_company_name', 'from_warehouse', 'from_warehouse_name',
+            'from_godown', 'from_godown_name', 'to_company', 'to_company_name',
+            'vehicle_type', 'vehicle_type_display', 'local_freight',
+            'dc_no', 'eway_bill_no', 'shift', 'shift_display', 'reference_no',
             'invoice_no', 'invoice_date', 'invoice_amount',
             'linked_po_numbers', 'linked_pr_numbers', 'linked_pr_ids', 'receipt_lines', 'packing_materials', 'weighment_details', 'freight_details',
             'loading_unloading_wages', 'freight_payment_schedules', 'freight_advices',
@@ -2641,11 +2658,22 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
             'freight_terms': {'required': False, 'allow_blank': True},
             'remarks': {'required': False, 'allow_blank': True},
             'linked_pos': {'required': False},
+            'receipt_type': {'required': False},
             'receipt_source': {'required': False},
             'direct_reason': {'required': False, 'allow_blank': True},
             'invoice_no': {'required': False, 'allow_blank': True},
             'invoice_date': {'required': False, 'allow_null': True},
             'invoice_amount': {'required': False, 'allow_null': True},
+            'from_company': {'required': False, 'allow_null': True},
+            'from_warehouse': {'required': False, 'allow_null': True},
+            'from_godown': {'required': False, 'allow_null': True},
+            'to_company': {'required': False, 'allow_null': True},
+            'vehicle_type': {'required': False, 'allow_blank': True},
+            'local_freight': {'required': False, 'allow_null': True},
+            'dc_no': {'required': False, 'allow_blank': True},
+            'eway_bill_no': {'required': False, 'allow_blank': True},
+            'shift': {'required': False, 'allow_blank': True},
+            'reference_no': {'required': False, 'allow_blank': True},
         }
 
     def get_total_received(self, obj):
@@ -2716,6 +2744,18 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
         except Exception:
             pass
         return None
+
+    def get_from_company_name(self, obj):
+        c = obj.from_company
+        if not c:
+            return ''
+        return getattr(c, 'trade_name', '') or getattr(c, 'legal_name', '') or ''
+
+    def get_to_company_name(self, obj):
+        c = obj.to_company
+        if not c:
+            return ''
+        return getattr(c, 'trade_name', '') or getattr(c, 'legal_name', '') or ''
 
     def get_company_name(self, obj):
         """Resolve company via the first linked PO. ReceiptAdvice has
@@ -2823,6 +2863,51 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
                     "You don't have permission to create a Direct Receipt. "
                     "Receive against a Purchase Order instead."
                 )
+
+        receipt_type = data.get('receipt_type', '')
+        if not receipt_type and self.instance:
+            receipt_type = self.instance.receipt_type or ''
+
+        # IST / BT validations — standalone receipts, no PO required
+        if receipt_type in ('INTERSHIFTING', 'BRANCH_TRANSFER'):
+            if receipt_type == 'BRANCH_TRANSFER' and not data.get('dc_no'):
+                if not (self.instance and self.instance.dc_no):
+                    raise serializers.ValidationError(
+                        "DC No. is mandatory for Branch Transfer receipts."
+                    )
+
+            # Branch Transfer must cross companies
+            if receipt_type == 'BRANCH_TRANSFER':
+                from_co = data.get('from_company')
+                to_co = data.get('to_company')
+                if not from_co and self.instance:
+                    from_co = self.instance.from_company
+                if not to_co and self.instance:
+                    to_co = self.instance.to_company
+                from_co_id = getattr(from_co, 'id', from_co)
+                to_co_id = getattr(to_co, 'id', to_co)
+                if from_co_id and to_co_id and str(from_co_id) == str(to_co_id):
+                    raise serializers.ValidationError(
+                        "Branch Transfer must be between different companies. "
+                        "Use Intershifting for transfers within the same company."
+                    )
+
+            # IST: block same from/to godown (no-op transfer)
+            if receipt_type == 'INTERSHIFTING':
+                from_gd = data.get('from_godown')
+                to_gd = data.get('godown')  # destination godown is the header godown
+                if not from_gd and self.instance:
+                    from_gd = self.instance.from_godown
+                if not to_gd and self.instance:
+                    to_gd = self.instance.godown
+                from_gd_id = getattr(from_gd, 'id', from_gd)
+                to_gd_id = getattr(to_gd, 'id', to_gd)
+                if from_gd_id and to_gd_id and str(from_gd_id) == str(to_gd_id):
+                    raise serializers.ValidationError(
+                        "Source and destination godown cannot be the same for Intershifting."
+                    )
+
+            return data
 
         receipt_lines_data = data.get('receipt_lines', [])
 
@@ -3195,7 +3280,8 @@ class ReceiptAdviceListSerializer(ReceiptAdviceSerializer):
             'linked_pos', 'linked_po_numbers',
             'linked_pr_ids', 'linked_pr_numbers',
             'total_received', 'receipt_status',
-            'approval_status', 'qc_status',
+            'receipt_type', 'approval_status', 'qc_status',
+            'from_warehouse_name', 'to_company_name', 'shift',
         ]
 
 

@@ -216,7 +216,7 @@ export default function PurchaseOrderDetail() {
     && (po?.po_lines || []).length === 1
     && parseFloat((po?.po_lines || [])[0]?.quantity_ordered || 0) > 0;
   const canSendPOEmail = (isApproved || isIssued) && !isCancelled && !isClosed && canSendEmail('Purchase Order');
-  const canAcknowledgePO = (isApproved || isIssued) && !po?.vendor_confirmed && !isCancelled && !isClosed && canConfirm('Purchase Order');
+  const canAcknowledgePO = (isApproved || isIssued) && po?.email_sent && !po?.vendor_confirmed && !isCancelled && !isClosed && canConfirm('Purchase Order');
   const canCreateReceipt = canCreate('Receipt Advice');
 
   // Handle approve

@@ -50,6 +50,31 @@ from .selectors import (
 from .quote_parser import QuoteParser
 
 
+def _convert_image_to_pdf(att):
+    """Convert image attachment (jpg/png/webp) to PDF in-place using Pillow."""
+    ext = (att.file_name or '').rsplit('.', 1)[-1].lower()
+    if ext not in ('jpg', 'jpeg', 'png', 'webp'):
+        return
+    try:
+        from PIL import Image as PILImage
+        from io import BytesIO
+        from django.core.files.base import ContentFile
+        att.file.seek(0)
+        img = PILImage.open(att.file)
+        if img.mode in ('RGBA', 'P', 'LA'):
+            img = img.convert('RGB')
+        buf = BytesIO()
+        img.save(buf, format='PDF')
+        pdf_name = att.file_name.rsplit('.', 1)[0] + '.pdf'
+        att.file.save(pdf_name, ContentFile(buf.getvalue()), save=False)
+        att.file_name = pdf_name
+        att.file_size = buf.tell()
+        att.file_type = 'application/pdf'
+        att.save(update_fields=['file', 'file_name', 'file_size', 'file_type'])
+    except Exception:
+        pass
+
+
 def get_user_role_name(user):
     """Get ERP role name for audit logging."""
     try:
@@ -3018,6 +3043,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 role_name=get_user_role_name(request.user),
                 module_name='Purchase Order',
                 action='EDIT',
+                record_id=str(po.id),
+                record_repr=po.po_no,
                 details=(f'PO {po.po_no} split into {len(created)} DRAFT POs: '
                          f'{note_children}. Original marked SPLIT.'),
             )
@@ -3047,6 +3074,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
             role_name=get_user_role_name(request.user),
             module_name='Purchase Order',
             action='EDIT',
+            record_id=str(po.id),
+            record_repr=po.po_no,
             details=f'PO {po.po_no} approved'
         )
 
@@ -3148,6 +3177,15 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
             return Response({'error': 'PO already acknowledged'}, status=status.HTTP_400_BAD_REQUEST)
         if po.status not in ('APPROVED', 'ISSUED'):
             return Response({'error': 'Only APPROVED or ISSUED POs can be acknowledged'}, status=status.HTTP_400_BAD_REQUEST)
+        from communications.models import EmailLog
+        from django.db.models import Q
+        po_sent = EmailLog.objects.filter(
+            vendor=po.vendor, email_sent=True
+        ).filter(
+            Q(subject__icontains=po.po_no) | Q(body_preview__icontains=po.po_no)
+        ).exists() if po.vendor and po.po_no else False
+        if not po_sent:
+            return Response({'error': 'PO must be emailed to vendor before acknowledgement'}, status=status.HTTP_400_BAD_REQUEST)
         if not check_permission(request.user, 'Purchase Order', 'confirm'):
             return Response({'error': 'You do not have permission to acknowledge POs'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -3159,7 +3197,7 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
 
         uploaded_file = request.FILES.get('file')
         if uploaded_file:
-            PurchaseAttachment.objects.create(
+            att = PurchaseAttachment.objects.create(
                 module='PO',
                 record_id=po.id,
                 category='ACKNOWLEDGEMENT',
@@ -3169,12 +3207,15 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 file_type=uploaded_file.content_type or '',
                 uploaded_by=request.user,
             )
+            _convert_image_to_pdf(att)
 
         AuditLog.objects.create(
             user=request.user,
             role_name=get_user_role_name(request.user),
             module_name='Purchase Order',
             action='EDIT',
+            record_id=str(po.id),
+            record_repr=po.po_no,
             details=f'PO {po.po_no} acknowledged by vendor'
         )
 
@@ -3206,6 +3247,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
             role_name=get_user_role_name(request.user),
             module_name='Purchase Order',
             action='EDIT',
+            record_id=str(po.id),
+            record_repr=po.po_no,
             details=f'PO {po.po_no} rejected/cancelled. Reason: {request.data.get("reason", "")}'
         )
 
@@ -3256,6 +3299,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 role_name=get_user_role_name(request.user),
                 module_name='Purchase Order',
                 action='DELETE',
+                record_id=str(po.id),
+                record_repr=po.po_no,
                 details=f'PO {po.po_no} deleted (soft). '
                         f'Quote chosen_flag and evaluations reset. '
                         f'PO released for re-generation. '
@@ -3412,6 +3457,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 role_name=get_user_role_name(request.user),
                 module_name='Purchase Order',
                 action='EDIT',
+                record_id=str(po.id),
+                record_repr=po.po_no,
                 details=f'PO {po.po_no} emailed to {vendor.vendor_name} ({recipient_email})'
             )
 
@@ -3474,6 +3521,7 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         AuditLog.objects.create(
             user=request.user, role_name=get_user_role_name(request.user),
             module_name='Purchase Order', action='EDIT',
+            record_id=str(po.id), record_repr=po.po_no,
             details=f'PO {po.po_no} shared on WhatsApp with {po.vendor.vendor_name} (screenshot logged)',
         )
         return Response({'success': True, 'message': f'WhatsApp send logged for {po.vendor.vendor_name}',
@@ -3741,8 +3789,8 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         filters.SearchFilter,
         filters.OrderingFilter
     ]
-    filterset_fields = ['qc_status', 'warehouse', 'vendor']
-    search_fields = ['receipt_advice_no', 'vehicle_number']
+    filterset_fields = ['qc_status', 'warehouse', 'vendor', 'receipt_type']
+    search_fields = ['receipt_advice_no', 'vehicle_number', 'dc_no', 'reference_no']
     ordering_fields = ['receipt_date', 'qc_status']
     # 'id' is a TIE-BREAK, not a sort anyone asked for. Ordering by a single
     # column leaves rows that share a value in no defined order, and
@@ -3777,6 +3825,7 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         #                      old per-object query returned
         qs = super().get_queryset().select_related(
             'vendor', 'warehouse', 'godown',
+            'from_company', 'from_warehouse', 'from_godown', 'to_company',
         )
         if self._slim_list():
             # The slim list reads exactly four relations:
@@ -4057,6 +4106,58 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Weighment compulsory for FG/RM in Purchase receipts
+        if receipt.receipt_type == 'PURCHASE':
+            missing_weighment = []
+            for l in lines:
+                if not l.product_id or l.service_catalogue_id:
+                    continue
+                sub_type = getattr(l.product, 'goods_sub_type', '') or ''
+                if sub_type in ('FINISHED_GOOD', 'RAW_MATERIAL'):
+                    if not l.gross_weight or not l.tare_weight:
+                        missing_weighment.append(str(l.line_no))
+            if missing_weighment:
+                return Response(
+                    {'error': (
+                        f"Weighment (gross & tare weight) is compulsory for Finished Goods "
+                        f"and Raw Material in Purchase receipts. "
+                        f"Missing on line(s): {', '.join(missing_weighment)}."
+                    )},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # QC blocking for packing material — qc_line_status must be APPROVED
+        packing_lines_needing_qc = []
+        for l in lines:
+            if not l.product_id:
+                continue
+            sub_type = getattr(l.product, 'goods_sub_type', '') or ''
+            if sub_type == 'PACKING_MATERIAL' and l.qc_line_status != 'APPROVED':
+                packing_lines_needing_qc.append(str(l.line_no))
+        if packing_lines_needing_qc:
+            return Response(
+                {'error': (
+                    f"QC must be Approved for all Packing Material lines "
+                    f"before approval. Not approved on line(s): {', '.join(packing_lines_needing_qc)}."
+                )},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Weighment: reject gross < tare (negative net weight)
+        negative_net_lines = []
+        for l in lines:
+            if l.gross_weight is not None and l.tare_weight is not None:
+                if l.gross_weight < l.tare_weight:
+                    negative_net_lines.append(str(l.line_no))
+        if negative_net_lines:
+            return Response(
+                {'error': (
+                    f"Gross weight cannot be less than tare weight. "
+                    f"Invalid on line(s): {', '.join(negative_net_lines)}."
+                )},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         with transaction.atomic():
             # Idempotent ledger posting: if entries already exist for this
             # receipt (e.g., previous partial approval, retry), don't duplicate.
@@ -4067,25 +4168,21 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                 is_active=True,
             ).exists())
 
+            is_transfer = receipt.receipt_type in ('INTERSHIFTING', 'BRANCH_TRANSFER')
             if _HAS_LEDGER and not already_posted:
                 for line in lines:
-                    # GATE: services don't move stock. Skip ledger entry
-                    # for any line that references a ServiceCatalogue.
                     if line.service_catalogue_id:
                         continue
-                    # InventoryLedger.product is a FK to master.Product
-                    # and is required.
                     if not line.product_id:
-                        # Defensive: a receipt line with no item FK at all
-                        # shouldn't exist (serializer enforces exactly-one),
-                        # but skip rather than crash if encountered.
                         continue
-                    # Prefer net_quantity (post-weighment) when set, else quantity_received.
                     qty = line.net_quantity if line.net_quantity is not None else line.quantity_received
                     if qty is None or Decimal(qty) <= 0:
-                        # Skip zero-qty lines silently — nothing to post.
                         continue
                     cost = line.po_line.unit_price if line.po_line_id else None
+                    txn_date = (receipt.receipt_date.date() if hasattr(receipt.receipt_date, 'date') else receipt.receipt_date) or timezone.now().date()
+
+                    # Stock IN at destination warehouse
+                    txn_type = 'TRANSFER_IN' if is_transfer else 'RECEIPT'
                     InventoryService.record_stock_entry(
                         warehouse_id=receipt.warehouse_id,
                         godown_id=line.godown_location_id,
@@ -4094,14 +4191,33 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
                         quantity_in=Decimal(qty),
                         quantity_out=Decimal('0'),
                         uom=line.uom,
-                        transaction_type='RECEIPT',
+                        transaction_type=txn_type,
                         source_document_type='PurchaseReceiptAdvice',
                         source_document_id=receipt.id,
                         cost=cost,
-                        transaction_date=(receipt.receipt_date.date() if hasattr(receipt.receipt_date, 'date') else receipt.receipt_date) or timezone.now().date(),
+                        transaction_date=txn_date,
                         created_by=request.user,
                         remarks=f'Auto-posted on receipt {receipt.receipt_advice_no} approval',
                     )
+
+                    # For IST/BT: also record stock OUT at source warehouse
+                    if is_transfer and receipt.from_warehouse_id:
+                        InventoryService.record_stock_entry(
+                            warehouse_id=receipt.from_warehouse_id,
+                            godown_id=receipt.from_godown_id,
+                            product_id=line.product_id,
+                            batch=line.batch_no or '',
+                            quantity_in=Decimal('0'),
+                            quantity_out=Decimal(qty),
+                            uom=line.uom,
+                            transaction_type='TRANSFER_OUT',
+                            source_document_type='PurchaseReceiptAdvice',
+                            source_document_id=receipt.id,
+                            cost=cost,
+                            transaction_date=txn_date,
+                            created_by=request.user,
+                            remarks=f'Transfer out on receipt {receipt.receipt_advice_no} approval',
+                        )
 
             # Auto-post to the NEW parallel Production Stock table for
             # every receipt line whose product has stock significance.
@@ -8614,6 +8730,7 @@ class PurchaseAttachmentViewSet(viewsets.ModelViewSet):
             file_type=f.content_type or '',
             uploaded_by=self.request.user,
         )
+        _convert_image_to_pdf(serializer.instance)
 
     def perform_destroy(self, instance):
         self._check_pr_editable(instance.module, str(instance.record_id))

@@ -267,6 +267,12 @@ const emptyReceiptLine = {
   breadth: '',
   width: '',
   weight: '',
+  // Per-line weighment (IST/BT/Purchase FG/RM)
+  gross_weight: '',
+  tare_weight: '',
+  net_weight_calculated: '',
+  weighment_type: '',
+  qc_line_status: '',
   _deviationFiles: [],
 };
 
@@ -667,6 +673,7 @@ export default function CreateReceiptAdvice() {
     job_work_no: '',
     vendor: '',
     warehouse: '',
+    godown: '',
     receipt_date: new Date().toISOString().split('T')[0],
     driver_name: '',
     driver_phone: '',
@@ -684,24 +691,57 @@ export default function CreateReceiptAdvice() {
     partial_receipt_flag: false,
     remarks: '',
     // ── Direct Receipt support ────────────────────────────────────────
+    receipt_type: 'PURCHASE', // 'PURCHASE' | 'INTERSHIFTING' | 'BRANCH_TRANSFER'
     receipt_source: 'AGAINST_PO', // 'AGAINST_PO' | 'DIRECT'
     direct_reason: '',
     invoice_no: '',
     invoice_date: '',
     invoice_amount: '',
+    // IST / Branch Transfer fields
+    from_company: '',
+    from_warehouse: '',
+    from_godown: '',
+    to_company: '',
+    vehicle_type: '',  // COMPANY_VEHICLE | EXTERNAL_VEHICLE
+    local_freight: '',
+    dc_no: '',
+    eway_bill_no: '',
   });
 
   // Convenience flag used throughout the JSX to hide PO-only fields/columns
   // and show the direct-receipt-only ones.
   const isDirectReceipt = formData.receipt_source === 'DIRECT';
+  const isPurchase = formData.receipt_type === 'PURCHASE';
+  const isIST = formData.receipt_type === 'INTERSHIFTING';
+  const isBT = formData.receipt_type === 'BRANCH_TRANSFER';
+  const isTransfer = isIST || isBT;
 
   const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
+  const { options: fromWarehouseOptions } = useLookup(isTransfer ? '/api/warehouses/?scope=true' : null);
+  const { options: fromGodownOptions } = useLookup(
+    isTransfer && formData.from_warehouse ? `/api/godowns/?warehouse=${formData.from_warehouse}` : null
+  );
   const { options: godownOptions } = useLookup(
     formData.warehouse ? `/api/godowns/?warehouse=${formData.warehouse}` : null
   );
 
   const [receiptLines, setReceiptLines] = useState([{ ...emptyReceiptLine }]);
+
   const [packingLines, setPackingLines] = useState([]);
+
+  // For Purchase: detect if lines are packing material category
+  // Drives section visibility — packing material POs hide receipt lines & show packing section;
+  // raw material / finished goods POs show receipt lines & hide packing section.
+  const isPackingMaterialPO = useMemo(() => {
+    if (!isPurchase) return false;
+    const allLines = [...receiptLines, ...packingLines];
+    if (allLines.length === 0) return false;
+    return allLines.some(l => {
+      const cat = l._category || (productRaw.find(p => p.id === (l.product || l.packaging_sku))?.goods_sub_type) || '';
+      return cat === 'PACKING_MATERIAL';
+    });
+  }, [isPurchase, receiptLines, packingLines, productRaw]);
+
   const [listeningPackIdx, setListeningPackIdx] = useState(null);
   const packMicRef = useRef(null);
   const [listeningLineIdx, setListeningLineIdx] = useState(null);
@@ -1311,7 +1351,24 @@ export default function CreateReceiptAdvice() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    setFormData(prev => {
+      const updated = { ...prev, [name]: type === 'checkbox' ? checked : value };
+      // Cascade: changing from_company clears from_warehouse and from_godown
+      if (name === 'from_company') {
+        updated.from_warehouse = '';
+        updated.from_godown = '';
+      }
+      // Cascade: changing from_warehouse clears from_godown
+      if (name === 'from_warehouse') {
+        updated.from_godown = '';
+      }
+      // Cascade: changing to_company clears destination warehouse and godown (transfers only)
+      if (name === 'to_company' && isTransfer) {
+        updated.warehouse = '';
+        updated.godown = '';
+      }
+      return updated;
+    });
   };
 
   // Receive against an existing Job Work Order. Picking one fetches the
@@ -1897,16 +1954,16 @@ export default function CreateReceiptAdvice() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Weighment is the ONE mandatory part of a receipt — the Warehouse
-    // Coordinator can otherwise just upload photos (receipt / transport /
-    // weighment slip) and let AI fill the rest. Require at least one weighment
-    // row carrying a weight, OR a weighment slip photo uploaded, before saving.
-    const hasWeight = (weighmentDetails || []).some(w =>
-      [w.first_weight, w.second_weight, w.tare_weight].some(v => parseFloat(v) > 0));
-    const hasWeighmentPhoto = (pendingWeighmentAttachmentsRef.current || []).length > 0;
-    if (!hasWeight && !hasWeighmentPhoto) {
-      toast.error('Weighment is required — enter a weight or upload a weighment slip photo.');
-      return;
+    // Weighment is the ONE mandatory part of a Purchase receipt — the Warehouse
+    // Coordinator can otherwise just upload photos. For IST/BT, weighment is optional.
+    if (isPurchase) {
+      const hasWeight = (weighmentDetails || []).some(w =>
+        [w.first_weight, w.second_weight, w.tare_weight].some(v => parseFloat(v) > 0));
+      const hasWeighmentPhoto = (pendingWeighmentAttachmentsRef.current || []).length > 0;
+      if (!hasWeight && !hasWeighmentPhoto) {
+        toast.error('Weighment is required — enter a weight or upload a weighment slip photo.');
+        return;
+      }
     }
 
     // Validate quantities only on lines the operator actually filled; a
@@ -2021,13 +2078,24 @@ export default function CreateReceiptAdvice() {
       }
       delete cleaned.partial_receipt_flag;
 
+      // Company vehicle: strip freight fields so they're not persisted
+      if (cleaned.vehicle_type === 'COMPANY_VEHICLE') {
+        delete cleaned.local_freight;
+      }
+      // IST/BT: don't send PO-related fields
+      if (cleaned.receipt_type !== 'PURCHASE') {
+        delete cleaned.receipt_source;
+        delete cleaned.direct_reason;
+      }
+      // UI-only filter — not a backend field
+
       const payload = {
         ...cleaned,
         // Multi-PO: send the primary PO plus any additional POs the
         // operator merged in. The backend ReceiptAdviceSerializer
         // handles `linked_pos` as a list; each receipt line already
         // carries its own po_line FK for line-level attribution.
-        linked_pos: [poId, ...additionalPoIds].filter(Boolean),
+        linked_pos: isPurchase ? [poId, ...additionalPoIds].filter(Boolean) : [],
         partial_receipt_flag: isPartial,
         receipt_lines: receiptLines.filter(l => l.product && l.quantity_received).map((l, i) => {
           const cleaned = cleanFormData(l);
@@ -2039,7 +2107,7 @@ export default function CreateReceiptAdvice() {
           // Same blank-→-null treatment for the optional dimension
           // fields. Sending '' would trip DRF's Decimal validator;
           // omitting the key lets the backend store NULL.
-          for (const dimKey of ['length', 'breadth', 'width', 'weight']) {
+          for (const dimKey of ['length', 'breadth', 'width', 'weight', 'gross_weight', 'tare_weight', 'net_weight_calculated']) {
             if (cleaned[dimKey] === '' || cleaned[dimKey] == null) {
               delete cleaned[dimKey];
             }
@@ -2565,7 +2633,42 @@ export default function CreateReceiptAdvice() {
               separated by a subtle divider, keeping the header compact. */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="flex items-center gap-x-4 sm:gap-x-6 gap-y-3 flex-wrap">
-              {/* Source group */}
+              {/* Receipt Type group */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Type</span>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white overflow-hidden">
+                  {[
+                    { value: 'PURCHASE', label: 'Purchase' },
+                    { value: 'INTERSHIFTING', label: 'Intershifting' },
+                    { value: 'BRANCH_TRANSFER', label: 'Branch Transfer' },
+                  ].map(opt => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFormData(p => {
+                        if (p.receipt_type === opt.value) return p;
+                        const isNewTransfer = opt.value !== 'PURCHASE';
+                        return {
+                          ...p,
+                          receipt_type: opt.value,
+                          // Clear IST/BT fields when switching to Purchase
+                          ...(!isNewTransfer ? { from_company: '', from_warehouse: '', from_godown: '', to_company: '', vehicle_type: '', local_freight: '', dc_no: '', eway_bill_no: '', godown: '' } : {}),
+                          // Clear PO fields when switching to IST/BT
+                          ...(isNewTransfer ? { po_no: '', receipt_source: 'AGAINST_PO', direct_reason: '' } : {}),
+                        };
+                      })}
+                      className={`px-3 py-1.5 text-sm font-medium transition border-l first:border-l-0 border-slate-200 ${formData.receipt_type === opt.value ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <span className="h-6 w-px bg-slate-300 hidden md:inline-block" aria-hidden />
+
+              {/* Source group — Purchase only */}
+              {isPurchase && (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Source</span>
                 <div className="inline-flex rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -2589,6 +2692,7 @@ export default function CreateReceiptAdvice() {
                   )}
                 </div>
               </div>
+              )}
 
               <span className="h-6 w-px bg-slate-300 hidden md:inline-block" aria-hidden />
 
@@ -2728,7 +2832,7 @@ export default function CreateReceiptAdvice() {
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-2 items-start">
-              {!isDirectReceipt && (
+              {!isDirectReceipt && isPurchase && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">PO No <span className="text-red-500">*</span></label>
                 {searchParams.get('po_id') && formData.po_no ? (
@@ -2766,7 +2870,7 @@ export default function CreateReceiptAdvice() {
                 </CustomSelect>
               </div>
               )}
-              {!isHidden('vendor') && (
+              {!isHidden('vendor') && isPurchase && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Vendor <span className="text-red-500">*</span></label>
                 <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? lockedInputClass : inputClass}>
@@ -2786,13 +2890,13 @@ export default function CreateReceiptAdvice() {
                   </CustomSelect>
                 )}
               </div>
-              {!isHidden('warehouse') && (
+              {!isHidden('warehouse') && !isTransfer && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Warehouse <span className="text-red-500">*</span></label>
                 {formData.po_no ? (
                   <input type="text" readOnly value={warehouseOptions.find(w => w.value === formData.warehouse)?.label || 'Loading...'} className={`${inputClass} bg-slate-50 cursor-not-allowed`} />
                 ) : (
-                  <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value })); }} required disabled={isReadOnly('warehouse')} className={isReadOnly('warehouse') ? lockedInputClass : inputClass}>
+                  <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); }} required disabled={isReadOnly('warehouse')} className={isReadOnly('warehouse') ? lockedInputClass : inputClass}>
                     <option value="">Select Warehouse</option>
                     {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </CustomSelect>
@@ -2806,9 +2910,93 @@ export default function CreateReceiptAdvice() {
               </div>
               )}
             </div>
+
+            {/* IST / Branch Transfer fields */}
+            {isTransfer && (
+            <div className="mt-3 space-y-3">
+              {/* Row 1: From */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">From Company</label>
+                  <CustomSelect name="from_company" value={formData.from_company} onChange={handleChange} className={inputClass}>
+                    <option value="">Select Company</option>
+                    {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">From Warehouse</label>
+                  <CustomSelect name="from_warehouse" value={formData.from_warehouse} onChange={handleChange} className={inputClass}>
+                    <option value="">Select Warehouse</option>
+                    {fromWarehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">From Godown</label>
+                  <CustomSelect name="from_godown" value={formData.from_godown} onChange={handleChange} className={inputClass}>
+                    <option value="">Select Godown</option>
+                    {fromGodownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+              </div>
+              {/* Row 2: To */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">To Company</label>
+                  <CustomSelect name="to_company" value={formData.to_company} onChange={handleChange} className={inputClass}>
+                    <option value="">Select Company</option>
+                    {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">To Warehouse <span className="text-red-500">*</span></label>
+                  <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); }} required className={inputClass}>
+                    <option value="">Select Warehouse</option>
+                    {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-0.5">To Godown</label>
+                  <CustomSelect name="godown" value={formData.godown} onChange={handleChange} className={inputClass}>
+                    <option value="">Select Godown</option>
+                    {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </CustomSelect>
+                </div>
+              </div>
+              {/* Row 3: Vehicle, DC, E-Way Bill */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-0.5">Vehicle Type</label>
+                <CustomSelect name="vehicle_type" value={formData.vehicle_type} onChange={handleChange} className={inputClass}>
+                  <option value="">Select</option>
+                  <option value="COMPANY_VEHICLE">Company Vehicle</option>
+                  <option value="EXTERNAL_VEHICLE">External Vehicle</option>
+                </CustomSelect>
+              </div>
+              {formData.vehicle_type === 'EXTERNAL_VEHICLE' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-0.5">Local Freight (₹)</label>
+                <input type="number" name="local_freight" value={formData.local_freight} onChange={handleChange} className={inputClass} placeholder="0.00" step="0.01" />
+              </div>
+              )}
+              {isBT && (
+              <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-0.5">DC No. <span className="text-red-500">*</span></label>
+                <input type="text" name="dc_no" value={formData.dc_no} onChange={handleChange} className={inputClass} placeholder="Delivery Challan No." required />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-0.5">E-Way Bill No.</label>
+                <input type="text" name="eway_bill_no" value={formData.eway_bill_no} onChange={handleChange} className={inputClass} placeholder="E-Way Bill Number" />
+              </div>
+              </>
+              )}
+              </div>
+            </div>
+            )}
+
             {/* Invoice No + Add-another-PO on one compact row below the fields. */}
             <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
-              {!isHidden('invoice_no') && (
+              {!isHidden('invoice_no') && isPurchase && (
                 <div className="w-full sm:w-auto sm:min-w-[220px]">
                   <label className="block text-xs font-semibold text-slate-700 mb-0.5">Invoice No</label>
                   <input
@@ -2903,11 +3091,7 @@ export default function CreateReceiptAdvice() {
             </div>
           )}
 
-          {/* Weighment Details — placed BEFORE Transport Details (user
-              preference). The extracted Tare (net) Weight still flows
-              down into each receipt line's Net Quantity automatically
-              because that mapping is driven by row index, not by render
-              order. */}
+          {/* Weighment Details — shown for all types; compulsory for Purchase raw/finished, optional for IST/BT */}
           <div className="order-3 rounded-lg border border-slate-200 px-3 py-2.5">
             <input
               ref={weighmentFileInputRef}
@@ -2918,8 +3102,12 @@ export default function CreateReceiptAdvice() {
             />
             <div className={`flex items-center justify-between flex-wrap gap-2 cursor-pointer ${openSections.weighment ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('weighment')}>
               <div className="flex items-baseline gap-2">
-                <h3 className="text-sm sm:text-base font-semibold text-slate-800">Weighment Details <span className="text-red-500">*</span></h3>
-                <span className="text-[11px] text-slate-400">required — enter a weight or use AI on a slip photo</span>
+                <h3 className="text-sm sm:text-base font-semibold text-slate-800">Weighment Details {isPurchase && !isPackingMaterialPO && <span className="text-red-500">*</span>}</h3>
+                {isPurchase && !isPackingMaterialPO ? (
+                  <span className="text-[11px] text-slate-400">required — enter a weight or use AI on a slip photo</span>
+                ) : (
+                  <span className="text-[11px] text-slate-400">optional</span>
+                )}
                 {pendingWeighmentAttachments.length > 0 && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
                     {pendingWeighmentAttachments.length} slip photo{pendingWeighmentAttachments.length > 1 ? 's' : ''} attached
@@ -3026,10 +3214,8 @@ export default function CreateReceiptAdvice() {
             </>)}
           </div>
 
-          {/* Transport Details — placed AFTER Weighment so the user
-              records the weighbridge readings first (those drive the
-              line-item Net Quantity), then fills in the truck / driver /
-              freight metadata before reviewing line items. */}
+          {/* Transport Details — only for Purchase receipts */}
+          {isPurchase && (
           <div className="order-4 rounded-lg border border-slate-200 px-3 py-2.5">
             <div className={`flex items-center justify-between cursor-pointer ${openSections.transport ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('transport')}>
               <h3 className="text-sm sm:text-base font-semibold text-slate-800">Transport Details</h3>
@@ -3142,6 +3328,7 @@ export default function CreateReceiptAdvice() {
             )}
             </>)}
           </div>
+          )}
 
           {/* Receipt Line Items */}
           <div className="order-2 rounded-lg border border-slate-200 px-3 py-2.5">
@@ -3218,10 +3405,7 @@ export default function CreateReceiptAdvice() {
                     {!isLineHidden('product') && (
                       <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
                     )}
-                    {/* Length / Breadth / Width / Weight live on the
-                        Packing Materials subform only — packing-material
-                        rows are auto-routed there, and raw / finished
-                        goods don't need dimensions on the receipt. */}
+                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
                     {!isDirectReceipt && (
                       <>
                         <th className="text-right px-3 py-2 font-medium text-slate-600">PO Qty</th>
@@ -3282,6 +3466,10 @@ export default function CreateReceiptAdvice() {
                     {!isLineHidden('godown_location') && (
                       <th className="text-left px-3 py-2 font-medium text-slate-600">Godown</th>
                     )}
+                    <th className="text-left px-3 py-2 font-medium text-slate-600">Gross Wt</th>
+                    <th className="text-left px-3 py-2 font-medium text-slate-600">Tare Wt</th>
+                    <th className="text-left px-3 py-2 font-medium text-slate-600">Net Wt</th>
+                    <th className="text-left px-3 py-2 font-medium text-slate-600">Weighment</th>
                     <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
                     <th className="px-3 py-2"></th>
                   </tr>
@@ -3321,6 +3509,15 @@ export default function CreateReceiptAdvice() {
                         )}
                       </td>
                       )}
+                      <td className="px-3 py-2">
+                        {(() => {
+                          const cat = line._category || (productRaw.find(p => p.id === line.product)?.goods_sub_type) || '';
+                          const labels = { RAW_MATERIAL: 'Raw Material', PACKING_MATERIAL: 'Packing Material', FINISHED_GOOD: 'Finished Good', SEMI_FINISHED: 'Semi Finished', TRADED_PRODUCTS: 'Traded Products', CAPITAL_GOOD: 'Capital Good', MACHINE_SPARES: 'Machine Spares', CONSUMABLES: 'Consumables' };
+                          return cat ? (
+                            <span className="text-xs text-slate-600 whitespace-nowrap">{labels[cat] || cat}</span>
+                          ) : <span className="text-slate-400">—</span>;
+                        })()}
+                      </td>
                       {!isDirectReceipt && (
                         <>
                           <td className="px-3 py-2 text-right text-slate-600">
@@ -3539,6 +3736,35 @@ export default function CreateReceiptAdvice() {
                         </CustomSelect>
                       </td>
                       )}
+                      {/* Per-line Weighment — shown for Purchase FG/RM and all IST/BT */}
+                      <td className="px-3 py-2">
+                        <input type="number" step="0.001" min="0" value={line.gross_weight || ''} onChange={(e) => {
+                          const gw = e.target.value;
+                          handleReceiptLineChange(index, 'gross_weight', gw);
+                          const tw = parseFloat(line.tare_weight) || 0;
+                          const nw = tw && gw ? (parseFloat(gw) - tw).toFixed(3) : '';
+                          handleReceiptLineChange(index, 'net_weight_calculated', nw);
+                        }} className={inputClass} style={{ minWidth: '90px' }} placeholder="Gross" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input type="number" step="0.001" min="0" value={line.tare_weight || ''} onChange={(e) => {
+                          const tw = e.target.value;
+                          handleReceiptLineChange(index, 'tare_weight', tw);
+                          const gw = parseFloat(line.gross_weight) || 0;
+                          const nw = gw && tw ? (gw - parseFloat(tw)).toFixed(3) : '';
+                          handleReceiptLineChange(index, 'net_weight_calculated', nw);
+                        }} className={inputClass} style={{ minWidth: '90px' }} placeholder="Tare" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input type="number" readOnly value={line.net_weight_calculated || ''} className={`${inputClass} bg-slate-50`} style={{ minWidth: '90px' }} placeholder="Net Wt" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <CustomSelect value={line.weighment_type || ''} onChange={(e) => handleReceiptLineChange(index, 'weighment_type', e.target.value)} className={inputClass} style={{ minWidth: '100px' }}>
+                          <option value="">Type</option>
+                          <option value="WEIGHBRIDGE">Weighbridge</option>
+                          <option value="MANUAL">Manual</option>
+                        </CustomSelect>
+                      </td>
                       <td className="px-3 py-2">
                         <div className="flex gap-1.5" style={{ minWidth: '180px' }}>
                           <textarea rows={2} value={line.remarks} onChange={(e) => handleReceiptLineChange(index, 'remarks', e.target.value)} placeholder={getReceiptLineFlag(line) ? 'Reason required' : 'Remarks'} className={`w-full resize-none ${inputClass} ${getReceiptLineFlag(line) && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
@@ -3616,7 +3842,8 @@ export default function CreateReceiptAdvice() {
             </>)}
           </div>
 
-          {/* Packing Material Lines */}
+          {/* Packing Material Lines — Purchase: only for packing material POs; IST/BT: always */}
+          {(isTransfer || isPackingMaterialPO) && (
           <div className="order-5 rounded-lg border border-slate-200 px-3 py-2.5">
             <div className={`flex items-center justify-between cursor-pointer ${openSections.packing ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('packing')}>
               <div className="flex items-baseline gap-2">
@@ -3659,6 +3886,16 @@ export default function CreateReceiptAdvice() {
                             </CustomSelect>
                           </div>
                         )}
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
+                          <div className="px-3 py-2 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-200 whitespace-nowrap">
+                            {(() => {
+                              const cat = line._category || (productRaw.find(p => p.id === line.packaging_sku)?.goods_sub_type) || '';
+                              const labels = { RAW_MATERIAL: 'Raw Material', PACKING_MATERIAL: 'Packing Material', FINISHED_GOOD: 'Finished Good', SEMI_FINISHED: 'Semi Finished', TRADED_PRODUCTS: 'Traded Products', CAPITAL_GOOD: 'Capital Good', MACHINE_SPARES: 'Machine Spares', CONSUMABLES: 'Consumables' };
+                              return labels[cat] || cat || '—';
+                            })()}
+                          </div>
+                        </div>
                         {!isPackHidden('length') && (
                           <div>
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Length</label>
@@ -3852,6 +4089,7 @@ export default function CreateReceiptAdvice() {
             )}
             </>)}
           </div>
+          )}
 
 
           {/* Additional Information + Attachments sections removed — the WC
