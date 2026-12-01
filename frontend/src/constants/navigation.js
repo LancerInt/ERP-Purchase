@@ -34,7 +34,7 @@ export const NAV_SECTIONS = [
       // ONE Freight entry — the list page already carries Inward / Outward /
       // Local as tabs, so three separate sidebar items were redundant. The
       // dedicated direction routes still exist for the tabs and deep links.
-      { name: 'Freight', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
+      { name: 'Freight Bills', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
       { name: 'Freight Bills', path: '/freight/bills', module: 'Freight Advice', icon: Receipt },
       { name: 'Two-way', path: '/freight/two-way', module: 'Freight Advice', icon: Repeat },
       { name: 'Lorry Freight Review', path: '/freight/lorry-review', module: 'Sales Freight', icon: Truck },
@@ -110,7 +110,7 @@ export const NAV_SECTIONS = [
       // RCM/TDS/MSME) over the inbound freight data; mirrors Purchase workspace.
       { name: 'Workspace', path: '/freight/workspace', module: 'Freight Analytics', icon: BarChart3 },
       // One tabbed Freight page (Inward / Local tabs, like Bills) + Payments + Analytics.
-      { name: 'Freight', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
+      { name: 'Freight Bills', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
     ],
   },
   {
