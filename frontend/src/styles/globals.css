@@ -8,7 +8,7 @@
    (see tailwind.config.js), so setting data-theme on <html> re-tints the
    whole app's accent at runtime. Default (:root) = Teal.
    ─────────────────────────────────────────────────────────────────────── */
-:root {                      /* TEAL (default / current brand) */
+:root {                      /* TEAL (default / current brand — cream surfaces) */
   --c-primary-50:  #e8f1ee;
   --c-primary-100: #d2e3dd;
   --c-primary-200: #a9cbc0;
@@ -20,6 +20,10 @@
   --c-primary-800: #114539;
   --c-primary-900: #0d362d;
   --c-header-grad: linear-gradient(100deg, #0f5e52, #1d8a76);
+  --c-surface-50:  #faf8f1;  --c-surface-100: #f3eee1; --c-surface-200: #e4ddca;
+  --c-surface-300: #cdc4ac;  --c-surface-400: #6b6453; --c-surface-500: #60594a;
+  --c-surface-600: #4a4438;  --c-surface-700: #39342b; --c-surface-800: #292621;
+  --c-surface-900: #1b2420;
 }
 :root[data-theme="lagoon"] {  /* LAGOON — Scooter/Blue Lagoon/Sapphire */
   --c-primary-50:  #e0eef0;
@@ -33,6 +37,11 @@
   --c-primary-800: #08263f;
   --c-primary-900: #06182a;
   --c-header-grad: linear-gradient(100deg, #063154, #025f67 85%, #2f9d94);
+  /* Alabaster surfaces + cool blue-grey borders/ink (Heather/Sapphire) */
+  --c-surface-50:  #f7f6f2;  --c-surface-100: #eef0ee; --c-surface-200: #dfe4e4;
+  --c-surface-300: #c8d2d4;  --c-surface-400: #5a7682; --c-surface-500: #4a6671;
+  --c-surface-600: #38505a;  --c-surface-700: #253945; --c-surface-800: #122330;
+  --c-surface-900: #06182a;
 }
 :root[data-theme="rosewood"] {  /* ROSEWOOD — wine/maroon/blush */
   --c-primary-50:  #f6e4e8;
@@ -46,6 +55,11 @@
   --c-primary-800: #421b29;
   --c-primary-900: #1d1015;
   --c-header-grad: linear-gradient(100deg, #421b29, #702b40 70%, #a64c61);
+  /* Blush surfaces + maroon borders/ink */
+  --c-surface-50:  #faf1f2;  --c-surface-100: #f3e3e6; --c-surface-200: #e7d2d7;
+  --c-surface-300: #d6bcc3;  --c-surface-400: #8a6670; --c-surface-500: #75555f;
+  --c-surface-600: #5a3f48;  --c-surface-700: #422a32; --c-surface-800: #2c1a20;
+  --c-surface-900: #1d1015;
 }
 
 /* Global keyboard focus fallback: the shared <Button> already has a
@@ -69,7 +83,8 @@
      in Tailwind's utilities layer and overrides it. It therefore only paints
      otherwise-plain even rows, leaving intentional backgrounds untouched. */
   table tbody tr:nth-child(even) {
-    background-color: rgb(241 245 249 / 0.7); /* slate-100 @ 70% — a touch darker */
+    /* theme surface tint (was hardcoded slate-100); swaps with the accent theme */
+    background-color: var(--c-surface-100, #f3eee1);
   }
 }
 
