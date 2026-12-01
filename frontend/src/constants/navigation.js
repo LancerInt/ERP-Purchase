@@ -40,7 +40,6 @@ export const NAV_SECTIONS = [
       { name: 'Lorry Freight Review', path: '/freight/lorry-review', module: 'Sales Freight', icon: Truck },
       { name: 'Loading/Unloading Wages', path: '/freight/wages', module: 'Wage Entry', icon: Users },
       { name: 'Wage Payments', path: '/freight/wages/payments', module: 'Wage Payment', icon: CreditCard },
-      { name: 'Freight Payments', path: '/freight/payments', module: 'Freight Payment', icon: CreditCard },
       // Payee Mappings moved to Import Data › Mappings (/import/mappings).
     ],
   },
@@ -112,7 +111,6 @@ export const NAV_SECTIONS = [
       { name: 'Workspace', path: '/freight/workspace', module: 'Freight Analytics', icon: BarChart3 },
       // One tabbed Freight page (Inward / Local tabs, like Bills) + Payments + Analytics.
       { name: 'Freight', path: '/freight/inward', module: 'Freight Advice', icon: Truck },
-      { name: 'Freight Payments', path: '/freight/payments', module: 'Freight Payment', icon: CreditCard },
     ],
   },
   {
@@ -454,7 +452,6 @@ export const ROLE_ITEM_WHITELIST = {
     ] },
     { section: 'freight_wage', items: [
       '/freight/bills',             // Freight Bills
-      '/freight/payments',          // Freight Payments
     ] },
     { section: 'import_data', items: [
       '/import/overview',           // Overview

@@ -756,19 +756,20 @@ export default function UnifiedFreightDetail() {
                 }
                 return (
                   <>
-                    {/* Pay Button - for approved/in-transit/completed freight with balance */}
-                    {!isCancelled && !isPaid && ['APPROVED', 'IN_TRANSIT', 'COMPLETED', 'PARTIALLY_PAID'].includes(freight.status) && (
+                    {/* Pay happens on the Inward Freight list via the Pay
+                        dialog (purchase). The standalone Freight Payments page
+                        was removed, so these CTAs route back to that list. */}
+                    {isPurchase && !isCancelled && !isPaid && ['APPROVED', 'IN_TRANSIT', 'COMPLETED', 'PARTIALLY_PAID'].includes(freight.status) && (
                       <button
-                        onClick={() => navigate(`/freight/payments/new?type=${isPurchase ? 'purchase' : 'sales'}&freight_id=${id}`)}
+                        onClick={() => navigate('/freight/inward')}
                         className="w-full px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium"
                       >
                         Make Payment
                       </button>
                     )}
-                    {/* Also show Pay when balance > 0 regardless of status */}
-                    {!isCancelled && !isPaid && !['APPROVED', 'IN_TRANSIT', 'COMPLETED', 'PARTIALLY_PAID', 'DRAFT', 'PENDING_APPROVAL', 'PENDING'].includes(freight.status) && getBalance() > 0 && (
+                    {isPurchase && !isCancelled && !isPaid && !['APPROVED', 'IN_TRANSIT', 'COMPLETED', 'PARTIALLY_PAID', 'DRAFT', 'PENDING_APPROVAL', 'PENDING'].includes(freight.status) && getBalance() > 0 && (
                       <button
-                        onClick={() => navigate(`/freight/payments/new?type=${isPurchase ? 'purchase' : 'sales'}&freight_id=${id}`)}
+                        onClick={() => navigate('/freight/inward')}
                         className="w-full px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium"
                       >
                         Make Payment

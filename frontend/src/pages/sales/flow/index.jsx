@@ -36,7 +36,7 @@ const STEP_CONFIG = [
   { key: 'so', label: 'Sales Order', icon: ShoppingCart, color: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-700', path: '/sales/orders' },
   { key: 'dc', label: 'Dispatch Challan', icon: Truck, color: 'bg-teal-500', light: 'bg-teal-50', text: 'text-teal-700', path: '/sales/dc' },
   { key: 'outward_freight', label: 'Outward Freight', icon: Truck, color: 'bg-emerald-500', light: 'bg-emerald-50', text: 'text-emerald-700', path: '/sales/freight' },
-  { key: 'freight_payment', label: 'Freight Payments', icon: DollarSign, color: 'bg-green-500', light: 'bg-green-50', text: 'text-green-700', path: '/freight/payments' },
+  { key: 'freight_payment', label: 'Freight Payments', icon: DollarSign, color: 'bg-green-500', light: 'bg-green-50', text: 'text-green-700', path: '/purchase/payment-entries' },
   { key: 'invoice', label: 'Invoice', icon: Receipt, color: 'bg-orange-500', light: 'bg-orange-50', text: 'text-orange-700', path: '/sales/invoices' },
   { key: 'receivable', label: 'Receivable', icon: DollarSign, color: 'bg-amber-500', light: 'bg-amber-50', text: 'text-amber-700', path: '/sales/receivables' },
 ];
@@ -547,7 +547,7 @@ export default function SalesFlowDashboard() {
                   <div key={`fp-${i}`} className="relative flex items-start gap-3 py-2">
                     <div className="absolute left-[-13px] top-3 w-3 h-3 rounded-full border-2 border-white bg-green-500 shadow-sm z-10" />
                     <div className="flex-1 flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                      <button onClick={() => navigate(`/freight/payments`)} className="text-sm font-medium text-green-700 hover:underline">Payment: {fp.advice_no}</button>
+                      <button onClick={() => navigate(`/purchase/payment-entries`)} className="text-sm font-medium text-green-700 hover:underline">Payment: {fp.advice_no}</button>
                       <span className="text-xs font-medium text-green-700">{fmt(fp.amount_paid)}</span>
                       <span className="text-xs text-slate-400">{fmtDate(fp.payment_date)}</span>
                     </div>

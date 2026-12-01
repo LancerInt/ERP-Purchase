@@ -202,8 +202,6 @@ const LocalFreightList = lazy(() => import('./pages/freight/local/index.jsx'));
 const LocalFreightCreate = lazy(() => import('./pages/freight/local/new.jsx'));
 const LocalFreightDetail = lazy(() => import('./pages/freight/local/[id].jsx'));
 const LorryFreightReview = lazy(() => import('./pages/freight/lorry-review/index.jsx'));
-const FreightPaymentList = lazy(() => import('./pages/freight/payments/index.jsx'));
-const FreightPaymentCreate = lazy(() => import('./pages/freight/payments/new.jsx'));
 const PayeeMappings = lazy(() => import('./pages/freight/payee-mappings/index.jsx'));
 const WageEntryList = lazy(() => import('./pages/freight/wages/index.jsx'));
 const WageEntryCreate = lazy(() => import('./pages/freight/wages/new.jsx'));
@@ -701,15 +699,14 @@ function App() {
           <Route path="/freight"           element={<Navigate to="/freight/inward" replace />} />
           <Route path="/freight/new"       element={<Navigate to="/freight/inward/new" replace />} />
           <Route path="/freight/sales/new" element={<Navigate to="/freight/outward/new" replace />} />
-          <Route path="/freight/payments" element={<ProtectedRoute module="Freight Payment"><FreightPaymentList /></ProtectedRoute>} />
-          <Route path="/freight/payments/new" element={<ProtectedRoute module="Freight Payment" action="create"><FreightPaymentCreate /></ProtectedRoute>} />
-          {/* Freight payments have no standalone detail page — drill-throughs
-              (sales flow timeline) land on the list. Must precede the
-              /freight/:type/:id catch-all or it renders a broken freight detail. */}
-          <Route path="/freight/payments/:id" element={<Navigate to="/freight/payments" replace />} />
-          {/* Legacy /sales/freight-payments/* → unified freight payments list */}
-          <Route path="/sales/freight-payments" element={<Navigate to="/freight/payments" replace />} />
-          <Route path="/sales/freight-payments/:id" element={<Navigate to="/freight/payments" replace />} />
+          {/* Freight Payments page removed — freight is paid via the Inward
+              Freight Pay dialog, and all payments live in Payment Entries (the
+              one payments hub). Old links redirect there. */}
+          <Route path="/freight/payments" element={<Navigate to="/purchase/payment-entries" replace />} />
+          <Route path="/freight/payments/new" element={<Navigate to="/freight/inward" replace />} />
+          <Route path="/freight/payments/:id" element={<Navigate to="/purchase/payment-entries" replace />} />
+          <Route path="/sales/freight-payments" element={<Navigate to="/purchase/payment-entries" replace />} />
+          <Route path="/sales/freight-payments/:id" element={<Navigate to="/purchase/payment-entries" replace />} />
           {/* Payee Mappings moved to Import Data › Mappings — keep the old link alive */}
           <Route path="/freight/payee-mappings" element={<Navigate to="/import/mappings" replace />} />
           <Route path="/freight/wages" element={<ProtectedRoute module="Wage Entry"><WageEntryList /></ProtectedRoute>} />

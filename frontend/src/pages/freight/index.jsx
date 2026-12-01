@@ -477,13 +477,10 @@ export default function UnifiedFreightList() {
       // Prepaid freight has no payment to record — hide the CTA.
       if (row.freight_terms_raw === 'PAID') return null;
       // Inbound (purchase) freight pays through the Payments Made hub via the
-      // inline dialog (auto Tally voucher + UTR + proof). Sales/local keep the
-      // dedicated create page until their hub path exists.
-      const openPay = (e) => {
-        e.stopPropagation();
-        if (row.direction_key === 'purchase') setPayTarget(row);
-        else navigate(`/freight/payments/new?type=${row.direction_key}&freight_id=${row.id}`);
-      };
+      // inline dialog (auto Tally voucher + UTR + proof). Sales/local freight
+      // have no hub pay path yet, so the Pay CTA is purchase-only for now.
+      if (row.direction_key !== 'purchase') return null;
+      const openPay = (e) => { e.stopPropagation(); setPayTarget(row); };
       return (
         <button onClick={openPay}
           className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-600 text-white text-[10px] font-medium rounded border border-emerald-600 hover:bg-emerald-700 transition whitespace-nowrap leading-none" title="Make Payment">
