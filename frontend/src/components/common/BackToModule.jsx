@@ -22,11 +22,17 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { NAV_SECTIONS, getSectionIdForPath } from '../../constants/navigation.js';
+import { getNavLayout } from '../../hooks/useNavLayout.js';
 
 export const OPEN_MODULE_MENU_EVENT = 'open-module-menu';
 
 const isSubmoduleRoot = (path) =>
   NAV_SECTIONS.some((s) => s.items.some((i) => i.path === path));
+
+// The module (section) that owns a path, and its first page — used in Top Nav
+// mode where "up to the module" means its landing page, not a drill-in menu.
+const sectionForPath = (path) =>
+  NAV_SECTIONS.find((s) => s.items.some((i) => i.path && (path === i.path || path.startsWith(i.path + '/'))));
 
 export default function BackToModule({ className = '' }) {
   const navigate = useNavigate();
@@ -34,19 +40,35 @@ export default function BackToModule({ className = '' }) {
 
   const onBack = () => {
     const path = location.pathname;
-    // The module menu is a MOBILE-only drill-in list (no desktop equivalent —
-    // the docked sidebar handles that). So on a submodule ROOT page open it only
-    // on mobile; on desktop fall through to plain history-back so the chevron is
-    // a useful "back" on every page.
-    const isDesktop = typeof window !== 'undefined'
-      && window.matchMedia('(min-width: 1024px)').matches;
-    if (isSubmoduleRoot(path) && !isDesktop) {
-      const sectionId = getSectionIdForPath(path);
-      if (sectionId) {
-        window.dispatchEvent(
-          new CustomEvent(OPEN_MODULE_MENU_EVENT, { detail: { sectionId } }),
-        );
+    const topNav = getNavLayout() === 'top';
+
+    // Top Nav mode has no sidebar and no mobile drill-in menu, so the
+    // OPEN_MODULE_MENU_EVENT has no listener. "Up to the module" here means the
+    // module's landing page (its first sibling tab). On a submodule ROOT that's
+    // a different page, so go there; if we're already on the module's first
+    // page, fall through to history-back / Home.
+    if (topNav) {
+      const section = sectionForPath(path);
+      const first = section?.items?.[0]?.path;
+      if (first && first !== path) {
+        navigate(first);
         return;
+      }
+    } else {
+      // The module menu is a MOBILE-only drill-in list (no desktop equivalent —
+      // the docked sidebar handles that). So on a submodule ROOT page open it only
+      // on mobile; on desktop fall through to plain history-back so the chevron is
+      // a useful "back" on every page.
+      const isDesktop = typeof window !== 'undefined'
+        && window.matchMedia('(min-width: 1024px)').matches;
+      if (isSubmoduleRoot(path) && !isDesktop) {
+        const sectionId = getSectionIdForPath(path);
+        if (sectionId) {
+          window.dispatchEvent(
+            new CustomEvent(OPEN_MODULE_MENU_EVENT, { detail: { sectionId } }),
+          );
+          return;
+        }
       }
     }
 

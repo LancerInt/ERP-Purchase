@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { NAV_SECTIONS as SIDEBAR_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
+import NavLayoutSwitcher from '../common/NavLayoutSwitcher.jsx';
 import TallySyncSidebarButton from './TallySyncSidebarButton.jsx';
 
 // Context so MainLayout can read collapsed state
@@ -541,11 +542,17 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           bar. No-ops on devices without an inset. */}
       <div className="shrink-0 border-t border-slate-100 pb-safe">
         {/* Collapse toggle */}
-        {/* Accent theme picker (Teal / Lagoon / Rosewood) — re-tints the app. */}
+        {/* Appearance: accent theme + navigation layout (sidebar / top nav). */}
         {!isCollapsed && (
-          <div className="px-4 pt-2 pb-1 flex items-center gap-2 border-t border-slate-100">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
-            <ThemeSwitcher className="ml-auto" />
+          <div className="px-4 pt-2 pb-1 flex flex-col gap-1.5 border-t border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
+              <ThemeSwitcher className="ml-auto" />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Layout</span>
+              <NavLayoutSwitcher className="ml-auto" />
+            </div>
           </div>
         )}
         <div className={`px-2 py-2 ${isCollapsed ? 'flex justify-center' : ''}`}>
