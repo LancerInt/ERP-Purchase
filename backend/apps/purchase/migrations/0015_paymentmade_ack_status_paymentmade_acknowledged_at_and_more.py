@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('master', '0002_transporter_annexure_v_opted_fy_and_more'),
-        ('purchase', '0012_vendor_confirmed_on_po'),
+        ('purchase', '0014_receipt_ist_bt_fields'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

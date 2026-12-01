@@ -31,7 +31,7 @@ def unstamp(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ('purchase', '0014_paymentmade_tally_entered_at_and_more'),
+        ('purchase', '0016_paymentmade_tally_entered_at_and_more'),
     ]
     operations = [
         migrations.RunPython(backstamp, unstamp),
