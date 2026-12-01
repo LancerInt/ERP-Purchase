@@ -322,7 +322,7 @@ export default function PurchaseOrderList() {
                     className="odd:bg-white even:bg-primary-50/40 border-b border-slate-200 hover:bg-primary-50/70 cursor-pointer transition-colors"
                   >
                     <td className="px-2 py-1.5 font-semibold text-slate-800 whitespace-nowrap">{row.po_no}</td>
-                    {!colHidden('linked_pr_numbers') && <td className="px-2 py-1.5">{renderPrLinks(row)}</td>}
+                    {!colHidden('linked_pr_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPrLinks(row)}</td>}
                     {!colHidden('product_names') && <td className="px-2 py-1.5 truncate" style={{ maxWidth: 160 }}><ProductsCell names={row.product_names} /></td>}
                     {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-700 truncate">{row.vendor_name || '—'}</td>}
                     {!colHidden('company_name') && <td className="px-2 py-1.5 text-slate-600 truncate">{row.company_name || '—'}</td>}
