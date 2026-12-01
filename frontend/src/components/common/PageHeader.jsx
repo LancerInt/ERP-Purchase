@@ -13,10 +13,10 @@ export default function PageHeader({
   onBack = null,
   compact = false,
   hideCompanyFilter = false,
-  // Teal-gradient banner header (SS Biochem house style) is now the STANDARD
-  // for every page — default true so all pages get it with no per-page edit.
-  // A page can still pass band={false} to opt out of the banner.
-  band = true,
+  // Plain full header (Design A) is the standard: breadcrumb + back + title +
+  // subtitle + company chips on a light background. The teal band (band={true})
+  // is available per-page but is NOT the default.
+  band = false,
 }) {
   // ── Teal band header (SS Biochem house style) ──────────────────────────
   // One consistent banner across every page: breadcrumb + back + title/subtitle
