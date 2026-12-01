@@ -18,6 +18,7 @@ import {
   X, Search,
 } from 'lucide-react';
 import { NAV_SECTIONS as SIDEBAR_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
+import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import TallySyncSidebarButton from './TallySyncSidebarButton.jsx';
 
 // Context so MainLayout can read collapsed state
@@ -770,6 +771,13 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           is the drawer's one profile affordance — the header avatar menu
           handles it when the drawer is closed. */}
       <div className="shrink-0 border-t border-slate-100 pb-safe">
+        {/* Accent theme picker (Teal / Lagoon / Rosewood) — re-tints the app. */}
+        {!isCollapsed && (
+          <div className="px-3 pt-2.5 pb-1 flex items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
+            <ThemeSwitcher className="ml-auto" />
+          </div>
+        )}
         <div className="px-2 py-2 flex items-center gap-1.5">
           <button
             onClick={() => navigate('/profile')}
