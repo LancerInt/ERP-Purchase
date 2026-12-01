@@ -234,6 +234,7 @@ export const NAV_SECTIONS = [
       // (they 404'd with raw Django error pages).
       { name: 'Stock', path: '/purchase/stock', module: 'Stock', icon: Box },
       { name: 'Stock Declarations', path: '/inventory/stock-declarations', icon: ClipboardCheck },
+      { name: 'Branch Transfer', path: '/inventory/transfers', module: 'Stock Transfer', icon: Repeat },
     ],
   },
   {
