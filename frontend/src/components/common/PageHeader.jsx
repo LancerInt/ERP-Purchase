@@ -13,7 +13,10 @@ export default function PageHeader({
   onBack = null,
   compact = false,
   hideCompanyFilter = false,
-  band = false,          // teal-gradient banner header (SS Biochem house style)
+  // Teal-gradient banner header (SS Biochem house style) is now the STANDARD
+  // for every page — default true so all pages get it with no per-page edit.
+  // A page can still pass band={false} to opt out of the banner.
+  band = true,
 }) {
   // ── Teal band header (SS Biochem house style) ──────────────────────────
   // One consistent banner across every page: breadcrumb + back + title/subtitle
@@ -52,6 +55,7 @@ export default function PageHeader({
             </div>
           </div>
           {actions.left && <div className="flex flex-wrap items-center gap-1.5 shrink-0">{actions.left}</div>}
+          {center && <div className="flex items-center justify-center min-w-0">{center}</div>}
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {!hideCompanyFilter && <CompanyFilter onDark />}
             {actions.right}
