@@ -121,8 +121,12 @@ export const NAV_SECTIONS = [
     tabLabel: 'Tax',
     groupIcon: Percent,
     items: [
+      // The one Tax/Compliance HEAD for all modules — purchase + freight tax.
       { name: 'GST 2B Match', path: '/purchase/gst2b', module: 'GST 2B Match', icon: FileCheck },
       { name: 'TDS Summary', path: '/purchase/tds', module: 'TDS Summary', icon: Percent },
+      { name: 'TDS Reconciliation', path: '/purchase/tds-reconcile', module: 'TDS Reconciliation', icon: FileCheck },
+      { name: 'RCM / Freight GST', path: '/tax/rcm', module: 'GST 2B Match', icon: RotateCcw },
+      { name: 'MSME Compliance', path: '/tax/msme', module: 'TDS Summary', icon: Shield },
     ],
   },
   {

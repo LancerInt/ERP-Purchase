@@ -174,6 +174,8 @@ const ScanInbox = lazy(() => import('./pages/purchase/scan/index.jsx'));
 const EmailBillInbox = lazy(() => import('./pages/purchase/email-bills/index.jsx'));
 const Mappings = lazy(() => import('./pages/purchase/mappings/index.jsx'));
 const Gst2B = lazy(() => import('./pages/purchase/gst2b/index.jsx'));
+const RcmFreightGst = lazy(() => import('./pages/tax/rcm/index.jsx'));
+const MsmeCompliance = lazy(() => import('./pages/tax/msme/index.jsx'));
 const Gstr1 = lazy(() => import('./pages/sales/gstr1/index.jsx'));
 const EwbEinvoiceCheck = lazy(() => import('./pages/sales/ewb-einvoice/index.jsx'));
 const MaterialRejectionList = lazy(() => import('./pages/purchase/rejections/index.jsx'));
@@ -639,6 +641,8 @@ function App() {
           <Route path="/purchase/email-bills" element={<ProtectedRoute module="Scan Inbox"><EmailBillInbox /></ProtectedRoute>} />
           <Route path="/purchase/mappings" element={<ProtectedRoute module="Scan Inbox"><Mappings /></ProtectedRoute>} />
           <Route path="/purchase/gst2b" element={<ProtectedRoute module="GST 2B Match"><Gst2B /></ProtectedRoute>} />
+          <Route path="/tax/rcm" element={<ProtectedRoute module="GST 2B Match"><RcmFreightGst /></ProtectedRoute>} />
+          <Route path="/tax/msme" element={<ProtectedRoute module="TDS Summary"><MsmeCompliance /></ProtectedRoute>} />
           <Route path="/sales/gstr1" element={<ProtectedRoute module="GSTR-1 Match"><Gstr1 /></ProtectedRoute>} />
           <Route path="/sales/ewb-einvoice" element={<ProtectedRoute module="E-Way Bill Check"><EwbEinvoiceCheck /></ProtectedRoute>} />
           <Route path="/purchase/bills/new" element={<ProtectedRoute module="Vendor Bill" anyOf={["create", "convert"]}><VendorBillNew /></ProtectedRoute>} />
