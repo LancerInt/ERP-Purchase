@@ -591,12 +591,13 @@ export default function UnifiedFreightList() {
       )}
 
       <PageHeader
-        title={lockedDirection === 'Sales' ? 'Outward Freight' : 'Inward Freight'}
+        title={lockedDirection === 'Sales' ? 'Outward Freight' : 'Freight Bills'}
         subtitle={lockedDirection === 'Sales'
           ? 'Outbound freight from warehouse to customer'
           : 'Inbound freight from vendors to warehouse'}
         breadcrumbs={[
-          { label: lockedDirection === 'Sales' ? 'Outward Freight' : 'Inward Freight' },
+          { label: 'Freight' },
+          { label: lockedDirection === 'Sales' ? 'Outward Freight' : 'Freight Bills' },
         ]}
         actions={{
           onPrint: () => window.print(),
