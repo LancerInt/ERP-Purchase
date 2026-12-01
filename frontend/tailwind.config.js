@@ -65,6 +65,22 @@ export default {
           800: 'var(--c-primary-800, #114539)',
           900: 'var(--c-primary-900, #0d362d)',
         },
+        // `teal-*` is the brand accent hard-coded in many older pages/modals
+        // (acknowledgement dialogs, chips, etc.). Map it onto the same theme
+        // vars as `primary` so every one of those follows the active theme
+        // instead of staying fixed teal. Same fallbacks as primary.
+        teal: {
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
+        },
         secondary: {
           50: '#f5f3ff',
           100: '#ede9fe',

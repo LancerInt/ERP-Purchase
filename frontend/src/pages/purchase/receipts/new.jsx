@@ -2711,7 +2711,7 @@ export default function CreateReceiptAdvice() {
                   <button
                     type="button"
                     onClick={() => setFillMode('autofill')}
-                    className={`px-3 py-1.5 text-sm font-medium border-l border-slate-200 transition ${fillMode === 'autofill' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`px-3 py-1.5 text-sm font-medium border-l border-slate-200 transition ${fillMode === 'autofill' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     title="Upload invoice / DC / GRN to auto-extract"
                   >
                     Auto Fill (AI)
