@@ -59,18 +59,18 @@ export default function PageHeader({
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {!hideCompanyFilter && <CompanyFilter onDark />}
             {actions.right}
-            {actions.onImport && <Button variant="outline" icon={Download} responsiveLabel onClick={actions.onImport} className="border-white/40 text-white hover:bg-white/15" title="Import">Import</Button>}
-            {actions.onExport && <Button variant="outline" icon={Upload} responsiveLabel onClick={actions.onExport} className="border-white/40 text-white hover:bg-white/15" title="Export">Export</Button>}
-            {actions.onFilter && <Button variant="outline" icon={Filter} responsiveLabel onClick={actions.onFilter} className="border-white/40 text-white hover:bg-white/15" title="Filters">Filters</Button>}
-            {actions.onConfigureFields && <Button variant="outline" icon={Settings2} responsiveLabel onClick={actions.onConfigureFields} className="border-white/40 text-white hover:bg-white/15" title="Fields">Fields</Button>}
-            {actions.onPrint && <Button variant="outline" icon={Printer} iconOnly onClick={actions.onPrint} className="border-white/40 text-white hover:bg-white/15" aria-label="Print" title="Print" />}
+            {actions.onImport && <Button variant="outline" icon={Download} responsiveLabel onClick={actions.onImport} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20" title="Import">Import</Button>}
+            {actions.onExport && <Button variant="outline" icon={Upload} responsiveLabel onClick={actions.onExport} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20" title="Export">Export</Button>}
+            {actions.onFilter && <Button variant="outline" icon={Filter} responsiveLabel onClick={actions.onFilter} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20" title="Filters">Filters</Button>}
+            {actions.onConfigureFields && <Button variant="outline" icon={Settings2} responsiveLabel onClick={actions.onConfigureFields} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20" title="Fields">Fields</Button>}
+            {actions.onPrint && <Button variant="outline" icon={Printer} iconOnly onClick={actions.onPrint} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20" aria-label="Print" title="Print" />}
             {actions.createLink && (
               <Button as={Link} to={actions.createLink} variant="primary" icon={Plus} className="!bg-white !text-[#12463c] hover:!bg-teal-50 !rounded">
                 {actions.createLabel || 'New'}
               </Button>
             )}
             {Array.isArray(actions.extraLinks) && actions.extraLinks.map((lnk) => (
-              <Button key={lnk.to} as={Link} to={lnk.to} variant="outline" icon={Plus} className="border-white/40 text-white hover:bg-white/15">{lnk.label}</Button>
+              <Button key={lnk.to} as={Link} to={lnk.to} variant="outline" icon={Plus} className="!bg-white/10 border-white/40 text-white hover:!bg-white/20">{lnk.label}</Button>
             ))}
           </div>
         </div>
