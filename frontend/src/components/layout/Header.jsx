@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Building2, ChevronDown, LogOut, Menu, User, CheckCheck, Trash2 } from 'lucide-react';
 import { markNotificationRead, markAllNotificationsRead, deleteNotification } from '../../store/slices/notificationSlice.js';
 import { signOut } from '../../store/slices/authSlice.js';
+import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import { timeAgo } from '../../utils/timeAgo.js';
 
 // Stable fallback used by the list/items selectors below. Inlining
@@ -74,6 +75,8 @@ export default function Header({ onMenuClick }) {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1 sm:gap-3 lg:gap-5">
+          {/* Accent theme switcher (Teal / Lagoon / Rosewood). */}
+          <ThemeSwitcher />
           {/* Warehouse Selector — name is hidden behind a building icon
               on phones so we don't waste the whole header row showing
               "BIOGREEN TECHNOLOGY PVT LTD". Tap reveals the dropdown

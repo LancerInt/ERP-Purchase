@@ -22,16 +22,16 @@ export default {
         // Semantic colours (success/danger/warning, emerald/amber/red) are
         // left alone so figures still read at a glance.
         indigo: {
-          50:  '#e8f1ee',
-          100: '#d2e3dd',
-          200: '#a9cbc0',
-          300: '#73a99a',
-          400: '#3f897a',
-          500: '#1d6b5c',   // brand teal (accent)
-          600: '#1a6153',
-          700: '#155447',   // deep teal — headings / primary text accents
-          800: '#114539',
-          900: '#0d362d',
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',   // brand accent
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
         },
         slate: {
           50:  '#faf8f1',   // page / lightest surface (cream)
@@ -45,17 +45,21 @@ export default {
           800: '#292621',   // headings
           900: '#1b2420',   // warm near-black (ink)
         },
+        // primary = the ACCENT ramp, now driven by CSS variables so the app
+        // can SWITCH themes at runtime (Teal / Lagoon / Rosewood). Each var is
+        // defined per theme in globals.css under :root / [data-theme=…].
+        // Fallbacks keep the teal values if the vars are ever missing.
         primary: {
-          50:  '#e8f1ee',
-          100: '#d2e3dd',
-          200: '#a9cbc0',
-          300: '#73a99a',
-          400: '#3f897a',
-          500: '#1d6b5c',
-          600: '#1a6153',
-          700: '#155447',
-          800: '#114539',
-          900: '#0d362d',
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
         },
         secondary: {
           50: '#f5f3ff',

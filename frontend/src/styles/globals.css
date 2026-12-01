@@ -2,6 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ───────────────────────────────────────────────────────────────────────
+   APP THEMES — switchable accent palettes.
+   The `primary` / `indigo` Tailwind ramps resolve to these CSS variables
+   (see tailwind.config.js), so setting data-theme on <html> re-tints the
+   whole app's accent at runtime. Default (:root) = Teal.
+   ─────────────────────────────────────────────────────────────────────── */
+:root {                      /* TEAL (default / current brand) */
+  --c-primary-50:  #e8f1ee;
+  --c-primary-100: #d2e3dd;
+  --c-primary-200: #a9cbc0;
+  --c-primary-300: #73a99a;
+  --c-primary-400: #3f897a;
+  --c-primary-500: #1d6b5c;
+  --c-primary-600: #1a6153;
+  --c-primary-700: #155447;
+  --c-primary-800: #114539;
+  --c-primary-900: #0d362d;
+  --c-header-grad: linear-gradient(100deg, #0f5e52, #1d8a76);
+}
+:root[data-theme="lagoon"] {  /* LAGOON — Scooter/Blue Lagoon/Sapphire */
+  --c-primary-50:  #e0eef0;
+  --c-primary-100: #c3e2e3;
+  --c-primary-200: #94cfd1;
+  --c-primary-300: #5bb3b5;
+  --c-primary-400: #2f9d94;
+  --c-primary-500: #025f67;
+  --c-primary-600: #024f56;
+  --c-primary-700: #063154;
+  --c-primary-800: #08263f;
+  --c-primary-900: #06182a;
+  --c-header-grad: linear-gradient(100deg, #063154, #025f67 85%, #2f9d94);
+}
+:root[data-theme="rosewood"] {  /* ROSEWOOD — wine/maroon/blush */
+  --c-primary-50:  #f6e4e8;
+  --c-primary-100: #f0d6dc;
+  --c-primary-200: #e4b9c3;
+  --c-primary-300: #d28b96;
+  --c-primary-400: #a64c61;
+  --c-primary-500: #702b40;
+  --c-primary-600: #5e2234;
+  --c-primary-700: #4a1b2a;
+  --c-primary-800: #421b29;
+  --c-primary-900: #1d1015;
+  --c-header-grad: linear-gradient(100deg, #421b29, #702b40 70%, #a64c61);
+}
+
 /* Global keyboard focus fallback: the shared <Button> already has a
    focus-visible ring, but the many hand-rolled inline <button>s across
    pages don't. This gives every un-migrated button/link a visible ring
