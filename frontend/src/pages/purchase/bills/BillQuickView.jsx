@@ -177,11 +177,9 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
                   {bill.vendor_is_msme && (
                     <span className="inline-flex items-center rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">MSME</span>
                   )}
-                  {src?.origin && <Chip {...src.origin} />}
                   {bill.purchase_category_display && (
                     <span className="inline-flex items-center rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">{bill.purchase_category_display}</span>
                   )}
-                  {src?.sync && <Chip {...src.sync} />}
                 </div>
               )}
             </div>
@@ -211,8 +209,6 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
                   <KV k={bill.po_no ? 'PO' : 'Receipt'} v={bill.po_no || bill.receipt_no} />
                 )}
                 <KV k="ERP no." v={`${bill.bill_no || '—'}${bill.created_at ? ` · ${formatDate(bill.created_at)}` : ''}`} />
-                <KV k="Tally" v={src?.inTally ? (bill.tally_voucher_type || 'Synced') : 'Not synced'}
-                  tone={src?.inTally ? 'text-teal-700' : 'text-slate-500'} />
 
                 {/* Line items */}
                 <p className="text-[10px] uppercase tracking-wide text-slate-500 font-bold mt-3 mb-1.5">Line items</p>

@@ -408,23 +408,8 @@ export default function UnifiedFreightList() {
       if (row.status_raw === 'APPROVED' && !row.total_paid) return <StatusBadge status="Waiting for Payment" />;
       return <StatusBadge status={v} />;
     }},
-    // SOURCE — where the freight came from, like the Bills page. ERP (entered
-    // here) vs Tally (imported from a voucher), plus whether it's matched.
-    { key: 'source_origin', label: 'Source', sortable: true, render: (_, row) => {
-      const inTally = row.source_origin === 'TALLY';
-      return (
-        <div className="flex items-center gap-1 whitespace-nowrap">
-          <span className={`inline-block text-[10px] font-medium rounded border px-1.5 py-0.5 ${inTally ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}`}
-            title={inTally ? 'Imported from a Tally voucher' : 'Entered in the ERP'}>
-            {inTally ? 'Tally' : 'ERP'}
-          </span>
-          <span className={`inline-block text-[10px] font-medium rounded border px-1.5 py-0.5 ${inTally ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}
-            title={inTally ? 'Present in Tally' : 'In the ERP but not in Tally'}>
-            {inTally ? 'In Tally' : 'Not in Tally'}
-          </span>
-        </div>
-      );
-    }},
+    // (Source column removed — this standalone has no Tally integration, so a
+    // Tally / Not-in-Tally badge is misleading. Everything here is ERP.)
     { key: 'approve', label: '', sortable: false, render: (_, row) => {
       if (row.direction_key !== 'purchase') return null;
       if (!canApproveFreight) return null;

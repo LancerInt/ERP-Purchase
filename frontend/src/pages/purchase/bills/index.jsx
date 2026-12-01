@@ -547,29 +547,6 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
     },
 
     {
-      // Source — where the bill came from (ERP vs Tally) and whether the two
-      // sides agree, the way the Ledgerline reference shows it. Same read as the
-      // Invoice-No match badge, surfaced as its own column so it can be scanned
-      // down the list. `non-catalog` key, so field-permissions leave it alone.
-      key: 'source', label: 'Source', sortable: false,
-      render: (_v, row) => {
-        const { origin, sync } = billSource(row);
-        return (
-          <div className="flex items-center gap-1 whitespace-nowrap">
-            {origin && (
-              <span title={origin.title}
-                className={`text-[10px] font-medium border rounded px-1 py-0.5 ${origin.cls}`}>{origin.label}</span>
-            )}
-            {sync && (
-              <span title={sync.title}
-                className={`text-[10px] font-medium border rounded px-1 py-0.5 ${sync.cls}`}>{sync.label}</span>
-            )}
-          </div>
-        );
-      },
-    },
-
-    {
       // "Appears in" — which pages this bill reaches (from the server-computed
       // `reach`). Every live bill hits the money reports; Stock needs goods
       // lines, PO needs a linked order. Lets you spot a bill that isn't feeding
@@ -1071,25 +1048,8 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
           className={`${CTRL_FIELD} max-w-[170px]`}>
           {TDS_FILTERS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </CustomSelect>
-        {/* Sync state — pairs with the Source column: show only bills in a given
-            state across the ERP and Tally. */}
-        <CustomSelect value={syncPick} onChange={(e) => setSyncPick(e.target.value)}
-          title="Filter by how the bill lines up across the ERP and Tally"
-          className={`${CTRL_FIELD} max-w-[170px]`}>
-          <option value="">Any sync state</option>
-          <option value="In sync">In sync</option>
-          <option value="Not in Tally">Not in Tally</option>
-          <option value="Not in ERP">Not in ERP</option>
-        </CustomSelect>
-        {/* Source — the LEFT badge of the Source column: where the bill was born
-            (ERP = scanned / emailed, Tally = imported voucher). */}
-        <CustomSelect value={sourcePick} onChange={(e) => setSourcePick(e.target.value)}
-          title="Filter by source: entered in the ERP vs imported from Tally"
-          className={`${CTRL_FIELD} max-w-[150px]`}>
-          <option value="">All sources</option>
-          <option value="ERP">ERP</option>
-          <option value="Tally">Tally</option>
-        </CustomSelect>
+        {/* Sync-state and Source filters removed — no Tally integration in this
+            standalone, so every bill is ERP and there is nothing to sync. */}
         {/* Clear now resets the bill type too — once it sits on this row,
             leaving it behind would look like the filter had not cleared. */}
         {(period.range || vendorPick || companyPick || catPick.length || whPick || statusPick
