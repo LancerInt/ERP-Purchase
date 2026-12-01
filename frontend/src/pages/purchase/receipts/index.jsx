@@ -239,24 +239,22 @@ export default function ReceiptAdviceList() {
         actions={{ ...(canCreateReceipt ? { createLink: '/purchase/receipts/new', createLabel: 'New Receipt' } : {}) }} />
 
       {/* Receipt Type Tabs */}
-      <div className="hidden sm:flex items-center gap-1 px-1 mb-1">
-        {[
-          { key: 'ALL', label: 'All' },
-          { key: 'PURCHASE', label: 'Purchase' },
-          { key: 'INTERSHIFTING', label: 'Intershifting' },
-          { key: 'BRANCH_TRANSFER', label: 'Branch Transfer' },
-        ].map(t => (
-          <button key={t.key} onClick={() => setTypeFilter(t.key)}
-            className={`px-3 py-1 text-[12px] font-medium rounded-md border transition ${typeFilter === t.key ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{t.label}</button>
-        ))}
-      </div>
-
       {/* Toolbar */}
       <div className="hidden sm:flex items-center gap-2 px-1 py-1.5">
         {['All', 'Today', 'Week', 'Month', 'FY', 'Custom'].map((p) => (
           <button key={p} onClick={() => setDatePeriod(p)}
             className={`px-3 py-1 text-[12px] font-medium rounded-md border transition ${datePeriod === p ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{p}</button>
         ))}
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="px-3 py-1 text-[12px] font-medium rounded-md border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 cursor-pointer"
+        >
+          <option value="ALL">All Types</option>
+          <option value="PURCHASE">Purchase</option>
+          <option value="INTERSHIFTING">Intershifting</option>
+          <option value="BRANCH_TRANSFER">Branch Transfer</option>
+        </select>
         {datePeriod === 'Custom' && (
           <>
             <input type="date" value={customRange.from} onChange={(e) => setCustomRange(r => ({ ...r, from: e.target.value }))} className="h-[30px] text-[11px] border border-slate-200 rounded-md px-2 bg-white" />
