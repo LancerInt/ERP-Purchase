@@ -22,40 +22,64 @@ export default {
         // Semantic colours (success/danger/warning, emerald/amber/red) are
         // left alone so figures still read at a glance.
         indigo: {
-          50:  '#e8f1ee',
-          100: '#d2e3dd',
-          200: '#a9cbc0',
-          300: '#73a99a',
-          400: '#3f897a',
-          500: '#1d6b5c',   // brand teal (accent)
-          600: '#1a6153',
-          700: '#155447',   // deep teal — headings / primary text accents
-          800: '#114539',
-          900: '#0d362d',
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',   // brand accent
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
         },
+        // slate = SURFACES / backgrounds / borders / text ink, also driven by
+        // CSS variables so the page background + tables + text tint change with
+        // the chosen theme (see --c-surface-* in globals.css). Fallbacks keep
+        // the cream values if the vars are missing.
         slate: {
-          50:  '#faf8f1',   // page / lightest surface (cream)
-          100: '#f3eee1',   // cream panel tint / hover
-          200: '#e4ddca',   // borders on cream
-          300: '#cdc4ac',   // stronger borders
-          400: '#6b6453',   // muted labels (darkened again for contrast on cream)
-          500: '#60594a',   // secondary text / dates
-          600: '#4a4438',   // body text
-          700: '#39342b',   // strong text
-          800: '#292621',   // headings
-          900: '#1b2420',   // warm near-black (ink)
+          50:  'var(--c-surface-50, #faf8f1)',   // page / lightest surface
+          100: 'var(--c-surface-100, #f3eee1)',  // panel tint / hover / zebra
+          200: 'var(--c-surface-200, #e4ddca)',  // borders
+          300: 'var(--c-surface-300, #cdc4ac)',  // stronger borders
+          400: 'var(--c-surface-400, #6b6453)',  // muted labels
+          500: 'var(--c-surface-500, #60594a)',  // secondary text / dates
+          600: 'var(--c-surface-600, #4a4438)',  // body text
+          700: 'var(--c-surface-700, #39342b)',  // strong text
+          800: 'var(--c-surface-800, #292621)',  // headings
+          900: 'var(--c-surface-900, #1b2420)',  // ink
         },
+        // primary = the ACCENT ramp, now driven by CSS variables so the app
+        // can SWITCH themes at runtime (Teal / Lagoon / Rosewood). Each var is
+        // defined per theme in globals.css under :root / [data-theme=…].
+        // Fallbacks keep the teal values if the vars are ever missing.
         primary: {
-          50:  '#e8f1ee',
-          100: '#d2e3dd',
-          200: '#a9cbc0',
-          300: '#73a99a',
-          400: '#3f897a',
-          500: '#1d6b5c',
-          600: '#1a6153',
-          700: '#155447',
-          800: '#114539',
-          900: '#0d362d',
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
+        },
+        // `teal-*` is the brand accent hard-coded in many older pages/modals
+        // (acknowledgement dialogs, chips, etc.). Map it onto the same theme
+        // vars as `primary` so every one of those follows the active theme
+        // instead of staying fixed teal. Same fallbacks as primary.
+        teal: {
+          50:  'var(--c-primary-50, #e8f1ee)',
+          100: 'var(--c-primary-100, #d2e3dd)',
+          200: 'var(--c-primary-200, #a9cbc0)',
+          300: 'var(--c-primary-300, #73a99a)',
+          400: 'var(--c-primary-400, #3f897a)',
+          500: 'var(--c-primary-500, #1d6b5c)',
+          600: 'var(--c-primary-600, #1a6153)',
+          700: 'var(--c-primary-700, #155447)',
+          800: 'var(--c-primary-800, #114539)',
+          900: 'var(--c-primary-900, #0d362d)',
         },
         secondary: {
           50: '#f5f3ff',

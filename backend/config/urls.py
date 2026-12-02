@@ -44,6 +44,7 @@ from purchase.dashboard_views import (
 )
 from purchase.freight_overview_views import FreightOverviewView
 from purchase.freight_workspace_views import FreightWorkspaceView, FreightLedgerView
+from purchase.msme_views import MsmeComplianceView
 from purchase.category_views import (
     PurchaseByCategoryView, PurchaseByCategoryItemsView, ExpenseVouchersView,
 )
@@ -186,6 +187,7 @@ urlpatterns = [
     path('api/purchase/accounts-summary/', PurchaseAccountsSummaryView.as_view(), name='purchase-accounts-summary'),
     path('api/purchase/freight-overview/', FreightOverviewView.as_view(), name='freight-overview'),
     path('api/purchase/freight-workspace/', FreightWorkspaceView.as_view(), name='freight-workspace'),
+    path('api/purchase/msme-compliance/', MsmeComplianceView.as_view(), name='msme-compliance'),
     path('api/purchase/freight-ledger/', FreightLedgerView.as_view(), name='freight-ledger'),
     path('api/purchase/by-category/', PurchaseByCategoryView.as_view(), name='purchase-by-category'),
     path('api/purchase/by-category/items/', PurchaseByCategoryItemsView.as_view(), name='purchase-by-category-items'),

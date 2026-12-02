@@ -13,9 +13,9 @@ export default function PageHeader({
   onBack = null,
   compact = false,
   hideCompanyFilter = false,
-  // Plain full header (Design A) is the standard: breadcrumb + back + title +
-  // subtitle + company chips on a light background. The teal band (band={true})
-  // is available per-page but is NOT the default.
+  // Plain full header (Design A) is the standard — no gradient banner. The
+  // chosen accent theme (Teal / Lagoon / Rosewood) still re-tints buttons,
+  // chips and active states app-wide. band={true} opts a page into the banner.
   band = false,
 }) {
   // ── Teal band header (SS Biochem house style) ──────────────────────────
@@ -31,7 +31,7 @@ export default function PageHeader({
       <BackToModule className="!ml-0 !p-0 !rounded !w-8 !h-8 flex items-center justify-center border border-white/40 !bg-white/15 !text-white hover:!bg-white/25" />
     );
     return (
-      <div className="mb-3 print:hidden shadow-sm bg-gradient-to-r from-[#1d6b5c] to-[#2b8273]">
+      <div className="mb-3 print:hidden shadow-sm" style={{ backgroundImage: 'var(--c-header-grad)' }}>
         {breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 px-4 pt-2.5 text-[11px] text-teal-50/80">
             {breadcrumbs.map((crumb, idx) => {

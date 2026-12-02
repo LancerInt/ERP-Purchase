@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import TopNav from './TopNav.jsx';
+import { useNavLayout } from '../../hooks/useNavLayout.js';
 import MobileBottomNav from './MobileBottomNav';
 import TallySyncLoginModal from './TallySyncLoginModal.jsx';
 import { fetchNotifications } from '../../store/slices/notificationSlice.js';
@@ -15,6 +17,7 @@ export default function MainLayout({ children, breadcrumbs = [] }) {
   const navigate = useNavigate();
   const isAuthenticated = useSelector((s) => s.auth?.isAuthenticated);
   const mustSetupMfa = useSelector((s) => s.auth?.mustSetupMfa);
+  const { layout: navLayout } = useNavLayout();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('sidebar-collapsed') === 'true';
@@ -108,14 +111,20 @@ export default function MainLayout({ children, breadcrumbs = [] }) {
   // are untouched.
   const dense = location.pathname.startsWith('/purchase');
 
+  const topNav = navLayout === 'top';
+
   return (
-    <div className="flex h-dvh bg-slate-50">
-      {/* Sidebar */}
-      <Sidebar
-        onCollapseChange={handleCollapseChange}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
+    <div className={`${topNav ? 'flex flex-col' : 'flex'} h-dvh bg-slate-50`}>
+      {/* Navigation — left sidebar OR top nav, per the user's choice. */}
+      {topNav ? (
+        <TopNav />
+      ) : (
+        <Sidebar
+          onCollapseChange={handleCollapseChange}
+          mobileOpen={mobileOpen}
+          onMobileClose={() => setMobileOpen(false)}
+        />
+      )}
 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">

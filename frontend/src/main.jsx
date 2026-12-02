@@ -7,7 +7,11 @@ import { setStore } from './utils/api.js';
 import App from './App.jsx';
 import { isStaleBundleError, recoverFromStaleBundle, tidyStaleBundleParam } from './utils/staleBundle.js';
 import { initSentry } from './utils/sentry.js';
+import { applyTheme, getTheme } from './hooks/useTheme.js';
 import './styles/globals.css';
+
+// Apply the saved accent theme before first paint (no flash of the default).
+applyTheme(getTheme());
 
 // Error tracking — a no-op unless this build was given VITE_SENTRY_DSN. Called
 // first so it is in place before any app code can throw.
