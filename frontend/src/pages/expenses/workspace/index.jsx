@@ -1,9 +1,9 @@
 /**
  * Expense Workspace — full-screen portal (mirrors the Purchase / Freight
- * workspace). Shows the Direct / Indirect expense tree (Tally headline from
- * /api/purchase/by-category/ + the ERP's own staff entries from
- * /api/purchase/expense-entries/summary/), a register of ERP entries, and a
- * New Expense drawer that posts to /api/purchase/expense-entries/.
+ * workspace). Pure ERP: shows the Direct / Indirect expense tree built from the
+ * ERP's own staff entries (/api/purchase/expense-entries/summary/), a register
+ * of those entries, and a New Expense drawer that posts to
+ * /api/purchase/expense-entries/. No Tally mirror.
  */
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -50,7 +50,6 @@ export default function ExpenseWorkspace() {
   const [companyMenu, setCompanyMenu] = useState(false);
 
   const [loading, setLoading] = useState(true);
-  const [tallyGroups, setTallyGroups] = useState([]);   // from by-category .expenses.groups
   const [erpGroups, setErpGroups] = useState([]);       // from expense-entries/summary
   const [entries, setEntries] = useState([]);           // register rows
   const [drawer, setDrawer] = useState(false);
@@ -67,11 +66,9 @@ export default function ExpenseWorkspace() {
     const p = new URLSearchParams({ from: fy.from, to: fy.to });
     if (company) p.set('company', company);
     Promise.all([
-      apiClient.get(`/api/purchase/by-category/?${p.toString()}`).then((r) => r.data).catch(() => null),
       apiClient.get(`/api/purchase/expense-entries/summary/?${p.toString()}`).then((r) => r.data).catch(() => null),
       apiClient.get(`/api/purchase/expense-entries/?${p.toString()}&page_size=200`).then((r) => r.data).catch(() => null),
-    ]).then(([bc, erp, reg]) => {
-      setTallyGroups(bc?.expenses?.groups || []);
+    ]).then(([erp, reg]) => {
       setErpGroups(erp?.groups || []);
       setEntries(reg?.results || []);
       setLoading(false);
@@ -79,42 +76,28 @@ export default function ExpenseWorkspace() {
   }, [company, fy.from, fy.to]);
   useEffect(load, [load]);
 
-  // Merge Tally tree + ERP-entry tree into one {DIRECT,INDIRECT} structure.
+  // ERP-only tree: {DIRECT,INDIRECT} -> {subs:{[sub]:{sub,value,count}}, value}.
   const merged = useMemo(() => {
     const out = {};
-    ['DIRECT', 'INDIRECT'].forEach((g) => { out[g] = { subs: {}, tally: 0, erp: 0 }; });
-    tallyGroups.forEach((grp) => {
-      const g = grp.key;
-      if (!out[g]) return;
-      (grp.subcategories || []).forEach((s) => {
-        const key = s.sub || '(Other)';
-        out[g].subs[key] = out[g].subs[key] || { sub: key, tally: 0, erp: 0, erpCount: 0 };
-        const tv = s.tally != null ? Number(s.tally) : null;
-        if (tv != null) { out[g].subs[key].tally += tv; out[g].tally += tv; }
-        // ERP bills classified on VendorBills (the by-category ERP column)
-        out[g].subs[key].erp += Number(s.value) || 0;
-        out[g].subs[key].erpCount += s.count || 0;
-      });
-    });
+    ['DIRECT', 'INDIRECT'].forEach((g) => { out[g] = { subs: {}, value: 0 }; });
     erpGroups.forEach((grp) => {
       const g = grp.key;
       if (!out[g]) return;
       (grp.subcategories || []).forEach((s) => {
         const key = s.sub || '(Other)';
-        out[g].subs[key] = out[g].subs[key] || { sub: key, tally: 0, erp: 0, erpCount: 0 };
-        out[g].subs[key].erp += Number(s.value) || 0;
-        out[g].subs[key].erpCount += s.count || 0;
-        out[g].erp += Number(s.value) || 0;
+        out[g].subs[key] = out[g].subs[key] || { sub: key, value: 0, count: 0 };
+        out[g].subs[key].value += Number(s.value) || 0;
+        out[g].subs[key].count += s.count || 0;
+        out[g].value += Number(s.value) || 0;
       });
     });
     return out;
-  }, [tallyGroups, erpGroups]);
+  }, [erpGroups]);
 
   const totals = useMemo(() => {
-    const d = merged.DIRECT || { tally: 0, erp: 0 };
-    const i = merged.INDIRECT || { tally: 0, erp: 0 };
-    const dv = d.tally || d.erp, iv = i.tally || i.erp;
-    return { direct: dv, indirect: iv, total: dv + iv };
+    const d = (merged.DIRECT || { value: 0 }).value;
+    const i = (merged.INDIRECT || { value: 0 }).value;
+    return { direct: d, indirect: i, total: d + i };
   }, [merged]);
 
   const goBack = useCallback(() => {
@@ -253,8 +236,8 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
             .filter((s) => s.sub.toLowerCase().includes(q.toLowerCase()));
           if (!subsArr.length) return null;
           const isD = g === 'DIRECT';
-          const maxV = subsArr.reduce((m, r) => Math.max(m, r.tally || r.erp || 0), 0) || 1;
-          const tot = subsArr.reduce((s, r) => s + (r.tally || r.erp || 0), 0);
+          const maxV = subsArr.reduce((m, r) => Math.max(m, r.value || 0), 0) || 1;
+          const tot = subsArr.reduce((s, r) => s + (r.value || 0), 0);
           const open = openGroups[g];
           return (
             <div key={g} className="border-t border-slate-100 first:border-t-0">
@@ -273,24 +256,14 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
               {open && (
                 <div className="bg-slate-50/40">
                   {subsArr.map((r) => {
-                    const shown = r.tally || r.erp;
-                    const gap = r.tally ? r.erp - r.tally : 0;
-                    const pct = (shown / maxV) * 100;
+                    const pct = ((r.value || 0) / maxV) * 100;
                     return (
                       <div key={r.sub} className="px-4 pl-11 py-2.5 border-t border-slate-100/70">
                         <div className="flex items-center justify-between gap-3 mb-1">
                           <span className="text-[13px] text-slate-700 truncate">{r.sub}
-                            {r.erpCount ? <span className="text-[11px] text-slate-400"> · {r.erpCount} ERP</span> : null}</span>
-                          <span className="tabular-nums font-medium text-slate-800 shrink-0">{fmt(shown)}</span>
+                            {r.count ? <span className="text-[11px] text-slate-400"> · {r.count} entries</span> : null}</span>
+                          <span className="tabular-nums font-medium text-slate-800 shrink-0">{fmt(r.value)}</span>
                         </div>
-                        {r.tally > 0 && (
-                          <div className="text-[11px] mb-1">
-                            {Math.abs(gap) < 1 && r.erp > 0 ? <span className="font-medium text-emerald-600">✓ ties Tally</span>
-                              : r.erp > 0 ? <span className="text-slate-400">ERP {fmt(r.erp)} <span className={gap > 0 ? 'text-amber-600' : 'text-sky-600'}>({gap > 0 ? '+' : ''}{fmt(gap)})</span></span>
-                              : <span className="text-slate-300">no ERP entries yet</span>}
-                          </div>
-                        )}
-                        {!r.tally && r.erp > 0 && <div className="text-[11px] mb-1"><span className="text-primary-600 font-medium">ERP entry</span></div>}
                         <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                           <div className={`h-full rounded-full ${isD ? 'bg-amber-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
                         </div>
@@ -303,7 +276,7 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
           );
         })}
         <p className="text-[11px] text-slate-400 px-4 py-3 border-t border-slate-100">
-          Tally figure is the headline (Direct &amp; Indirect groups); the ERP column fills in from staff expense entries and classified bills.
+          Direct &amp; Indirect expense groups, split by ledger / sub-category, from expense entries recorded in the ERP.
         </p>
       </div>
     </>
@@ -326,7 +299,7 @@ function Register({ entries, onChanged }) {
         <table className="w-full text-[13px] min-w-[720px]">
           <thead>
             <tr className="bg-primary-50/60 text-left">
-              {['Entry', 'Date', 'Ledger', 'Group', 'Amount', 'Status', 'Lifecycle', ''].map((h) => (
+              {['Entry', 'Date', 'Ledger', 'Group', 'Amount', 'Status', 'Approval', ''].map((h) => (
                 <th key={h} className="px-4 py-2.5 text-[10.5px] uppercase tracking-wide text-slate-500 font-bold">{h}</th>
               ))}
             </tr>
@@ -344,16 +317,18 @@ function Register({ entries, onChanged }) {
                 <td className="px-4 py-2.5 tabular-nums font-semibold">{fmt(e.amount)}</td>
                 <td className="px-4 py-2.5"><span className="text-[11px] font-semibold text-slate-600">{e.status_display}</span></td>
                 <td className="px-4 py-2.5">
-                  <span className="text-[11px] font-medium text-slate-500">{(e.ack_status || '').replace(/_/g, ' ').toLowerCase()}</span>
+                  <span className="text-[11px] font-medium text-slate-500">
+                    {e.ack_status === 'ACKNOWLEDGED' || e.ack_status === 'ENTERED_IN_TALLY' ? 'acknowledged' : 'pending ack'}
+                  </span>
                 </td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
                   {e.ack_status === 'PENDING_ACK' && (
                     <button onClick={() => act(e.id, 'acknowledge', 'Acknowledged')} className="text-[11px] text-primary-600 font-semibold hover:underline">Acknowledge</button>
                   )}
-                  {e.ack_status === 'ACKNOWLEDGED' && (
-                    <button onClick={() => act(e.id, 'mark-entered', 'Marked entered in Tally')} className="text-[11px] text-primary-600 font-semibold hover:underline">Mark entered</button>
+                  {e.ack_status !== 'PENDING_ACK' && e.status !== 'APPROVED' && (
+                    <button onClick={() => act(e.id, 'approve', 'Approved')} className="text-[11px] text-primary-600 font-semibold hover:underline">Approve</button>
                   )}
-                  {e.ack_status === 'ENTERED_IN_TALLY' && <span className="text-[11px] text-emerald-600 font-semibold">✓ in Tally</span>}
+                  {e.status === 'APPROVED' && <span className="text-[11px] text-emerald-600 font-semibold">✓ approved</span>}
                 </td>
               </tr>
             ))}
@@ -453,7 +428,7 @@ function NewExpenseDrawer({ company, companies, onClose, onSaved }) {
             <textarea className={input} rows={2} value={form.narration} onChange={(e) => set('narration', e.target.value)} />
           </div>
           <p className="text-[11.5px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-            Saved to the expense register and the By-Category tree. Finance then acknowledges and marks it entered in Tally.
+            Saved to the expense register and the By-Category tree. Finance then acknowledges and approves it.
           </p>
         </form>
         <div className="flex gap-2.5 px-5 py-4 border-t border-slate-200">
