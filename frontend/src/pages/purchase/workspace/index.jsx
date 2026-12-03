@@ -720,6 +720,9 @@ export default function PurchaseWorkspace() {
   const [activeSection, setActiveSection] = useState('pa_item');
   const [profileCollapsed, setProfileCollapsed] = useState(false);
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
+  // Top-nav mode: which group's dropdown is open, and the profile popover.
+  const [openGroup, setOpenGroup] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState(() => {
     const o = {}; NAV_GROUPS.forEach(g => { o[g.title] = g.title === 'Purchase Analytics'; }); return o;
   });
@@ -818,10 +821,13 @@ export default function PurchaseWorkspace() {
   const toggleGroup = (title) => setExpandedGroups(prev => ({ ...prev, [title]: !prev[title] }));
   const selectSection = (sid) => {
     setActiveSection(sid);
+    setOpenGroup(null);
     const group = NAV_GROUPS.find(g => g.items.some(i => i.id === sid));
     if (group && !expandedGroups[group.title]) setExpandedGroups(prev => ({ ...prev, [group.title]: true }));
   };
   const sectionTitle = SECTION_TITLES[activeSection] || activeSection;
+  // Which group owns the active section — used to highlight its top-nav tab.
+  const activeGroupTitle = (NAV_GROUPS.find(g => g.items.some(i => i.id === activeSection)) || {}).title;
 
   const goBack = useCallback(() => {
     if (window.history.state?.idx > 0) { navigate(-1); return; }
@@ -1713,61 +1719,74 @@ export default function PurchaseWorkspace() {
           <span>Payable <b className="ml-1 text-amber-600">{fmtINR(payable)}</b></span>
           {overdue > 0 && <span>Overdue <b className="ml-1 text-red-600">{fmtINR(overdue)}</b></span>}
         </div>
+        {/* Company Profile — was a left-panel block; now a popover button. */}
+        <div className="relative flex-shrink-0">
+          <button type="button" onClick={() => { setProfileOpen(o => !o); setOpenGroup(null); }}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${profileOpen ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+            <span className="w-1.5 h-1.5 rounded-full bg-primary-500" /> Company Profile
+            <ChevronDown size={12} className={`transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {profileOpen && (
+            <>
+              <div className="fixed inset-0 z-[5]" onClick={() => setProfileOpen(false)} />
+              <div className="absolute right-0 top-full mt-1.5 z-10 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3">
+                <div className="space-y-1 text-[11px]">
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">GSTIN</span><span className={`font-semibold tabular-nums ${companyGstin ? 'text-slate-900' : 'text-slate-300'}`}>{companyGstin || '—'}</span></div>
+                  {co?.pan && <div className="flex justify-between"><span className="text-slate-600 font-medium">PAN</span><span className="font-semibold tabular-nums text-slate-900">{co.pan}</span></div>}
+                  <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">Total Purchase</span><span className="font-bold text-primary-600">{fmtINR(totalPurchase)}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">Paid</span><span className="font-bold text-emerald-600">{fmtINR(paid)}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">Payable</span><span className="font-bold text-amber-600">{fmtINR(payable)}</span></div>
+                  {overdue > 0 && <div className="flex justify-between"><span className="text-slate-600 font-medium">Overdue</span><span className="font-bold text-red-600">{fmtINR(overdue)}</span></div>}
+                  <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">Vendors</span><span className="font-bold text-slate-900">{vendorCount}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-600 font-medium">Bills</span><span className="font-bold text-slate-900">{billCount}</span></div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-slate-400 hover:text-slate-600 transition ml-2"><X size={16} /></button>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        {/* ── Sidebar ── */}
-        <div className="flex-shrink-0 w-[250px] bg-white border-r-2 border-slate-200 flex flex-col overflow-hidden">
-          {/* Company profile */}
-          <div className="p-3 border-b border-slate-100 flex-shrink-0">
-            <button onClick={() => setProfileCollapsed(!profileCollapsed)}
-              className="w-full flex items-center justify-between text-[10px] font-semibold text-indigo-600">
-              <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Company Profile</span>
-              <ChevronDown size={10} className={`text-slate-400 transition-transform ${profileCollapsed ? '-rotate-90' : ''}`} />
-            </button>
-            <div className={`overflow-hidden transition-all duration-200 ${profileCollapsed ? 'max-h-0 opacity-0' : 'max-h-[500px] opacity-100 mt-2'}`}>
-              <div className="space-y-1 text-[11px]">
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">GSTIN</span><span className={`font-semibold tabular-nums ${companyGstin ? 'text-slate-900' : 'text-slate-300'}`}>{companyGstin || '—'}</span></div>
-                {co?.pan && <div className="flex justify-between"><span className="text-slate-600 font-medium">PAN</span><span className="font-semibold tabular-nums text-slate-900">{co.pan}</span></div>}
-                <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Total Purchase</span><span className="font-bold text-indigo-600">{fmtINR(totalPurchase)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Paid</span><span className="font-bold text-emerald-600">{fmtINR(paid)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Payable</span><span className="font-bold text-amber-600">{fmtINR(payable)}</span></div>
-                {overdue > 0 && <div className="flex justify-between"><span className="text-slate-600 font-medium">Overdue</span><span className="font-bold text-red-600">{fmtINR(overdue)}</span></div>}
-                <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Vendors</span><span className="font-bold text-slate-900">{vendorCount}</span></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Bills</span><span className="font-bold text-slate-900">{billCount}</span></div>
-              </div>
+      {/* ── Nav bar (was the left sidebar; now horizontal group dropdowns) ── */}
+      <div className="flex items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0 overflow-x-auto no-scrollbar">
+        {NAV_GROUPS.map(g => {
+          const groupActive = g.title === activeGroupTitle;
+          const open = openGroup === g.title;
+          return (
+            <div key={g.title} className="relative flex-shrink-0">
+              <button onClick={() => setOpenGroup(open ? null : g.title)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold uppercase tracking-wide transition ${groupActive ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50'}`}>
+                <span>{g.title}</span>
+                <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+              </button>
+              {open && (
+                <>
+                  <div className="fixed inset-0 z-[5]" onClick={() => setOpenGroup(null)} />
+                  <div className="absolute left-0 top-full mt-1 z-10 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
+                    {g.items.map(item => {
+                      const Icon = item.icon;
+                      const isActive = activeSection === item.id;
+                      return (
+                        <button key={item.id} onClick={() => selectSection(item.id)}
+                          className={`w-full flex items-center gap-2 px-3 py-2 text-[12.5px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}>
+                          <Icon size={14} className="flex-shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                          {isActive && <Check size={14} className="text-primary-600 flex-shrink-0 ml-auto" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
-          </div>
+          );
+        })}
+      </div>
 
-          {/* Nav groups */}
-          <div className="flex-1 overflow-y-auto p-1.5">
-            {NAV_GROUPS.map(g => (
-              <div key={g.title} className="mb-0.5">
-                <button onClick={() => toggleGroup(g.title)}
-                  className="w-full flex items-center gap-1 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors">
-                  <ChevronDown size={11} className={`text-indigo-400 transition-transform ${expandedGroups[g.title] ? '' : '-rotate-90'}`} />
-                  <span>{g.title}</span>
-                </button>
-                {expandedGroups[g.title] && g.items.map(item => {
-                  const Icon = item.icon;
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button key={item.id} onClick={() => selectSection(item.id)}
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors ${isActive ? 'bg-indigo-50 text-indigo-700 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-                      <Icon size={14} className="flex-shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Main content ── */}
+      <div className="flex flex-1 min-h-0">
+        {/* ── Main content (now full width — the left sidebar became the nav bar) ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
           <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
