@@ -716,7 +716,7 @@ export default function CreateReceiptAdvice() {
   const isBT = formData.receipt_type === 'BRANCH_TRANSFER';
   const isTransfer = isIST || isBT;
 
-  const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
+  const { options: warehouseOptions, raw: warehouseRaw } = useLookup('/api/warehouses/?scope=true');
   const { options: fromWarehouseOptions } = useLookup(isTransfer ? '/api/warehouses/?scope=true' : null);
   const { options: fromGodownOptions } = useLookup(
     isTransfer && formData.from_warehouse ? `/api/godowns/?warehouse=${formData.from_warehouse}` : null
@@ -726,6 +726,18 @@ export default function CreateReceiptAdvice() {
   );
 
   const [receiptLines, setReceiptLines] = useState([{ ...emptyReceiptLine }]);
+
+  // IST/BT: auto-fill From Company + From Warehouse from user's scoped warehouses
+  useEffect(() => {
+    if (!isTransfer || !warehouseRaw?.length) return;
+    const firstWh = warehouseRaw[0];
+    if (!formData.from_company && firstWh?.company) {
+      setFormData(prev => prev.from_company ? prev : { ...prev, from_company: firstWh.company });
+    }
+    if (!formData.from_warehouse && firstWh?.id) {
+      setFormData(prev => prev.from_warehouse ? prev : { ...prev, from_warehouse: firstWh.id });
+    }
+  }, [warehouseRaw, isTransfer]);
 
   const [packingLines, setPackingLines] = useState([]);
 
