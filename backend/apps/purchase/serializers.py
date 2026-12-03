@@ -2101,8 +2101,10 @@ class PurchaseOrderSerializer(FieldPermissionMixin, serializers.ModelSerializer)
                 ids = _page_pks(self)
                 rows = None
                 if ids:
-                    pos = [p for p in getattr(getattr(self, 'root', None),
-                                              'instance', []) or []]
+                    root_inst = getattr(getattr(self, 'root', None), 'instance', [])
+                    if isinstance(root_inst, PurchaseOrder):
+                        root_inst = [root_inst]
+                    pos = [p for p in (root_inst or [])]
                     vend = {p.vendor_id for p in pos if getattr(p, 'vendor_id', None)}
                     if vend:
                         rows = list(EmailLog.objects.filter(
@@ -2576,6 +2578,23 @@ class ReceiptFreightAdviceSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class TransferPhotoSerializer(serializers.ModelSerializer):
+    uploaded_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        from .models import TransferPhoto
+        model = TransferPhoto
+        fields = [
+            'id', 'receipt', 'photo', 'photo_type', 'uploaded_by',
+            'uploaded_by_name', 'uploaded_at', 'remarks',
+        ]
+        read_only_fields = ['id', 'uploaded_by', 'uploaded_by_name', 'uploaded_at']
+
+    def get_uploaded_by_name(self, obj):
+        u = obj.uploaded_by
+        return (u.get_full_name() or u.username) if u else ''
+
+
 class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer):
     """Serializer for receipt advices."""
     field_permission_module = 'Receipt Advice'
@@ -2590,6 +2609,10 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
         read_only=True
     )
     freight_advices = ReceiptFreightAdviceSummarySerializer(many=True, read_only=True)
+    transfer_photos = TransferPhotoSerializer(many=True, read_only=True)
+    manual_verify_status_display = serializers.CharField(source='get_manual_verify_status_display', read_only=True, default='')
+    manual_verified_by_name = serializers.SerializerMethodField()
+    ai_match_status_display = serializers.CharField(source='get_ai_match_status_display', read_only=True, default='')
     warehouse_name = serializers.CharField(source='warehouse.name', read_only=True, default='')
     vendor_name = serializers.CharField(source='vendor.vendor_name', read_only=True, default='')
     # Company isn't a direct FK on ReceiptAdvice — it lives on the
@@ -2639,6 +2662,12 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
             'invoice_no', 'invoice_date', 'invoice_amount',
             'linked_po_numbers', 'linked_pr_numbers', 'linked_pr_ids', 'receipt_lines', 'packing_materials', 'weighment_details', 'freight_details',
             'loading_unloading_wages', 'freight_payment_schedules', 'freight_advices',
+            'transfer_photos',
+            'manual_verify_status', 'manual_verify_status_display',
+            'manual_verified_by', 'manual_verified_by_name', 'manual_verified_at',
+            'manual_verify_remarks',
+            'ai_match_status', 'ai_match_status_display', 'ai_match_score',
+            'ai_match_details', 'ai_matched_at',
             'total_received', 'product_names', 'receipt_status', 'bill_info', 'created_at', 'updated_at'
         ]
         read_only_fields = [
@@ -2841,6 +2870,10 @@ class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer)
             }
         except Exception:
             return None
+
+    def get_manual_verified_by_name(self, obj):
+        u = obj.manual_verified_by
+        return (u.get_full_name() or u.username) if u else ''
 
     def validate(self, data):
         """Validate receipt line quantities against PO ordered quantities."""
