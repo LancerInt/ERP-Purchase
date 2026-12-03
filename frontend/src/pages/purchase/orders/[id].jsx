@@ -1097,7 +1097,7 @@ export default function PurchaseOrderDetail() {
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-5">
             <h3 className="text-base font-semibold text-slate-800 mb-1">Vendor Acknowledgement</h3>
             <p className="text-sm text-slate-600 mb-4">Mark <span className="font-medium">{po?.po_no}</span> as acknowledged by the vendor.</p>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">Attachment (optional)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">Attachment <span className="text-red-500">*</span></label>
             <div
               onClick={() => ackFileRef.current?.click()}
               className="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition"
@@ -1123,7 +1123,7 @@ export default function PurchaseOrderDetail() {
             </div>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => { setAckModalOpen(false); setAckFile(null); }} className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition">Cancel</button>
-              <button onClick={handleAcknowledge} disabled={isAcknowledging} className="px-4 py-2 text-sm font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition disabled:opacity-50">
+              <button onClick={handleAcknowledge} disabled={isAcknowledging || !ackFile} className="px-4 py-2 text-sm font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition disabled:opacity-50">
                 {isAcknowledging ? 'Acknowledging...' : 'Confirm Acknowledgement'}
               </button>
             </div>

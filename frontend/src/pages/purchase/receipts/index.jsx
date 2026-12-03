@@ -29,7 +29,7 @@ export default function ReceiptAdviceList() {
   const [datePeriod, setDatePeriod] = useState('All');
   const [customRange, setCustomRange] = useState({ from: '', to: '' });
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [typeFilter, setTypeFilter] = useState('ALL');
+
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 17;
 
@@ -151,14 +151,14 @@ export default function ReceiptAdviceList() {
       }
     }
     if (statusFilter !== 'ALL') result = result.filter(row => row.receipt_status === statusFilter);
-    if (typeFilter !== 'ALL') result = result.filter(row => row.receipt_type === typeFilter);
+
     if (searchTerm) {
       const s = searchTerm.toLowerCase();
       result = result.filter(row => Object.values(row).some(v => v != null && typeof v !== 'object' && String(v).toLowerCase().includes(s)));
     }
     result.sort((a, b) => new Date(b.receipt_date || 0).getTime() - new Date(a.receipt_date || 0).getTime());
     return result;
-  }, [data, datePeriod, customRange, statusFilter, typeFilter, searchTerm]);
+  }, [data, datePeriod, customRange, statusFilter, searchTerm]);
 
   const pagedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   useEffect(() => { setPage(1); }, [filteredData.length]);
@@ -245,16 +245,6 @@ export default function ReceiptAdviceList() {
           <button key={p} onClick={() => setDatePeriod(p)}
             className={`px-3 py-1 text-[12px] font-medium rounded-md border transition ${datePeriod === p ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>{p}</button>
         ))}
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-1 text-[12px] font-medium rounded-md border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 cursor-pointer"
-        >
-          <option value="ALL">All Types</option>
-          <option value="PURCHASE">Purchase</option>
-          <option value="INTERSHIFTING">Intershifting</option>
-          <option value="BRANCH_TRANSFER">Branch Transfer</option>
-        </select>
         {datePeriod === 'Custom' && (
           <>
             <input type="date" value={customRange.from} onChange={(e) => setCustomRange(r => ({ ...r, from: e.target.value }))} className="h-[30px] text-[11px] border border-slate-200 rounded-md px-2 bg-white" />
@@ -324,11 +314,6 @@ export default function ReceiptAdviceList() {
                   <tr key={row.id} onClick={() => navigate(`/purchase/receipts/${row.id}`)} className="odd:bg-white even:bg-primary-50/40 border-b border-slate-100 hover:bg-primary-50/70 cursor-pointer transition-colors">
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       <span className="font-semibold text-slate-800">{row.receipt_advice_no}</span>
-                      {row.receipt_type && row.receipt_type !== 'PURCHASE' && (
-                        <span className={`ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${row.receipt_type === 'INTERSHIFTING' ? 'bg-violet-100 text-violet-700' : 'bg-teal-100 text-teal-700'}`}>
-                          {row.receipt_type === 'INTERSHIFTING' ? 'IST' : 'BT'}
-                        </span>
-                      )}
                     </td>
                     {!colHidden('linked_po_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPoLinks(row)}</td>}
                     {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-600 whitespace-nowrap">{row.vendor_name || '—'}</td>}

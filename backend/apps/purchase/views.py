@@ -4588,6 +4588,211 @@ class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         )
         return Response(list(summary))
 
+    # ── Branch Transfer photo verification ──────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='upload-photo',
+            parser_classes=[MultiPartParser, FormParser])
+    def upload_photo(self, request, pk=None):
+        """Upload a dispatch or arrival photo for Branch Transfer verification."""
+        from .models import TransferPhoto
+        from .serializers import TransferPhotoSerializer
+        receipt = self.get_object()
+        if receipt.receipt_type != 'BRANCH_TRANSFER':
+            return Response(
+                {'error': 'Photo verification is only for Branch Transfer receipts.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        photo_type = request.data.get('photo_type')
+        if photo_type not in ('DISPATCH', 'ARRIVAL'):
+            return Response(
+                {'error': 'photo_type must be DISPATCH or ARRIVAL.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        photo_file = request.FILES.get('photo')
+        if not photo_file:
+            return Response(
+                {'error': 'photo file is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        tp = TransferPhoto.objects.create(
+            receipt=receipt,
+            photo=photo_file,
+            photo_type=photo_type,
+            uploaded_by=request.user,
+            remarks=request.data.get('remarks', ''),
+        )
+        return Response(TransferPhotoSerializer(tp).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['delete'], url_path='delete-photo/(?P<photo_id>[^/.]+)')
+    def delete_photo(self, request, pk=None, photo_id=None):
+        """Delete a transfer photo."""
+        from .models import TransferPhoto
+        receipt = self.get_object()
+        try:
+            photo = TransferPhoto.objects.get(id=photo_id, receipt=receipt)
+        except TransferPhoto.DoesNotExist:
+            return Response({'error': 'Photo not found.'}, status=status.HTTP_404_NOT_FOUND)
+        photo.photo.delete(save=False)
+        photo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['post'], url_path='manual-verify')
+    def manual_verify(self, request, pk=None):
+        """Manual verification of dispatch vs arrival photos by the receiver."""
+        from django.utils import timezone
+        receipt = self.get_object()
+        if receipt.receipt_type != 'BRANCH_TRANSFER':
+            return Response(
+                {'error': 'Only Branch Transfer receipts need photo verification.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        dispatch_count = receipt.transfer_photos.filter(photo_type='DISPATCH').count()
+        arrival_count = receipt.transfer_photos.filter(photo_type='ARRIVAL').count()
+        if dispatch_count == 0 or arrival_count == 0:
+            return Response(
+                {'error': 'Both dispatch and arrival photos are required before verification.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        action_choice = request.data.get('action')
+        if action_choice not in ('APPROVED', 'REJECTED'):
+            return Response(
+                {'error': 'action must be APPROVED or REJECTED.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        receipt.manual_verify_status = action_choice
+        receipt.manual_verified_by = request.user
+        receipt.manual_verified_at = timezone.now()
+        receipt.manual_verify_remarks = request.data.get('remarks', '')
+        receipt.save(update_fields=[
+            'manual_verify_status', 'manual_verified_by',
+            'manual_verified_at', 'manual_verify_remarks', 'updated_at',
+        ])
+        return Response(self.get_serializer(receipt).data)
+
+    @action(detail=True, methods=['post'], url_path='ai-verify')
+    def ai_verify(self, request, pk=None):
+        """Trigger AI comparison of dispatch vs arrival lorry photos.
+        Checks vehicle number plate (OCR) and visual similarity (stickers, branding)."""
+        from django.utils import timezone
+        receipt = self.get_object()
+        if receipt.receipt_type != 'BRANCH_TRANSFER':
+            return Response(
+                {'error': 'Only Branch Transfer receipts need AI verification.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if receipt.manual_verify_status != 'APPROVED':
+            return Response(
+                {'error': 'Manual verification must be approved before AI verification.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        dispatch_photos = list(receipt.transfer_photos.filter(photo_type='DISPATCH'))
+        arrival_photos = list(receipt.transfer_photos.filter(photo_type='ARRIVAL'))
+        if not dispatch_photos or not arrival_photos:
+            return Response(
+                {'error': 'Both dispatch and arrival photos are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            result = self._run_ai_photo_match(dispatch_photos, arrival_photos)
+            receipt.ai_match_status = result['status']
+            receipt.ai_match_score = result.get('score')
+            receipt.ai_match_details = result.get('details')
+            receipt.ai_matched_at = timezone.now()
+            receipt.save(update_fields=[
+                'ai_match_status', 'ai_match_score',
+                'ai_match_details', 'ai_matched_at', 'updated_at',
+            ])
+        except Exception as e:
+            receipt.ai_match_status = 'ERROR'
+            receipt.ai_match_details = {'error': str(e)}
+            receipt.ai_matched_at = timezone.now()
+            receipt.save(update_fields=[
+                'ai_match_status', 'ai_match_details', 'ai_matched_at', 'updated_at',
+            ])
+        return Response(self.get_serializer(receipt).data)
+
+    def _run_ai_photo_match(self, dispatch_photos, arrival_photos):
+        """Run AI-powered photo comparison.
+        Uses Claude vision to compare dispatch and arrival lorry photos —
+        checks number plate OCR match and visual similarity of stickers/branding."""
+        import anthropic
+        import base64
+        from pathlib import Path
+
+        client = anthropic.Anthropic()
+        content = []
+
+        content.append({
+            "type": "text",
+            "text": (
+                "You are verifying a Branch Transfer shipment. "
+                "Compare the DISPATCH photos (taken at the source warehouse) "
+                "with the ARRIVAL photos (taken at the destination warehouse). "
+                "Check:\n"
+                "1. Vehicle/lorry number plate — do they match? Extract the number from each.\n"
+                "2. Visual appearance — stickers, branding, color, body marks, any identifying features.\n"
+                "3. Overall confidence that this is the same vehicle.\n\n"
+                "DISPATCH PHOTOS:"
+            ),
+        })
+
+        for dp in dispatch_photos:
+            img_path = dp.photo.path
+            ext = Path(img_path).suffix.lower().lstrip('.')
+            media_map = {'jpg': 'jpeg', 'jpeg': 'jpeg', 'png': 'png', 'gif': 'gif', 'webp': 'webp'}
+            media_type = f"image/{media_map.get(ext, 'jpeg')}"
+            with open(img_path, 'rb') as f:
+                img_data = base64.b64encode(f.read()).decode('utf-8')
+            content.append({
+                "type": "image",
+                "source": {"type": "base64", "media_type": media_type, "data": img_data},
+            })
+
+        content.append({"type": "text", "text": "\nARRIVAL PHOTOS:"})
+
+        for ap in arrival_photos:
+            img_path = ap.photo.path
+            ext = Path(img_path).suffix.lower().lstrip('.')
+            media_map = {'jpg': 'jpeg', 'jpeg': 'jpeg', 'png': 'png', 'gif': 'gif', 'webp': 'webp'}
+            media_type = f"image/{media_map.get(ext, 'jpeg')}"
+            with open(img_path, 'rb') as f:
+                img_data = base64.b64encode(f.read()).decode('utf-8')
+            content.append({
+                "type": "image",
+                "source": {"type": "base64", "media_type": media_type, "data": img_data},
+            })
+
+        content.append({
+            "type": "text",
+            "text": (
+                "\nRespond ONLY with valid JSON (no markdown):\n"
+                '{"match": true/false, "score": 0-100, '
+                '"dispatch_plate": "extracted number", "arrival_plate": "extracted number", '
+                '"plate_match": true/false, '
+                '"visual_match": true/false, '
+                '"visual_details": "description of visual comparison", '
+                '"reason": "one line summary"}'
+            ),
+        })
+
+        response = client.messages.create(
+            model="claude-sonnet-4-20250514",
+            max_tokens=500,
+            messages=[{"role": "user", "content": content}],
+        )
+
+        import json
+        raw = response.content[0].text.strip()
+        if raw.startswith('```'):
+            raw = raw.split('\n', 1)[1].rsplit('```', 1)[0].strip()
+        result = json.loads(raw)
+
+        return {
+            'status': 'MATCHED' if result.get('match') else 'MISMATCHED',
+            'score': result.get('score', 0),
+            'details': result,
+        }
+
 
 class VendorPaymentAdviceViewSet(viewsets.ModelViewSet):
     """ViewSet for Vendor Payment Advices."""
