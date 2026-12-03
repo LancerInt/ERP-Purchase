@@ -53,7 +53,10 @@ from purchase.item_rate_trend_views import PurchaseItemRateTrendView, PurchaseIt
 from purchase.tds_summary_views import TdsSummaryView
 from purchase.tds_bill_views import TdsBillsView
 from purchase.stock_views import StockView, StockProductView
-from inventory.views import StockDeclarationViewSet
+from inventory.views import (
+    StockDeclarationViewSet,
+    StockTransferDCViewSet, WarehouseShiftingViewSet, StockMovementRequestViewSet,
+)
 from ai_parser.gst2b_views import Gst2BUploadView, Gst2BListView, Gst2BReportView
 from bank.views import BankAccountViewSet, BankStatementUploadViewSet
 from finance.ledger_views import VendorLedgerEntriesView
@@ -132,6 +135,9 @@ router.register(r'purchase/vendor-product-mappings', VendorProductMappingViewSet
 
 # Inventory
 router.register(r'inventory/stock-declarations', StockDeclarationViewSet, basename='stock-declaration')
+router.register(r'inventory/transfers', StockTransferDCViewSet, basename='transfer')
+router.register(r'inventory/shifting', WarehouseShiftingViewSet, basename='shifting')
+router.register(r'inventory/movement-requests', StockMovementRequestViewSet, basename='movement-request')
 
 urlpatterns = [
     path('healthz/', health),

@@ -1,34 +1,291 @@
-"""Minimal inventory stubs — purchase freight-advice rows FK to these
-(SET_NULL/nullable) to tag a stock-transfer/shifting source. No stock
-tracking logic in this Purchase-only build.
+"""Inventory models.
+
+Stock-movement layer (Movement Requests → Transfers / Shifting) ported from
+production (ERP-APPLICATION). These are REFERENCE / REQUEST documents: raising
+or approving one records the intent — this build does not post stock-ledger
+rows (InventoryLedger is a stub here), matching the Purchase-only data model.
 """
+from decimal import Decimal
 from django.db import models
+from django.core.validators import MinValueValidator
+from django.utils.translation import gettext_lazy as _
 
 from common.models import BaseModel
 
 
+def _next_doc_no(model_cls, field_name, prefix):
+    """Self-contained per-year sequential document number, e.g. ST-DC-2026-00001.
+
+    Each inventory doc has its own number field (transfer_no / shifting_no /
+    request_no), so this is used instead of common.utils.generate_document_number
+    (which assumes a `document_number` column).
+    """
+    from datetime import datetime as _dt
+    from django.db.models import Max
+    year = _dt.now().year
+    full_prefix = f'{prefix}-{year}-'
+    last = (
+        model_cls.objects
+        .filter(**{f'{field_name}__startswith': full_prefix})
+        .aggregate(maxid=Max(field_name))['maxid']
+    )
+    try:
+        counter = int(last.split('-')[-1]) + 1 if last else 1
+    except (ValueError, IndexError):
+        counter = 1
+    return f'{full_prefix}{counter:05d}'
+
+
 class StockTransferDC(BaseModel):
-    """Stub: inter-warehouse stock transfer DC a freight row may reference."""
-    dc_no = models.CharField(max_length=50, blank=True, default='')
-    transfer_date = models.DateField(null=True, blank=True)
+    """Stock Transfer Delivery Challan — stock moving warehouse → warehouse."""
+
+    STATUS_CHOICES = (
+        ('DRAFT', _('Draft')),
+        ('APPROVED', _('Approved')),
+        ('COMPLETED', _('Completed')),
+        ('CANCELLED', _('Cancelled')),
+    )
+
+    transfer_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
+    transfer_date = models.DateField(null=True, blank=True, db_index=True,
+                                     help_text='Business date for this transfer (defaults to today)')
+    created_date = models.DateTimeField(auto_now_add=True, db_index=True)
+    company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='stock_transfers',
+                                null=True, blank=True)
+    from_warehouse = models.ForeignKey('core.Warehouse', on_delete=models.PROTECT, related_name='outbound_transfers')
+    from_godown = models.ForeignKey('core.Godown', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='outbound_transfers')
+    to_warehouse = models.ForeignKey('core.Warehouse', on_delete=models.PROTECT, related_name='inbound_transfers')
+    to_godown = models.ForeignKey('core.Godown', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='inbound_transfers')
+    dispatch_date = models.DateField(null=True, blank=True, db_index=True)
+    transporter = models.ForeignKey('master.Transporter', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='stock_transfers')
+    freight_terms = models.CharField(max_length=50, blank=True)
+    loading_wages = models.DecimalField(max_digits=15, decimal_places=2, default=0,
+                                        validators=[MinValueValidator(Decimal('0'))])
+    freight_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0,
+                                         validators=[MinValueValidator(Decimal('0'))])
+    vehicle_no = models.CharField(max_length=50, blank=True, default='')
+    remarks = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT', db_index=True)
 
     class Meta:
         app_label = 'inventory'
+        db_table = 'stock_transfer_dc'
+        ordering = ['-created_date']
+        indexes = [
+            models.Index(fields=['from_warehouse', 'to_warehouse']),
+            models.Index(fields=['status', '-created_date']),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.transfer_no:
+            self.transfer_no = _next_doc_no(StockTransferDC, 'transfer_no', 'ST-DC')
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.dc_no or f'STDC-{self.pk}'
+        return self.transfer_no
+
+
+class TransferLine(BaseModel):
+    """Line items for a Stock Transfer."""
+
+    transfer = models.ForeignKey(StockTransferDC, on_delete=models.CASCADE, related_name='lines')
+    product = models.ForeignKey('master.Product', on_delete=models.PROTECT)
+    batch = models.CharField(max_length=100, blank=True, default='')
+    quantity = models.DecimalField(max_digits=18, decimal_places=6, validators=[MinValueValidator(Decimal('0'))])
+    uom = models.CharField(max_length=50, blank=True, default='')
+    source_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, null=True, blank=True,
+                                      related_name='transfer_lines_from')
+    destination_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, null=True, blank=True,
+                                           related_name='transfer_lines_to')
+
+    class Meta:
+        app_label = 'inventory'
+        db_table = 'transfer_line'
+        ordering = ['transfer', 'product']
+
+    def __str__(self):
+        return f"{self.transfer.transfer_no} - {self.product}"
 
 
 class WarehouseShifting(BaseModel):
-    """Stub: warehouse-shifting record a freight row may reference."""
-    reference_no = models.CharField(max_length=50, blank=True, default='')
-    shift_date = models.DateField(null=True, blank=True)
+    """Warehouse shifting — stock moving godown → godown inside one warehouse."""
+
+    REASON_CHOICES = (
+        ('DAMAGE', _('Damage')),
+        ('SPACE_OPTIMISATION', _('Space Optimisation')),
+        ('AUDIT', _('Audit')),
+        ('PRODUCTION', _('Production')),
+        ('OTHER', _('Other')),
+    )
+    APPROVAL_STATUS_CHOICES = (
+        ('DRAFT', _('Draft')),
+        ('PENDING_APPROVAL', _('Pending Approval')),
+        ('APPROVED', _('Approved')),
+        ('COMPLETED', _('Completed')),
+    )
+
+    shifting_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
+    warehouse = models.ForeignKey('core.Warehouse', on_delete=models.PROTECT, related_name='shiftings')
+    request_date = models.DateField(auto_now_add=True, db_index=True)
+    from_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, related_name='shiftings_from')
+    to_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, related_name='shiftings_to')
+    reason_code = models.CharField(max_length=30, choices=REASON_CHOICES)
+    other_reason = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=30, choices=APPROVAL_STATUS_CHOICES, default='DRAFT', db_index=True)
+    in_transit_flag = models.BooleanField(default=False)
 
     class Meta:
         app_label = 'inventory'
+        db_table = 'warehouse_shifting'
+        ordering = ['-request_date']
+        indexes = [
+            models.Index(fields=['warehouse', 'status']),
+            models.Index(fields=['-request_date']),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.shifting_no:
+            self.shifting_no = _next_doc_no(WarehouseShifting, 'shifting_no', 'WH-SHIFT')
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.reference_no or f'WHS-{self.pk}'
+        return self.shifting_no
+
+
+class ShiftingProduct(BaseModel):
+    """Products included in a warehouse shifting."""
+
+    shifting = models.ForeignKey(WarehouseShifting, on_delete=models.CASCADE, related_name='products')
+    product = models.ForeignKey('master.Product', on_delete=models.PROTECT)
+    batch = models.CharField(max_length=100, blank=True, default='')
+    quantity = models.DecimalField(max_digits=18, decimal_places=6, validators=[MinValueValidator(Decimal('0'))])
+    uom = models.CharField(max_length=50, blank=True, default='')
+
+    class Meta:
+        app_label = 'inventory'
+        db_table = 'shifting_product'
+
+    def __str__(self):
+        return f"{self.shifting.shifting_no} - {self.product}"
+
+
+class ShiftingFreightWageDraft(BaseModel):
+    """Freight and wage expenses attached to a warehouse shifting."""
+
+    shifting = models.ForeignKey(WarehouseShifting, on_delete=models.CASCADE, related_name='freight_wages')
+    expense_type = models.CharField(max_length=100, blank=True, default='')
+    vendor = models.ForeignKey('master.Vendor', on_delete=models.SET_NULL, null=True, blank=True)
+    amount = models.DecimalField(max_digits=15, decimal_places=2, validators=[MinValueValidator(Decimal('0'))])
+    payable_by = models.CharField(max_length=100, blank=True, default='')
+    approval_status = models.CharField(max_length=50, default='DRAFT')
+
+    class Meta:
+        app_label = 'inventory'
+        db_table = 'shifting_freight_wage_draft'
+
+    def __str__(self):
+        return f"{self.shifting.shifting_no} - {self.expense_type}"
+
+
+class StockMovementRequest(BaseModel):
+    """A request to move stock (Shifting or Transfer), raised and then approved,
+    then converted into the resulting Transfer / Shifting. Stock does NOT move
+    here — this is the request + approval layer that precedes it.
+    """
+
+    MOVEMENT_TYPE_CHOICES = (
+        ('SHIFTING', _('Shifting')),
+        ('TRANSFER', _('Transfer')),
+    )
+    STATUS_CHOICES = (
+        ('DRAFT', _('Draft')),
+        ('PENDING_APPROVAL', _('Pending Approval')),
+        ('APPROVED', _('Approved')),
+        ('CONVERTED', _('Converted')),
+        ('REJECTED', _('Rejected')),
+    )
+    REASON_CHOICES = (
+        ('PARTY_SAMPLE', _('Party Sample')),
+        ('LAB_USE', _('Lab Use')),
+        ('EXTRA_BAG', _('Extra Bag')),
+        ('OTHER', _('Others')),
+    )
+    LORRY_TYPE_CHOICES = (
+        ('COMPANY', _('Company Lorry')),
+        ('TRANSPORTER', _('Transporter Lorry')),
+    )
+
+    request_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
+    movement_type = models.CharField(max_length=20, choices=MOVEMENT_TYPE_CHOICES, default='TRANSFER', db_index=True)
+    company = models.ForeignKey('core.Company', on_delete=models.PROTECT, null=True, blank=True,
+                                related_name='stock_movement_requests')
+    from_warehouse = models.ForeignKey('core.Warehouse', on_delete=models.PROTECT, related_name='movement_requests_from')
+    from_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, related_name='movement_requests_from')
+    to_warehouse = models.ForeignKey('core.Warehouse', on_delete=models.PROTECT, related_name='movement_requests_to')
+    to_godown = models.ForeignKey('core.Godown', on_delete=models.PROTECT, related_name='movement_requests_to')
+    reason_code = models.CharField(max_length=30, choices=REASON_CHOICES, blank=True, default='')
+    other_reason = models.TextField(blank=True, default='')
+    work_order_ref = models.CharField(max_length=100, blank=True, default='')
+    lorry_type = models.CharField(max_length=20, choices=LORRY_TYPE_CHOICES, default='COMPANY')
+    coolie_wage = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'),
+                                      validators=[MinValueValidator(Decimal('0'))])
+    lorry_rent = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'),
+                                     validators=[MinValueValidator(Decimal('0'))])
+    transporter = models.ForeignKey('master.Transporter', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='movement_requests')
+    vehicle_no = models.CharField(max_length=50, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING_APPROVAL', db_index=True)
+    request_date = models.DateField(auto_now_add=True, db_index=True)
+    raised_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='raised_movement_requests')
+    approved_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='approved_movement_requests')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    converted_transfer = models.ForeignKey('inventory.StockTransferDC', on_delete=models.SET_NULL, null=True,
+                                           blank=True, related_name='+')
+    converted_shifting = models.ForeignKey('inventory.WarehouseShifting', on_delete=models.SET_NULL, null=True,
+                                           blank=True, related_name='+')
+    remarks = models.TextField(blank=True, default='')
+    audio_note = models.FileField(upload_to='stock_movement_audio/', null=True, blank=True)
+
+    class Meta:
+        app_label = 'inventory'
+        db_table = 'stock_movement_request'
+        ordering = ['-request_date', '-created_at']
+        indexes = [
+            models.Index(fields=['movement_type', 'status']),
+            models.Index(fields=['status', '-request_date']),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.request_no:
+            self.request_no = _next_doc_no(StockMovementRequest, 'request_no', 'SMR')
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.request_no
+
+
+class StockMovementRequestLine(BaseModel):
+    """One product line on a Stock Movement Request."""
+
+    request = models.ForeignKey(StockMovementRequest, on_delete=models.CASCADE, related_name='products')
+    product = models.ForeignKey('master.Product', on_delete=models.PROTECT, related_name='+')
+    category = models.CharField(max_length=30, blank=True, default='')
+    batch = models.CharField(max_length=100, blank=True, default='')
+    quantity = models.DecimalField(max_digits=18, decimal_places=6, validators=[MinValueValidator(Decimal('0'))])
+    uom = models.CharField(max_length=50, blank=True, default='')
+
+    class Meta:
+        app_label = 'inventory'
+        db_table = 'stock_movement_request_line'
+        ordering = ['request', 'product']
+
+    def __str__(self):
+        return f"{self.request.request_no} - {self.product}"
 
 
 class OpeningStock(BaseModel):

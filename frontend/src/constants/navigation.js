@@ -22,6 +22,7 @@ import {
   GitBranch, CalendarDays, ArrowDownLeft, ArrowUpRight, Wallet,
   TrendingUp, Database, BadgeCheck, Repeat, AlertTriangle, Archive,
   Coins, ScanLine, FlaskConical, Percent, Download, RotateCcw,
+  ArrowRightLeft, PackageOpen,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
@@ -232,12 +233,15 @@ export const NAV_SECTIONS = [
     tabLabel: 'Inventory',
     groupIcon: Repeat,
     items: [
-      // Standalone: only Stock + Stock Declarations are backed by endpoints here.
-      // Production Stock/Entries, Wages, Movement Requests, Transfers, Shifting,
-      // Job Work, Returns, Adjustments were removed — their backends aren't ported
-      // (they 404'd with raw Django error pages).
+      // Standalone: Stock + Stock Declarations, plus the stock-movement layer
+      // (Movement Requests → Transfers / Shifting) ported from production.
+      // Production Stock/Entries, Wages, Job Work, Returns, Adjustments remain
+      // removed — their backends aren't ported (they 404'd).
       { name: 'Stock', path: '/purchase/stock', module: 'Stock', icon: Box },
       { name: 'Stock Declarations', path: '/inventory/stock-declarations', icon: ClipboardCheck },
+      { name: 'Movement Requests', path: '/inventory/stock-movement', module: 'Stock Movement Request', icon: ArrowRightLeft },
+      { name: 'Transfers', path: '/inventory/transfers', module: 'Stock Transfer', icon: Truck },
+      { name: 'Shifting', path: '/inventory/shifting', module: 'Shifting', icon: PackageOpen },
     ],
   },
   {
