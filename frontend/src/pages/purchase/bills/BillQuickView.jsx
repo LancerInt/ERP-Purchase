@@ -338,12 +338,19 @@ export default function BillQuickView({ id, onClose, onOpenFull, onEdit, canEdit
           {/* Top bar */}
           <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 text-white"
             onClick={(e) => e.stopPropagation()}>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold truncate">{imageFiles[lightbox].name}</p>
-              <p className="text-[11px] text-white/60">
-                {attLabel(imageFiles[lightbox].category)}
-                {imageFiles.length > 1 && ` · ${lightbox + 1} of ${imageFiles.length}`}
-              </p>
+            <div className="flex items-center gap-3 min-w-0">
+              {/* Back — returns to the bill card (same as closing the viewer). */}
+              <button type="button" onClick={() => setLightbox(null)} aria-label="Back to bill"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[12px] font-medium shrink-0">
+                <ChevronLeft size={16} /> Back
+              </button>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold truncate">{imageFiles[lightbox].name}</p>
+                <p className="text-[11px] text-white/60">
+                  {attLabel(imageFiles[lightbox].category)}
+                  {imageFiles.length > 1 && ` · ${lightbox + 1} of ${imageFiles.length}`}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <a href={imageFiles[lightbox].url} target="_blank" rel="noopener noreferrer"
