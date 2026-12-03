@@ -1749,8 +1749,10 @@ export default function PurchaseWorkspace() {
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-slate-400 hover:text-slate-600 transition ml-2"><X size={16} /></button>
       </div>
 
-      {/* ── Nav bar (was the left sidebar; now horizontal group dropdowns) ── */}
-      <div className="flex items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0 overflow-x-auto no-scrollbar">
+      {/* ── Nav bar (was the left sidebar; now horizontal group dropdowns) ──
+          No overflow-x-auto here: it forces overflow-y:auto too, which clips the
+          absolutely-positioned group dropdowns. Let the row wrap instead. ── */}
+      <div className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0">
         {NAV_GROUPS.map(g => {
           const groupActive = g.title === activeGroupTitle;
           const open = openGroup === g.title;
@@ -1763,8 +1765,8 @@ export default function PurchaseWorkspace() {
               </button>
               {open && (
                 <>
-                  <div className="fixed inset-0 z-[5]" onClick={() => setOpenGroup(null)} />
-                  <div className="absolute left-0 top-full mt-1 z-10 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
+                  <div className="fixed inset-0 z-[60]" onClick={() => setOpenGroup(null)} />
+                  <div className="absolute left-0 top-full mt-1 z-[61] w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 max-h-[70vh] overflow-y-auto">
                     {g.items.map(item => {
                       const Icon = item.icon;
                       const isActive = activeSection === item.id;
