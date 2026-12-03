@@ -15,7 +15,7 @@ import {
   Tags, Calculator, BookOpen, Wrench, Handshake, Map,
   PanelLeftClose, PanelLeftOpen, GitBranch, XCircle,
   CalendarDays, ArrowDownLeft, ArrowUpRight, Wallet,
-  X, Search,
+  X, Search, SlidersHorizontal,
 } from 'lucide-react';
 import { NAV_SECTIONS as SIDEBAR_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
@@ -87,6 +87,11 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
   // MainLayout, remounting this Sidebar) and future sessions.
   const EXPANDED_SECTIONS_KEY = 'sidebar-expanded-sections';
   const NAV_SCROLL_KEY = 'sidebar-nav-scroll';
+  // Appearance (Theme + Layout) is collapsed by default so it doesn't eat the
+  // nav's vertical space; remembered per browser.
+  const [appearanceOpen, setAppearanceOpen] = useState(() => {
+    try { return localStorage.getItem('sidebar-appearance-open') === 'true'; } catch { return false; }
+  });
   const [collapsedSections, setCollapsedSections] = useState(() => {
     let expanded = {};
     try {
@@ -347,7 +352,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
     accessibleSections.sort((a, b) => sectionRank(a.id) - sectionRank(b.id));
   }
 
-  const sidebarWidth = isCollapsed ? 'w-16' : 'w-[260px]';
+  const sidebarWidth = isCollapsed ? 'w-16' : 'w-[190px]';
 
   const sectionContainsActive = (section) =>
     section.items.some((i) => isActive(i.path));
@@ -362,7 +367,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           Collapsed: the logo IS the expand button (tooltip'd). Expanded:
           brand on the left, a panel toggle on the right. The bottom
           "Collapse" button is kept as a secondary affordance. */}
-      <div className={`flex items-center h-16 border-b border-slate-100 shrink-0 ${isCollapsed ? 'justify-center px-2' : 'px-5'}`}>
+      <div className={`flex items-center h-16 border-b border-slate-100 shrink-0 ${isCollapsed ? 'justify-center px-2' : 'px-3.5'}`}>
         {isCollapsed ? (
           <Tooltip text="Expand sidebar" show>
             <button
@@ -383,7 +388,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
                 <span className="text-white font-bold text-sm">L</span>
               </div>
               <div className="min-w-0">
-                <h1 className="text-[15px] font-semibold text-slate-800 leading-tight truncate">Lancer ERP</h1>
+                <h1 className="text-[14px] font-semibold text-slate-800 leading-tight truncate">Lancer ERP</h1>
               </div>
             </div>
             <button
@@ -407,14 +412,14 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
             anchor rather than the footer; the unread count shows as a
             right-aligned pill when expanded and as a badge on the bell
             when collapsed so it survives the icon-only state. */}
-        <div className="px-2 pb-2 mb-1 border-b border-slate-100">
+        <div className={`pb-2 mb-1 border-b border-slate-100 ${isCollapsed ? 'px-2' : 'px-1.5'}`}>
           <Tooltip text={unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications'} show={isCollapsed}>
             <button
               onClick={() => navigate('/notifications')}
               data-sidebar-active={isActive('/notifications') ? 'true' : undefined}
               aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-              className={`w-full flex items-center gap-2.5 rounded-lg transition-colors duration-100
-                ${isCollapsed ? 'justify-center px-2 py-2' : 'px-3 py-[7px]'}
+              className={`w-full flex items-center gap-1.5 rounded-lg transition-colors duration-100
+                ${isCollapsed ? 'justify-center px-2 py-2' : 'px-2 py-[7px]'}
                 ${isActive('/notifications')
                   ? 'bg-primary-50 text-primary-700 font-medium'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}
@@ -432,7 +437,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
                   </span>
                 )}
               </span>
-              {!isCollapsed && <span className="text-[13px] flex-1 text-left">Notifications</span>}
+              {!isCollapsed && <span className="text-[12.5px] flex-1 text-left">Notifications</span>}
               {!isCollapsed && unreadCount > 0 && (
                 <span className="min-w-[20px] h-5 px-1.5 flex items-center justify-center text-[11px] font-bold text-white bg-red-500 rounded-full">
                   {unreadCount > 99 ? '99+' : unreadCount}
@@ -450,7 +455,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
             {section.label && !isCollapsed && (
               <button
                 onClick={() => toggleSection(section.id)}
-                className="w-full flex items-center justify-between px-5 pt-4 pb-1.5 group cursor-pointer"
+                className="w-full flex items-center justify-between px-3 pt-4 pb-1.5 group cursor-pointer"
                 aria-expanded={!collapsedSections[section.id]}
               >
                 {/* Tint the label of the module that owns the active route
@@ -492,7 +497,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
                 collapsedSections even when collapsed, so the icon rail was
                 blank for any module the user hadn't expanded.) */}
             {(isCollapsed || !collapsedSections[section.id]) && (
-              <div className="space-y-0.5 px-2">
+              <div className={`space-y-0.5 ${isCollapsed ? 'px-2' : 'px-1.5'}`}>
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.path);
@@ -502,8 +507,8 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
                       <button
                         onClick={() => navigate(item.path)}
                         data-sidebar-active={active ? 'true' : undefined}
-                        className={`w-full flex items-center gap-2.5 rounded-lg transition-colors duration-100 group/item
-                          ${isCollapsed ? 'justify-center px-2 py-2' : 'px-3 py-[7px]'}
+                        className={`w-full flex items-center gap-1.5 rounded-lg transition-colors duration-100 group/item
+                          ${isCollapsed ? 'justify-center px-2 py-2' : 'px-2 py-[7px]'}
                           ${active
                             ? 'bg-primary-50 text-primary-700 font-medium'
                             : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -511,12 +516,12 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
                         `}
                       >
                         <Icon
-                          size={18}
+                          size={17}
                           strokeWidth={active ? 2 : 1.5}
                           className={`shrink-0 ${active ? 'text-primary-600' : 'text-slate-400 group-hover/item:text-slate-600'}`}
                         />
                         {!isCollapsed && (
-                          <span className={`text-[13px] truncate ${active ? 'font-medium' : ''}`}>
+                          <span className={`text-[12.5px] truncate ${active ? 'font-medium' : ''}`}>
                             {item.name}
                           </span>
                         )}
@@ -542,17 +547,37 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
           bar. No-ops on devices without an inset. */}
       <div className="shrink-0 border-t border-slate-100 pb-safe">
         {/* Collapse toggle */}
-        {/* Appearance: accent theme + navigation layout (sidebar / top nav). */}
+        {/* Appearance: accent theme + navigation layout (sidebar / top nav).
+            Collapsed by default so it doesn't eat the nav's vertical space —
+            click the header to expand. */}
         {!isCollapsed && (
-          <div className="px-4 pt-2 pb-1 flex flex-col gap-1.5 border-t border-slate-100">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
-              <ThemeSwitcher className="ml-auto" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Layout</span>
-              <NavLayoutSwitcher className="ml-auto" />
-            </div>
+          <div className="border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setAppearanceOpen((o) => {
+                const next = !o;
+                try { localStorage.setItem('sidebar-appearance-open', String(next)); } catch { /* ignore */ }
+                return next;
+              })}
+              aria-expanded={appearanceOpen}
+              className="w-full flex items-center gap-2 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
+            >
+              <SlidersHorizontal size={13} strokeWidth={1.8} />
+              <span>Appearance</span>
+              <ChevronDown size={13} className={`ml-auto transition-transform ${appearanceOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {appearanceOpen && (
+              <div className="px-3.5 pb-2 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Theme</span>
+                  <ThemeSwitcher />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Layout</span>
+                  <NavLayoutSwitcher className="w-full" fitSidebar />
+                </div>
+              </div>
+            )}
           </div>
         )}
         <div className={`px-2 py-2 ${isCollapsed ? 'flex justify-center' : ''}`}>
@@ -565,7 +590,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
               `}
             >
               {isCollapsed ? <PanelLeftOpen size={18} strokeWidth={1.5} /> : <PanelLeftClose size={18} strokeWidth={1.5} />}
-              {!isCollapsed && <span className="text-[13px]">Collapse</span>}
+              {!isCollapsed && <span className="text-[12.5px]">Collapse</span>}
             </button>
           </Tooltip>
         </div>
@@ -619,7 +644,7 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
               `}
             >
               <LogOut size={18} strokeWidth={1.5} className="shrink-0" />
-              {!isCollapsed && <span className="text-[13px]">Logout</span>}
+              {!isCollapsed && <span className="text-[12.5px]">Logout</span>}
             </button>
           </Tooltip>
         </div>
