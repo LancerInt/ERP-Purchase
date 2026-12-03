@@ -229,6 +229,7 @@ const ExpenseRegisterPage = lazy(() => import('./pages/expenses/register/index.j
 const SpendByCategoryPage = lazy(() => import('./pages/expenses/spend-by-category/index.jsx'));
 const ConsumablesPage = lazy(() => import('./pages/expenses/consumables/index.jsx'));
 const ExpenseBillsPage = lazy(() => import('./pages/expenses/bills/index.jsx'));
+const ExpenseWorkspace = lazy(() => import('./pages/expenses/workspace/index.jsx'));
 const SalesOrders = lazy(() => import('./pages/sales/orders/index.jsx'));
 const DispatchChallan = lazy(() => import('./pages/sales/dc/index.jsx'));
 const SalesInvoice = lazy(() => import('./pages/sales/invoices/index.jsx'));
@@ -921,6 +922,7 @@ function App() {
           {/* ========== EXPENSES ========== */}
           <Route path="/expenses/imprest" element={<ProtectedRoute module="Imprest"><ImprestPage /></ProtectedRoute>} />
           <Route path="/expenses/voucher" element={<ProtectedRoute module="Voucher"><VoucherPage /></ProtectedRoute>} />
+          <Route path="/expenses/workspace" element={<ProtectedRoute module="Expense Register"><ExpenseWorkspace /></ProtectedRoute>} />
           <Route path="/expenses/analytics" element={<ProtectedRoute module="Expense Register"><ExpenseAnalyticsPage /></ProtectedRoute>} />
           <Route path="/expenses/register" element={<ProtectedRoute module="Expense Register"><ExpenseRegisterPage /></ProtectedRoute>} />
           <Route path="/expenses/spend-by-category" element={<ProtectedRoute module="Expense Register"><SpendByCategoryPage /></ProtectedRoute>} />

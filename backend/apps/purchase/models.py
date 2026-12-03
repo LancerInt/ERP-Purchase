@@ -5281,6 +5281,83 @@ class ExpenseVoucher(BaseModel):
         return f'{self.voucher_no} {self.ledger_name} {self.amount}'
 
 
+class ExpenseEntry(BaseModel):
+    """A staff-entered expense, booked against a Direct/Indirect expense ledger.
+
+    Distinct from ExpenseVoucher (Tally-imported, read-only) and from VendorBill:
+    this is the ERP's own expense-entry record. It feeds the "ERP" column of the
+    By-Category Direct/Indirect tree (grouped by group_type + sub_category) and
+    rides the same acknowledge → entered-in-Tally lifecycle as PaymentMade.
+    """
+    GROUP_CHOICES = (
+        ('DIRECT', 'Direct Expenses'),
+        ('INDIRECT', 'Indirect Expenses'),
+    )
+    MODE_CHOICES = (
+        ('BANK', 'Bank'),
+        ('CASH', 'Cash'),
+        ('UPI', 'UPI'),
+        ('CREDIT', 'Credit (payable)'),
+    )
+    STATUS_CHOICES = (
+        ('DRAFT', 'Draft'),
+        ('SUBMITTED', 'Submitted'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    )
+
+    entry_no = models.CharField(max_length=30, unique=True, db_index=True, editable=False)
+    company = models.ForeignKey('core.Company', on_delete=models.PROTECT, related_name='expense_entries')
+    group_type = models.CharField(max_length=10, choices=GROUP_CHOICES, db_index=True)
+    sub_category = models.CharField(max_length=60, blank=True, default='', db_index=True)
+    ledger_name = models.CharField(max_length=200, db_index=True)
+    expense_date = models.DateField(db_index=True)
+    amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'),
+                                 validators=[MinValueValidator(Decimal('0'))])
+    payment_mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='BANK')
+    ref_no = models.CharField(max_length=60, blank=True, default='')
+    narration = models.TextField(blank=True, default='')
+    attachment = models.FileField(upload_to='expense_entries/', null=True, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='SUBMITTED', db_index=True)
+    # Reuses the payment acknowledge -> entered-in-Tally lifecycle.
+    ack_status = models.CharField(max_length=20, blank=True, default='PENDING_ACK', db_index=True)
+    acknowledged_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL, null=True, blank=True,
+                                        related_name='acknowledged_expense_entries')
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    tally_entered_at = models.DateTimeField(null=True, blank=True)
+    tally_voucher_no = models.CharField(max_length=50, blank=True, default='')
+    raised_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='raised_expense_entries')
+
+    class Meta:
+        db_table = 'purchase_expense_entry'
+        ordering = ['-expense_date', '-created_at']
+        indexes = [
+            models.Index(fields=['company', 'group_type', 'status']),
+            models.Index(fields=['company', 'sub_category']),
+            models.Index(fields=['expense_date']),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.entry_no:
+            from datetime import datetime as _dt
+            from django.db.models import Max
+            yr = (self.expense_date or _dt.now().date()).year
+            prefix = f'EXP-{yr}-'
+            last = (ExpenseEntry.objects
+                    .filter(entry_no__startswith=prefix)
+                    .aggregate(m=Max('entry_no'))['m'])
+            try:
+                nxt = int(last.split('-')[-1]) + 1 if last else 1
+            except (ValueError, IndexError):
+                nxt = 1
+            self.entry_no = f'{prefix}{nxt:05d}'
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.entry_no} {self.ledger_name} {self.amount}'
+
+
 class TallyGroupsCache(models.Model):
     """Last successfully-fetched Tally chart-of-accounts group hierarchy,
     per Tally company (see tally_purchase.fetch_groups).

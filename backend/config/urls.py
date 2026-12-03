@@ -45,6 +45,7 @@ from purchase.dashboard_views import (
 from purchase.freight_overview_views import FreightOverviewView
 from purchase.freight_workspace_views import FreightWorkspaceView, FreightLedgerView
 from purchase.msme_views import MsmeComplianceView
+from purchase.expense_entry_views import ExpenseEntryViewSet
 from purchase.category_views import (
     PurchaseByCategoryView, PurchaseByCategoryItemsView, ExpenseVouchersView,
 )
@@ -104,6 +105,7 @@ router.register(r'brokers', BrokerViewSet, basename='broker')
 router.register(r'machinery-divisions', MachineryDivisionViewSet, basename='machinery-division')
 router.register(r'machinery-expenses', MachineryExpenseViewSet, basename='machinery-expense')
 router.register(r'expense-categories', ExpenseCategoryViewSet, basename='expense-category')
+router.register(r'purchase/expense-entries', ExpenseEntryViewSet, basename='expense-entry')
 router.register(r'product-attachments', MasterAttachmentViewSet, basename='product-attachment')
 
 # Bank accounts (for the payment "paid from" picker)

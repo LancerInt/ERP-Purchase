@@ -265,6 +265,7 @@ export const NAV_SECTIONS = [
     tabLabel: 'Expenses',
     groupIcon: Coins,
     items: [
+      { name: 'Expense Workspace', path: '/expenses/workspace', module: 'Expense Register', icon: Coins },
       { name: 'Analytics', path: '/expenses/analytics', module: 'Expense Register', icon: BarChart3 },
       { name: 'Expenses', path: '/purchase/expenses', module: 'Expense Register', icon: Coins },
       { name: 'Expense Bills', path: '/expenses/bills', module: 'Expense Register', icon: Receipt },
