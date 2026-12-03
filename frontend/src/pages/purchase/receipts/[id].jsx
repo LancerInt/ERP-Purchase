@@ -1,9 +1,9 @@
 import CustomDatePicker from "@/components/ui/CustomDatePicker";
 import CustomSelect from "@/components/ui/CustomSelect";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Pencil, Save, X, Plus, Trash2, Truck, FileText, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Pencil, Save, X, Plus, Trash2, Truck, FileText, CheckCircle2, ArrowLeft, Camera } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
 
 import StatusBadge from '../../../components/common/StatusBadge';
@@ -446,8 +446,6 @@ export default function ReceiptAdviceDetail() {
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{receipt.receipt_advice_no || 'Receipt Advice'}</h1>
             <StatusBadge status={receipt.approval_status === 'APPROVED' ? 'Approved' : 'Draft'} />
             <div className="hidden sm:flex items-center gap-1.5 ml-1">
-              {receipt.receipt_type === 'INTERSHIFTING' && <span className="px-2 py-0.5 rounded bg-violet-50 text-[10px] font-semibold text-violet-700 border border-violet-200">Intershifting</span>}
-              {receipt.receipt_type === 'BRANCH_TRANSFER' && <span className="px-2 py-0.5 rounded bg-teal-50 text-[10px] font-semibold text-teal-700 border border-teal-200">Branch Transfer</span>}
               {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
               {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
               {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
@@ -462,8 +460,6 @@ export default function ReceiptAdviceDetail() {
 
         {/* Mobile chips row */}
         <div className="flex sm:hidden items-center gap-1.5 flex-wrap ml-7">
-          {receipt.receipt_type === 'INTERSHIFTING' && <span className="px-2 py-0.5 rounded bg-violet-50 text-[10px] font-semibold text-violet-700 border border-violet-200">Intershifting</span>}
-          {receipt.receipt_type === 'BRANCH_TRANSFER' && <span className="px-2 py-0.5 rounded bg-teal-50 text-[10px] font-semibold text-teal-700 border border-teal-200">Branch Transfer</span>}
           {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
           {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
           {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
@@ -601,12 +597,6 @@ export default function ReceiptAdviceDetail() {
                 <div className="shrink-0">
                   <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">Local Freight</p>
                   <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">₹{receipt.local_freight}</p>
-                </div>
-                )}
-                {receipt.godown_name && receipt.receipt_type !== 'PURCHASE' && (
-                <div className="shrink-0">
-                  <p style={{ fontSize: 9, lineHeight: '12px', letterSpacing: '0.05em' }} className="font-semibold text-slate-400 uppercase whitespace-nowrap">To Godown</p>
-                  <p style={{ fontSize: 12, lineHeight: '16px' }} className="font-medium text-slate-800 whitespace-nowrap">{receipt.godown_name}</p>
                 </div>
                 )}
                 {receipt.eway_bill_no && (

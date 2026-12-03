@@ -1781,6 +1781,47 @@ class ReceiptAdvice(BaseModel):
         help_text='Internal challan/slip reference (IST).',
     )
 
+    # ── Branch Transfer photo verification ─────────────────────────────
+    TRANSFER_VERIFY_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('APPROVED', _('Approved')),
+        ('REJECTED', _('Rejected')),
+    )
+    AI_MATCH_STATUS_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('MATCHED', _('Matched')),
+        ('MISMATCHED', _('Mismatched')),
+        ('ERROR', _('Error')),
+    )
+    manual_verify_status = models.CharField(
+        max_length=20, choices=TRANSFER_VERIFY_CHOICES,
+        default='PENDING',
+        help_text='Manual verification of dispatch vs arrival lorry photos.',
+    )
+    manual_verified_by = models.ForeignKey(
+        'core.StakeholderUser', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='verified_transfers',
+    )
+    manual_verified_at = models.DateTimeField(null=True, blank=True)
+    manual_verify_remarks = models.TextField(
+        blank=True, default='',
+        help_text='Remarks from the person who manually verified the photos.',
+    )
+    ai_match_status = models.CharField(
+        max_length=20, choices=AI_MATCH_STATUS_CHOICES,
+        default='PENDING',
+        help_text='AI verification result comparing dispatch vs arrival photos.',
+    )
+    ai_match_score = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text='AI similarity score (0-100).',
+    )
+    ai_match_details = models.JSONField(
+        null=True, blank=True,
+        help_text='AI match details — OCR results, visual similarity breakdown.',
+    )
+    ai_matched_at = models.DateTimeField(null=True, blank=True)
+
     receipt_source = models.CharField(
         max_length=20,
         choices=RECEIPT_SOURCE_CHOICES,
@@ -1883,6 +1924,44 @@ class ReceiptAdvice(BaseModel):
             for r in ReceiptLine.objects.filter(receipt_id__in=ids)
             .values('receipt_id').annotate(total=models.Sum(received_qty_expr()))
         }
+
+
+class TransferPhoto(BaseModel):
+    """Photos taken of the lorry at dispatch (From Warehouse) and arrival
+    (To Warehouse) for Branch Transfer verification."""
+
+    PHOTO_TYPE_CHOICES = (
+        ('DISPATCH', _('Dispatch — From Warehouse')),
+        ('ARRIVAL', _('Arrival — To Warehouse')),
+    )
+    receipt = models.ForeignKey(
+        ReceiptAdvice, on_delete=models.CASCADE,
+        related_name='transfer_photos',
+    )
+    photo = models.ImageField(
+        upload_to='transfer_photos/%Y/%m/',
+        help_text='Photo of the lorry (number plate, stickers, branding).',
+    )
+    photo_type = models.CharField(
+        max_length=20, choices=PHOTO_TYPE_CHOICES, db_index=True,
+    )
+    uploaded_by = models.ForeignKey(
+        'core.StakeholderUser', on_delete=models.SET_NULL,
+        null=True, blank=True,
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    remarks = models.CharField(
+        max_length=255, blank=True, default='',
+        help_text='Optional note about the photo.',
+    )
+
+    class Meta:
+        ordering = ['uploaded_at']
+        verbose_name = _('Transfer Photo')
+        verbose_name_plural = _('Transfer Photos')
+
+    def __str__(self):
+        return f"{self.get_photo_type_display()} — {self.receipt}"
 
 
 class ReceiptLine(BaseModel):
