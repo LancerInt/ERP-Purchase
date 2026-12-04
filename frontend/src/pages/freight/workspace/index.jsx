@@ -125,8 +125,8 @@ function TD({ children, right, bold, color, colSpan }) {
 const Pill = ({ children, tone }) => {
   const c = {
     rcm: 'bg-violet-50 text-violet-700', fwd: 'bg-slate-100 text-slate-500',
-    msme: 'bg-indigo-50 text-indigo-700', inw: 'bg-indigo-600 text-white',
-    loc: 'bg-indigo-50 text-indigo-700 border border-indigo-100', out: 'bg-amber-50 text-amber-700',
+    msme: 'bg-primary-50 text-primary-700', inw: 'bg-primary-600 text-white',
+    loc: 'bg-primary-50 text-primary-700 border border-primary-100', out: 'bg-amber-50 text-amber-700',
   }[tone] || 'bg-slate-100 text-slate-600';
   return <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[8px] font-bold uppercase ${c}`}>{children}</span>;
 };
@@ -138,7 +138,7 @@ function Bars({ data }) {
         <div key={i} className="grid grid-cols-[130px_1fr_90px] items-center gap-2.5 text-[11px]">
           <span className="text-slate-600 font-semibold truncate">{d.label}</span>
           <span className="h-3.5 bg-slate-100 rounded overflow-hidden">
-            <span className="block h-full bg-gradient-to-r from-indigo-400 to-indigo-600 rounded" style={{ width: `${num(d.value) / max * 100}%` }} />
+            <span className="block h-full bg-gradient-to-r from-primary-400 to-primary-600 rounded" style={{ width: `${num(d.value) / max * 100}%` }} />
           </span>
           <span className="text-right tabular-nums font-bold text-slate-600">{fmtINR(d.value)}</span>
         </div>
@@ -177,7 +177,7 @@ function TaxPill({ mode }) {
 
 // Ledger voucher-type pill.
 function VchPill({ type }) {
-  const cls = { Advice: 'bg-rose-50 text-rose-700', Payment: 'bg-emerald-50 text-emerald-700' }[type] || 'bg-indigo-50 text-indigo-700';
+  const cls = { Advice: 'bg-rose-50 text-rose-700', Payment: 'bg-emerald-50 text-emerald-700' }[type] || 'bg-primary-50 text-primary-700';
   return <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded ${cls}`}>{type}</span>;
 }
 // Sortable table header (click to toggle asc/desc).
@@ -188,7 +188,7 @@ function STH({ children, right, sortKey, sort, onSort }) {
       className={`${right ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0 cursor-pointer select-none hover:bg-slate-200/70`}>
       <span className={`inline-flex items-center gap-1 ${right ? 'flex-row-reverse' : ''}`}>
         {children}
-        <span className={`text-[8px] ${active ? 'text-indigo-600' : 'text-slate-300'}`}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▲'}</span>
+        <span className={`text-[8px] ${active ? 'text-primary-600' : 'text-slate-300'}`}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▲'}</span>
       </span>
     </th>
   );
@@ -212,7 +212,7 @@ function AttachmentCell({ onView, has }) {
   if (!has) return <span className="text-slate-300 text-[11px]">—</span>;
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); onView(); }}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 hover:border-indigo-400 hover:text-indigo-800 hover:bg-indigo-50 transition">
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-primary-600 hover:border-primary-400 hover:text-primary-800 hover:bg-primary-50 transition">
       <ImageIcon size={12} /> View
     </button>
   );
@@ -248,7 +248,7 @@ function FreightSlipView({ advice, onClose }) {
             <div className="text-[11px] text-slate-500 truncate">{advice.transporter} · {advice.direction} · {fmtRup(advice.amount)}</div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            {url && <a href={url} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Open ↗</a>}
+            {url && <a href={url} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-primary-600 hover:text-primary-800">Open ↗</a>}
             <button onClick={onClose} className="text-slate-400 hover:text-slate-700"><X size={18} /></button>
           </div>
         </div>
@@ -282,7 +282,7 @@ function ViewToggle({ value, onChange }) {
     <div className="inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5 h-[30px]">
       {[['slips', 'Slip-wise'], ['tpt', 'Transporter-wise']].map(([k, lbl]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
-          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
           {lbl}
         </button>
       ))}
@@ -308,7 +308,7 @@ function TptExpandTable({ groups, openKey, onToggle, dueCol, emptyText, onSlip }
                 className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                 <TD bold>
                   <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                  {g.name}{g.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}
+                  {g.name}{g.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}
                 </TD>
                 <TD right>{g.advices.length}</TD>
                 {dueCol
@@ -354,6 +354,13 @@ export default function FreightWorkspace() {
 
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
   const [profileCollapsed, setProfileCollapsed] = useState(false);
+  // Collapse the left sidebar to give the content max width. Persisted per browser.
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try { return localStorage.getItem('fw-sidebar-open') !== '0'; } catch { return true; }
+  });
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((v) => { const n = !v; try { localStorage.setItem('fw-sidebar-open', n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  }, []);
   const [expandedGroups, setExpandedGroups] = useState(() =>
     Object.fromEntries(NAV_GROUPS.map((g) => [g.title, true])));
   const [activeSection, setActiveSection] = useState('overview');
@@ -512,7 +519,7 @@ export default function FreightWorkspace() {
   }, [data, activeSection, byType, transporters, advicesAll, ledger, ledgerView, upWindow, companyName]);
 
   const tiles = useMemo(() => ([
-    { label: 'Total Freight', value: fmtINR(totalFreight), sub: `${data?.advice_count || 0} advices`, borderColor: 'border-indigo-400', color: 'text-indigo-600' },
+    { label: 'Total Freight', value: fmtINR(totalFreight), sub: `${data?.advice_count || 0} advices`, borderColor: 'border-primary-400', color: 'text-primary-600' },
     { label: 'Paid', value: fmtINR(paid), sub: 'settled', borderColor: 'border-emerald-400', color: 'text-emerald-600' },
     { label: 'Payable', value: fmtINR(payable), sub: 'open', borderColor: 'border-amber-400', color: 'text-amber-600' },
     { label: 'RCM GST 5%', value: fmtINR(rcmGst), sub: 'govt · ITC claimable', borderColor: 'border-violet-400', color: 'text-violet-600' },
@@ -550,7 +557,7 @@ export default function FreightWorkspace() {
                   <TD><TaxPill mode={t.tax_mode || (t.rcm ? 'RCM' : 'FWD')} /></TD>
                   <TD>{t.is_msme ? <Pill tone="msme">MSME</Pill> : '—'}</TD>
                   <TD right>{num(t.trips)}</TD>
-                  <TD right bold color="text-indigo-700">{fmtRup(t.amount)}</TD>
+                  <TD right bold color="text-primary-700">{fmtRup(t.amount)}</TD>
                   <TD right color="text-emerald-600">{fmtRup(t.paid)}</TD>
                   <TD right color={num(t.outstanding) > 0 ? 'text-amber-600' : 'text-slate-500'}>{fmtRup(t.outstanding)}</TD>
                 </tr>
@@ -630,7 +637,7 @@ export default function FreightWorkspace() {
                       <TD right color={num(r.local) ? 'text-sky-700' : 'text-slate-300'}>{num(r.local) ? fmtRup(r.local) : '—'}</TD>
                       <TD right color={num(r.outward) ? 'text-amber-700' : 'text-slate-300'}>{num(r.outward) ? fmtRup(r.outward) : '—'}</TD>
                       <TD right>{fmtRup(r.avg)}</TD>
-                      <TD right bold color="text-indigo-700">{fmtRup(r.amount)}</TD>
+                      <TD right bold color="text-primary-700">{fmtRup(r.amount)}</TD>
                     </tr>
                     {open && (
                       <tr>
@@ -704,7 +711,7 @@ export default function FreightWorkspace() {
                 <tbody>
                   {rows.map((a, i) => (
                     <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                      <TD bold>{a.transporter}{a.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                      <TD bold>{a.transporter}{a.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                       <TD>{a.advice_no}</TD>
                       <TD><Pill tone={a.direction === 'Inward' ? 'inw' : a.direction === 'Local' ? 'loc' : 'out'}>{a.direction}</Pill></TD>
                       <TD right color={a.due_in < 0 ? 'text-red-600' : 'text-emerald-600'}>{a.due_in < 0 ? `${-a.due_in}d late` : `in ${a.due_in}d`}</TD>
@@ -732,7 +739,7 @@ export default function FreightWorkspace() {
             <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
               {WINDOWS.map(([k, lbl]) => (
                 <div key={k} onClick={() => setUpWindow(upWindow === k ? '' : k)}
-                  className={`cursor-pointer bg-white rounded-lg border p-2.5 text-center transition ${upWindow === k ? 'border-indigo-500 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'}`}>
+                  className={`cursor-pointer bg-white rounded-lg border p-2.5 text-center transition ${upWindow === k ? 'border-primary-500 ring-1 ring-primary-200' : 'border-slate-200 hover:border-primary-300'}`}>
                   <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{lbl}</div>
                   <div className="text-base font-extrabold text-amber-600 tabular-nums mt-0.5">{fmtINR(winTotal(Number(k)))}</div>
                 </div>
@@ -742,7 +749,7 @@ export default function FreightWorkspace() {
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Upcoming payables <span className="text-slate-400 font-medium normal-case">· {tptCount} transporters</span></div>
               <div className="flex items-center gap-2">
                 <select value={upWindow} onChange={(e) => setUpWindow(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[140px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-[140px]">
                   <option value="">All upcoming</option>
                   {WINDOWS.map(([k, lbl]) => <option key={k} value={k}>{lbl}</option>)}
                 </select>
@@ -760,7 +767,7 @@ export default function FreightWorkspace() {
                 <tbody>
                   {rows.map((a, i) => (
                     <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                      <TD bold>{a.transporter}{a.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                      <TD bold>{a.transporter}{a.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                       <TD>{a.advice_no}</TD>
                       <TD><Pill tone={a.direction === 'Inward' ? 'inw' : a.direction === 'Local' ? 'loc' : 'out'}>{a.direction}</Pill></TD>
                       <TD right color="text-emerald-600">in {a.due_in}d</TD>
@@ -865,7 +872,7 @@ export default function FreightWorkspace() {
         return (
           <div>
             <div className="grid grid-cols-3 gap-2 mb-4">
-              <Card label="MSME transporters" value={msme.length} sub={`of ${total}`} color="text-indigo-600" />
+              <Card label="MSME transporters" value={msme.length} sub={`of ${total}`} color="text-primary-600" />
               <Card label="With outstanding" value={msme.filter((t) => num(t.outstanding) > 0).length} sub="45-day rule applies" color="text-red-600" borderColor="border-red-400" />
               <Card label="Clear" value={msme.filter((t) => num(t.outstanding) === 0).length} sub="nothing owed" color="text-emerald-600" borderColor="border-emerald-400" />
             </div>
@@ -929,7 +936,7 @@ export default function FreightWorkspace() {
                 </tr>
               </tbody>
             </SummaryCard>
-            <div className="bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-3 text-[11.5px] text-indigo-800 leading-relaxed mt-3">
+            <div className="bg-primary-50 border border-primary-100 rounded-lg px-4 py-3 text-[11.5px] text-primary-800 leading-relaxed mt-3">
               <b>GTA RCM rules:</b> On GTA freight where the transporter has <b>not</b> opted forward charge, GST is not paid to the transporter — you self-invoice, pay <b>5%</b> under reverse charge, and claim it back as ITC. A GTA that filed <b>Annexure V</b> bills GST forward (5% no-ITC, or 18% with ITC). A <b>non-GTA</b> individual truck owner is <b>exempt</b> — no GST either way.
             </div>
           </div>
@@ -949,7 +956,7 @@ export default function FreightWorkspace() {
         );
       }
       case 'ledger': {
-        if (ledgerLoading) return <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading ledger…</span></div>;
+        if (ledgerLoading) return <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading ledger…</span></div>;
         const rows = ledger?.results || [];
         const tptRows = ledger?.transporters || [];
         const tot = ledger?.totals || {};
@@ -960,9 +967,9 @@ export default function FreightWorkspace() {
               <div className="flex items-center gap-2">
                 <div className="inline-flex bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5">
                   <button type="button" onClick={() => setLedgerView('bill')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'bill' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-indigo-600'}`}>Advice-wise</button>
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'bill' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:text-primary-600'}`}>Advice-wise</button>
                   <button type="button" onClick={() => setLedgerView('tpt')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'tpt' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-indigo-600'}`}>Transporter-wise</button>
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'tpt' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:text-primary-600'}`}>Transporter-wise</button>
                 </div>
                 <span className="text-[11px] text-slate-400 font-medium">{tot.transporter_count || 0} transporters · {tot.voucher_count || 0} vouchers</span>
               </div>
@@ -1059,7 +1066,7 @@ export default function FreightWorkspace() {
         if (!p.sampled) return <div className="bg-white rounded-lg border border-slate-300 shadow-sm p-6 text-center text-sm text-slate-500">No settled advices with recorded payment dates in this window yet.</div>;
         return (
           <div className="grid grid-cols-3 gap-2">
-            <Card label="Avg days to pay" value={p.avg_days ?? '—'} sub="advice → payment" color="text-indigo-600" />
+            <Card label="Avg days to pay" value={p.avg_days ?? '—'} sub="advice → payment" color="text-primary-600" />
             <Card label="On-time %" value={p.on_time_pct != null ? `${p.on_time_pct}%` : '—'} sub="within 30 days" color="text-emerald-600" borderColor="border-emerald-400" />
             <Card label="Slowest" value={p.slowest_days ?? '—'} sub="days" />
           </div>
@@ -1092,11 +1099,11 @@ export default function FreightWorkspace() {
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px] leading-relaxed">
       {/* ── Top bar ── */}
       <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-600 transition"><ChevronLeft size={18} /></button>
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
         <div className="relative flex-1 min-w-0">
           <button type="button" onClick={() => setCompanyMenuOpen((o) => !o)}
             className="flex items-center gap-2.5 max-w-full rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-primary-50/70 transition">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
             <div className="min-w-0 text-left">
               <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">
                 {companyName}
@@ -1117,9 +1124,9 @@ export default function FreightWorkspace() {
                   return (
                     <button key={cid || 'all'} type="button"
                       onClick={() => { setCompany(cid); setCompanyMenuOpen(false); }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left hover:bg-indigo-50 ${isActive ? 'text-indigo-700 font-semibold bg-indigo-50/60' : 'text-slate-700'}`}>
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left hover:bg-primary-50 ${isActive ? 'text-primary-700 font-semibold bg-primary-50/60' : 'text-slate-700'}`}>
                       <span className="truncate">{nm}</span>
-                      {isActive && <Check size={14} className="text-indigo-600 flex-shrink-0" />}
+                      {isActive && <Check size={14} className="text-primary-600 flex-shrink-0" />}
                     </button>
                   );
                 })}
@@ -1128,28 +1135,33 @@ export default function FreightWorkspace() {
           )}
         </div>
         <div className="hidden md:flex items-center gap-3.5 text-[11px] font-medium text-slate-600">
-          <span>Freight <b className="ml-1 text-indigo-600">{fmtINR(totalFreight)}</b></span>
+          <span>Freight <b className="ml-1 text-primary-600">{fmtINR(totalFreight)}</b></span>
           <span>Paid <b className="ml-1 text-emerald-600">{fmtINR(paid)}</b></span>
           <span>Payable <b className="ml-1 text-amber-600">{fmtINR(payable)}</b></span>
           {rcmGst > 0 && <span>RCM GST <b className="ml-1 text-violet-600">{fmtINR(rcmGst)}</b></span>}
         </div>
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-slate-400 hover:text-slate-600 transition ml-2"><X size={16} /></button>
+        <button onClick={toggleSidebar} title={sidebarOpen ? 'Collapse menu' : 'Expand menu'}
+          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-2">
+          <ChevronLeft size={18} className={`transition-transform ${sidebarOpen ? '' : 'rotate-180'}`} />
+        </button>
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
       </div>
 
       <div className="flex flex-1 min-h-0">
         {/* ── Sidebar ── */}
+        {sidebarOpen && (
         <div className="flex-shrink-0 w-[250px] bg-white border-r-2 border-slate-200 flex flex-col overflow-hidden">
           <div className="p-3 border-b border-slate-100 flex-shrink-0">
             <button onClick={() => setProfileCollapsed(!profileCollapsed)}
-              className="w-full flex items-center justify-between text-[10px] font-semibold text-indigo-600">
-              <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Company Profile</span>
+              className="w-full flex items-center justify-between text-[10px] font-semibold text-primary-600">
+              <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-primary-500"></span> Company Profile</span>
               <ChevronDown size={10} className={`text-slate-400 transition-transform ${profileCollapsed ? '-rotate-90' : ''}`} />
             </button>
             <div className={`overflow-hidden transition-all duration-200 ${profileCollapsed ? 'max-h-0 opacity-0' : 'max-h-[500px] opacity-100 mt-2'}`}>
               <div className="space-y-1 text-[11px]">
                 <div className="flex justify-between"><span className="text-slate-600 font-medium">GSTIN</span><span className={`font-semibold tabular-nums ${companyGstin ? 'text-slate-900' : 'text-slate-300'}`}>{companyGstin || '—'}</span></div>
                 <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
-                <div className="flex justify-between"><span className="text-slate-600 font-medium">Total Freight</span><span className="font-bold text-indigo-600">{fmtINR(totalFreight)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-600 font-medium">Total Freight</span><span className="font-bold text-primary-600">{fmtINR(totalFreight)}</span></div>
                 <div className="flex justify-between"><span className="text-slate-600 font-medium">Paid</span><span className="font-bold text-emerald-600">{fmtINR(paid)}</span></div>
                 <div className="flex justify-between"><span className="text-slate-600 font-medium">Payable</span><span className="font-bold text-amber-600">{fmtINR(payable)}</span></div>
                 <div className="border-t border-slate-100 my-1.5 pt-1.5"></div>
@@ -1163,8 +1175,8 @@ export default function FreightWorkspace() {
             {NAV_GROUPS.map((g) => (
               <div key={g.title} className="mb-0.5">
                 <button onClick={() => toggleGroup(g.title)}
-                  className="w-full flex items-center gap-1 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors">
-                  <ChevronDown size={11} className={`text-indigo-400 transition-transform ${expandedGroups[g.title] ? '' : '-rotate-90'}`} />
+                  className="w-full flex items-center gap-1 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 hover:text-primary-800 hover:bg-primary-50 rounded transition-colors">
+                  <ChevronDown size={11} className={`text-primary-400 transition-transform ${expandedGroups[g.title] ? '' : '-rotate-90'}`} />
                   <span>{g.title}</span>
                 </button>
                 {expandedGroups[g.title] && g.items.map((item) => {
@@ -1172,7 +1184,7 @@ export default function FreightWorkspace() {
                   const isActive = activeSection === item.id;
                   return (
                     <button key={item.id} onClick={() => selectSection(item.id)}
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors ${isActive ? 'bg-indigo-50 text-indigo-700 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold border-l-2 border-primary-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                       <Icon size={14} className="flex-shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </button>
@@ -1182,6 +1194,7 @@ export default function FreightWorkspace() {
             ))}
           </div>
         </div>
+        )}
 
         {/* ── Main content ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
@@ -1190,14 +1203,14 @@ export default function FreightWorkspace() {
             <div className="flex items-center gap-2.5 ml-auto">
               {(activeSection === 'bytype' || activeSection === 'overview') && (
                 <select value={dir} onChange={(e) => setDir(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-[130px]">
                   {DIR_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               )}
               <div className="relative flex items-center gap-1.5">
                 {fyButtons.map((p) => (
                   <button key={p.key} type="button" onClick={() => applyPreset(p)}
-                    className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                    className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                     {p.label}
                   </button>
                 ))}
@@ -1207,28 +1220,28 @@ export default function FreightWorkspace() {
                   return (
                     <select value={isMonth ? activePeriod : ''}
                       onChange={(e) => { const p = monthPresets.find((x) => x.key === e.target.value); if (p) applyPreset(p); }}
-                      className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap cursor-pointer focus:outline-none ${isMonth ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                      className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap cursor-pointer focus:outline-none ${isMonth ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                       {!isMonth && <option value="" disabled>Month</option>}
                       {monthPresets.map((p) => <option key={p.key} value={p.key} className="text-slate-700 bg-white">{p.label}</option>)}
                     </select>
                   );
                 })()}
                 <button type="button" onClick={() => setShowDatePicker((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === 'custom' || showDatePicker ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === 'custom' || showDatePicker ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                   <Calendar size={11} /> {activePeriod === 'custom' ? `${fmtDate(dateFrom)} — ${fmtDate(dateTo)}` : 'More'}
                 </button>
                 {showDatePicker && (
                   <div className="absolute right-0 top-full mt-1 z-30 bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[340px]">
-                    <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Quarter</div>
+                    <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Quarter</div>
                     <div className="flex flex-wrap gap-1 mb-3">
                       {DATE_PRESETS.filter((p) => p.key.startsWith('q')).map((p) => (
                         <button key={p.key} type="button" onClick={() => applyPreset(p)}
-                          className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-indigo-300'}`}>
+                          className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>
                           {p.label}
                         </button>
                       ))}
                     </div>
-                    <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Custom Range</div>
+                    <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Custom Range</div>
                     <div className="flex items-center gap-2">
                       <input type="date" defaultValue={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setActivePeriod('custom'); }}
                         className="border border-slate-200 rounded px-2 py-1 text-xs flex-1" />
@@ -1245,7 +1258,7 @@ export default function FreightWorkspace() {
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {loading ? (
               <div className="flex items-center justify-center py-24 text-slate-400">
-                <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
               </div>
             ) : error ? (
               <div className="flex items-center justify-center py-24 text-slate-400 text-sm">{error}</div>

@@ -149,8 +149,8 @@ const PURCHASE_CATS = new Set(['RM', 'PM', 'MAIZE', 'FRUIT']);
 // indigo/violet, FRUIT = slate — distinct shades of the same family rather
 // than clashing colors.
 const CAT_PILL = {
-  RM:    'bg-indigo-600 text-white ring-indigo-600',
-  PM:    'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  RM:    'bg-primary-600 text-white ring-primary-600',
+  PM:    'bg-primary-50 text-primary-700 ring-primary-200',
   MAIZE: 'bg-amber-50 text-amber-800 ring-amber-200',
   FRUIT: 'bg-slate-100 text-slate-700 ring-slate-300',
 };
@@ -168,7 +168,7 @@ const VCH_PILL = {
   Payment: 'bg-emerald-50 text-emerald-700',
 };
 function VchPill({ type }) {
-  const cls = VCH_PILL[type] || 'bg-indigo-50 text-indigo-700';
+  const cls = VCH_PILL[type] || 'bg-primary-50 text-primary-700';
   return <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded ${cls}`}>{type}</span>;
 }
 
@@ -181,7 +181,7 @@ function STH({ children, right, sortKey, sort, onSort }) {
       className={`${right ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0 cursor-pointer select-none hover:bg-slate-200/70`}>
       <span className={`inline-flex items-center gap-1 ${right ? 'flex-row-reverse' : ''}`}>
         {children}
-        <span className={`text-[8px] ${active ? 'text-indigo-600' : 'text-slate-300'}`}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▲'}</span>
+        <span className={`text-[8px] ${active ? 'text-primary-600' : 'text-slate-300'}`}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▲'}</span>
       </span>
     </th>
   );
@@ -230,7 +230,7 @@ function TD({ children, right, bold, color, clickable, onClick }) {
   // Numeric (right-aligned) cells read as values, so they default to semibold;
   // an explicit `bold` goes stronger. Keeps every analytics table's figures legible.
   const weight = bold ? 'font-bold' : (right ? 'font-semibold' : '');
-  return <td onClick={onClick} className={`px-2 py-1.5 border-b border-slate-100 border-l border-slate-100 [&:first-child]:border-l-0 text-[11px] ${right ? 'text-right tabular-nums text-slate-800' : ''} ${weight} ${color || ''} ${clickable ? 'text-indigo-600 cursor-pointer hover:underline' : ''}`}>{children}</td>;
+  return <td onClick={onClick} className={`px-2 py-1.5 border-b border-slate-100 border-l border-slate-100 [&:first-child]:border-l-0 text-[11px] ${right ? 'text-right tabular-nums text-slate-800' : ''} ${weight} ${color || ''} ${clickable ? 'text-primary-600 cursor-pointer hover:underline' : ''}`}>{children}</td>;
 }
 // Bill-wise / Vendor-wise segmented toggle, shared by the three bill-level
 // payables views (This Week, Overdue Ageing, Upcoming).
@@ -239,7 +239,7 @@ function PayViewToggle({ value, onChange }) {
     <div className="inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5 h-[30px]">
       {[['bills', 'Bill-wise'], ['vendors', 'Vendor-wise']].map(([k, lbl]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
-          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
           {lbl}
         </button>
       ))}
@@ -252,7 +252,7 @@ function AttachmentCell({ onView }) {
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); onView(); }}
       title="View attached invoice"
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 hover:border-indigo-400 hover:text-indigo-800 hover:bg-indigo-50 transition">
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-primary-600 hover:border-primary-400 hover:text-primary-800 hover:bg-primary-50 transition">
       <ImageIcon size={12} /> View
     </button>
   );
@@ -286,7 +286,7 @@ function PayVendorTable({ vendors, variant, bandOf, openKey, onToggle, onOpenBil
                 className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                 <TD bold>
                   <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                  {v.vendor_name}{v.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}
+                  {v.vendor_name}{v.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}
                 </TD>
                 <TD right>{v.count}</TD>
                 <TD color="text-slate-800">{fmtDate(v.nextDue)}</TD>
@@ -314,7 +314,7 @@ function PayVendorTable({ vendors, variant, bandOf, openKey, onToggle, onOpenBil
                               <TD right bold color={b.overdue ? 'text-red-600' : 'text-slate-800'}>{fmtRup(b.amt)}</TD>
                               <TD>
                                 <button type="button" onClick={() => onOpenBill(b.bill_id)}
-                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary-600 hover:text-primary-800 hover:underline">
                                   <ImageIcon size={12} /> View
                                 </button>
                               </TD>
@@ -338,7 +338,7 @@ function ComingSoon({ sectionId }) {
   const Icon = SECTION_ICON[sectionId] || Sparkles;
   return (
     <div className="flex flex-col items-center justify-center text-center py-24 text-slate-400">
-      <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-3"><Icon size={26} /></div>
+      <div className="w-14 h-14 rounded-2xl bg-primary-50 text-primary-500 flex items-center justify-center mb-3"><Icon size={26} /></div>
       <div className="text-sm font-semibold text-slate-500">{SECTION_TITLES[sectionId]}</div>
       <div className="text-xs mt-1">This section is coming soon.</div>
     </div>
@@ -381,18 +381,18 @@ function BreakdownPivot({ breakdown, fmt }) {
     <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
       <table className="min-w-[720px] w-full">
         <thead><tr>
-          <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200">Type</th>
-          {months.map(m => <th key={m.month} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[78px]">{m.label}</th>)}
-          <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
+          <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200">Type</th>
+          {months.map(m => <th key={m.month} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[78px]">{m.label}</th>)}
+          <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
         </tr></thead>
         <tbody>
           <Row label="Purchases" k="purchases" labelCls="text-slate-800" />
           <Row label="Debit Notes" k="debit_notes" labelCls="text-sky-700" />
           <Row label="Credit Notes" k="credit_notes" labelCls="text-red-600" />
-          <tr className="bg-indigo-50/60 font-bold">
-            <td className="sticky left-0 bg-indigo-50/60 px-2 py-1.5 text-[11px] font-bold text-indigo-800 border-b border-slate-200 z-10">Net Turnover</td>
-            {months.map(m => <td key={m.month} className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-indigo-800 border-b border-l border-slate-200">{rows.net?.[m.month] ? fmt(rows.net[m.month]) : '—'}</td>)}
-            <td className="text-right px-2 py-1.5 text-[11px] font-extrabold tabular-nums text-indigo-800 border-b border-l border-slate-200">{rows.net?.total ? fmt(rows.net.total) : '—'}</td>
+          <tr className="bg-primary-50/60 font-bold">
+            <td className="sticky left-0 bg-primary-50/60 px-2 py-1.5 text-[11px] font-bold text-primary-800 border-b border-slate-200 z-10">Net Turnover</td>
+            {months.map(m => <td key={m.month} className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-primary-800 border-b border-l border-slate-200">{rows.net?.[m.month] ? fmt(rows.net[m.month]) : '—'}</td>)}
+            <td className="text-right px-2 py-1.5 text-[11px] font-extrabold tabular-nums text-primary-800 border-b border-l border-slate-200">{rows.net?.total ? fmt(rows.net.total) : '—'}</td>
           </tr>
           <tr>
             <td colSpan={months.length + 2} className="px-2 pt-2.5 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-500 bg-white">Already excluded from Purchases above</td>
@@ -620,7 +620,7 @@ function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
     <div className="flex items-center justify-between text-[12px] text-slate-600 py-0.5">
       <span>{label}</span>
       <button type="button" onClick={() => set(v => !v)}
-        className={`w-[34px] h-[19px] rounded-full relative transition ${on ? 'bg-indigo-600' : 'bg-slate-300'}`}>
+        className={`w-[34px] h-[19px] rounded-full relative transition ${on ? 'bg-primary-600' : 'bg-slate-300'}`}>
         <span className={`absolute top-0.5 w-[15px] h-[15px] rounded-full bg-white transition-all ${on ? 'left-[17px]' : 'left-0.5'}`} />
       </button>
     </div>
@@ -639,9 +639,9 @@ function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Include</p>
             {OPTS.map(o => (
               <button key={o.v} type="button" onClick={() => setContent(o.v)}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border text-left mb-1.5 transition ${content === o.v ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-indigo-300'}`}>
-                <span className={`w-3.5 h-3.5 rounded-full border-2 flex-shrink-0 relative ${content === o.v ? 'border-indigo-600' : 'border-slate-300'}`}>
-                  {content === o.v && <span className="absolute inset-0.5 rounded-full bg-indigo-600" />}
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border text-left mb-1.5 transition ${content === o.v ? 'border-primary-500 bg-primary-50' : 'border-slate-200 hover:border-primary-300'}`}>
+                <span className={`w-3.5 h-3.5 rounded-full border-2 flex-shrink-0 relative ${content === o.v ? 'border-primary-600' : 'border-slate-300'}`}>
+                  {content === o.v && <span className="absolute inset-0.5 rounded-full bg-primary-600" />}
                 </span>
                 <span><span className="block text-[12.5px] font-semibold text-slate-800">{o.d}</span><span className="block text-[10.5px] text-slate-400">{o.s}</span></span>
               </button>
@@ -653,7 +653,7 @@ function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
               <div className="flex gap-1.5">
                 {['bar', 'line', 'pie'].map(t => (
                   <button key={t} type="button" onClick={() => setChartType(t)}
-                    className={`text-[11.5px] font-bold rounded-lg px-3 py-1.5 border capitalize transition ${chartType === t ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}`}>{t}</button>
+                    className={`text-[11.5px] font-bold rounded-lg px-3 py-1.5 border capitalize transition ${chartType === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-300'}`}>{t}</button>
                 ))}
               </div>
             </div>
@@ -668,7 +668,7 @@ function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
         <div className="px-4 py-3 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="text-[12.5px] font-bold rounded-lg px-3.5 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</button>
           <button type="button" onClick={() => { onGenerate({ content, chartType, showBanner, showTotals, landscape }); onClose(); }}
-            className="text-[12.5px] font-bold rounded-lg px-3.5 py-2 bg-indigo-600 text-white hover:bg-indigo-700">Preview &amp; download</button>
+            className="text-[12.5px] font-bold rounded-lg px-3.5 py-2 bg-primary-600 text-white hover:bg-primary-700">Preview &amp; download</button>
         </div>
       </div>
     </div>,
@@ -697,7 +697,7 @@ function TableExport({ cols, data, filename, title, metaLines = [], landscape, b
       </button>
       <button type="button" title="Build PDF report"
         onClick={() => setDlgOpen(true)}
-        className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-indigo-400 hover:text-indigo-700`}>
+        className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-primary-400 hover:text-primary-700`}>
         <FileText size={12} /> PDF
       </button>
       <ReportDialog
@@ -727,6 +727,14 @@ export default function PurchaseWorkspace() {
     const o = {}; NAV_GROUPS.forEach(g => { o[g.title] = g.title === 'Purchase Analytics'; }); return o;
   });
   const [showDatePicker, setShowDatePicker] = useState(false);
+  // Collapse the whole top band (nav-group row + section-header/filters row)
+  // to give the content table maximum height. Persisted per browser.
+  const [topBandOpen, setTopBandOpen] = useState(() => {
+    try { return localStorage.getItem('pw-topband-open') !== '0'; } catch { return true; }
+  });
+  const toggleTopBand = useCallback(() => {
+    setTopBandOpen(v => { const n = !v; try { localStorage.setItem('pw-topband-open', n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  }, []);
 
   // ── Date range — default current FY ──
   const fy = _fyYear(_today);
@@ -1676,12 +1684,12 @@ export default function PurchaseWorkspace() {
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px] leading-relaxed">
       {/* ── Top bar ── */}
       <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-600 transition"><ChevronLeft size={18} /></button>
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
         {/* Company switcher — click the avatar/name to change the global company. */}
         <div className="relative flex-1 min-w-0">
           <button type="button" onClick={() => setCompanyMenuOpen(o => !o)}
             className="flex items-center gap-2.5 max-w-full rounded-lg px-1.5 py-1 -mx-1.5 odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70 transition">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
             <div className="min-w-0 text-left">
               <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">
                 {companyName}
@@ -1702,9 +1710,9 @@ export default function PurchaseWorkspace() {
                   return (
                     <button key={cid || 'all'} type="button"
                       onClick={() => { setCompany(cid); setCompanyMenuOpen(false); }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left hover:bg-indigo-50 ${isActive ? 'text-indigo-700 font-semibold bg-indigo-50/60' : 'text-slate-700'}`}>
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left hover:bg-primary-50 ${isActive ? 'text-primary-700 font-semibold bg-primary-50/60' : 'text-slate-700'}`}>
                       <span className="truncate">{nm}</span>
-                      {isActive && <Check size={14} className="text-indigo-600 flex-shrink-0" />}
+                      {isActive && <Check size={14} className="text-primary-600 flex-shrink-0" />}
                     </button>
                   );
                 })}
@@ -1713,7 +1721,7 @@ export default function PurchaseWorkspace() {
           )}
         </div>
         <div className="hidden md:flex items-center gap-3.5 text-[11px] font-medium text-slate-600">
-          <span>Purchase <b className="ml-1 text-indigo-600">{fmtINR(totalPurchase)}</b></span>
+          <span>Purchase <b className="ml-1 text-primary-600">{fmtINR(totalPurchase)}</b></span>
           <span>Billed <b className="ml-1 text-sky-600">{fmtINR(billed)}</b></span>
           <span>Paid <b className="ml-1 text-emerald-600">{fmtINR(paid)}</b></span>
           <span>Payable <b className="ml-1 text-amber-600">{fmtINR(payable)}</b></span>
@@ -1746,12 +1754,30 @@ export default function PurchaseWorkspace() {
             </>
           )}
         </div>
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-indigo-50 text-slate-400 hover:text-slate-600 transition ml-2"><X size={16} /></button>
+        <button onClick={toggleTopBand} title={topBandOpen ? 'Collapse menu & filters' : 'Expand menu & filters'}
+          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-2">
+          <ChevronDown size={18} className={`transition-transform ${topBandOpen ? '' : '-rotate-90'}`} />
+        </button>
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
       </div>
+
+      {/* ── Collapsed indicator: when the top band is hidden, show a slim bar
+          with the active section + a quick expand, so context isn't lost. ── */}
+      {!topBandOpen && (
+        <button onClick={toggleTopBand}
+          className="flex items-center gap-2 px-4 py-1 bg-primary-50/60 border-b border-primary-100 text-[11px] font-semibold text-primary-700 hover:bg-primary-50 transition flex-shrink-0">
+          <ChevronDown size={13} className="-rotate-90" />
+          <span className="uppercase tracking-wide">{activeGroupTitle}</span>
+          <span className="text-slate-400">·</span>
+          <span className="text-slate-600">{sectionTitle}</span>
+          <span className="ml-auto text-[10px] text-slate-400 font-medium">Show menu &amp; filters</span>
+        </button>
+      )}
 
       {/* ── Nav bar (was the left sidebar; now horizontal group dropdowns) ──
           No overflow-x-auto here: it forces overflow-y:auto too, which clips the
           absolutely-positioned group dropdowns. Let the row wrap instead. ── */}
+      {topBandOpen && (
       <div className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0">
         {NAV_GROUPS.map(g => {
           const groupActive = g.title === activeGroupTitle;
@@ -1786,45 +1812,47 @@ export default function PurchaseWorkspace() {
           );
         })}
       </div>
+      )}
 
       <div className="flex flex-1 min-h-0">
         {/* ── Main content (now full width — the left sidebar became the nav bar) ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+          {topBandOpen && (
           <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
             {activeSection === 'pa_vturn' && (
               <>
                 <select value={vturnCat} onChange={e => { setVturnCat(e.target.value); setVturnOpen(null); }}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={vturnMsme} onChange={e => { setVturnMsme(e.target.value); setVturnOpen(null); }}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
             )}
             {activeSection === 'top_vend' && (
               <select value={topMsme} onChange={e => setTopMsme(e.target.value)}
-                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
+                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                 {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
               </select>
             )}
             {activeSection === 'pa_item' && (
               <select value={itemCat} onChange={e => setItemCat(e.target.value)}
-                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                 {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
               </select>
             )}
             {activeSection === 'pa_drill' && (
               <>
                 <select value={drillCat} onChange={e => setDrillCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={drillItem} onChange={e => setDrillItem(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-900 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[200px] max-w-[70vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-900 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[200px] max-w-[70vw] sm:max-w-none">
                   {drillItems.length === 0 && <option value="">— no items —</option>}
                   {drillItems.map(it => <option key={it.item} value={it.item}>{it.item}</option>)}
                 </select>
@@ -1833,11 +1861,11 @@ export default function PurchaseWorkspace() {
             {(activeSection === 'pay_week' || activeSection === 'pay_aged' || activeSection === 'pay_up') && (
               <>
                 <select value={payCat} onChange={e => setPayCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={payMsme} onChange={e => setPayMsme(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
@@ -1845,12 +1873,12 @@ export default function PurchaseWorkspace() {
             {['v_top', 'v_inact', 'v_score', 'v_single', 'v_price'].includes(activeSection) && (
               <>
                 <select value={vendCat} onChange={e => setVendCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 {['v_top', 'v_inact', 'v_score'].includes(activeSection) && (
                   <select value={vendMsme} onChange={e => setVendMsme(e.target.value)}
-                    className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
+                    className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                     {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                   </select>
                 )}
@@ -1859,11 +1887,11 @@ export default function PurchaseWorkspace() {
             {activeSection === 'ac_ledger' && (
               <>
                 <select value={ledgerCat} onChange={e => setLedgerCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={ledgerMsme} onChange={e => setLedgerMsme(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
@@ -1871,7 +1899,7 @@ export default function PurchaseWorkspace() {
             <div className="relative flex flex-wrap items-center gap-1.5">
               {fyButtons.map(p => (
                 <button key={p.key} type="button" onClick={() => applyPreset(p)}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                   {p.label}
                 </button>
               ))}
@@ -1882,37 +1910,37 @@ export default function PurchaseWorkspace() {
                 return (
                   <select value={isMonth ? activePeriod : ''}
                     onChange={e => { const p = monthPresets.find(x => x.key === e.target.value); if (p) applyPreset(p); }}
-                    className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap cursor-pointer focus:outline-none ${isMonth ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                    className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap cursor-pointer focus:outline-none ${isMonth ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                     {!isMonth && <option value="" disabled>Month</option>}
                     {monthPresets.map(p => <option key={p.key} value={p.key} className="text-slate-700 bg-white">{p.label}</option>)}
                   </select>
                 );
               })()}
               <button type="button" onClick={() => setShowDatePicker(v => !v)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === 'custom' || showDatePicker ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === 'custom' || showDatePicker ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
                 <Calendar size={11} /> {activePeriod === 'custom' ? `${fmtDate(dateFrom)} — ${fmtDate(dateTo)}` : 'More'}
               </button>
               {showDatePicker && (
                 <div className="absolute right-0 top-full mt-1 z-30 bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[340px] max-w-[calc(100vw-24px)]">
-                  <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Month</div>
+                  <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Month</div>
                   <div className="flex flex-wrap gap-1 mb-3">
                     {DATE_PRESETS.filter(p => p.key === 'cm' || p.key.startsWith('m')).map(p => (
                       <button key={p.key} type="button" onClick={() => applyPreset(p)}
-                        className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-indigo-300'}`}>
+                        className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>
                         {p.label}
                       </button>
                     ))}
                   </div>
-                  <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Quarter</div>
+                  <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Quarter</div>
                   <div className="flex flex-wrap gap-1 mb-3">
                     {DATE_PRESETS.filter(p => p.key.startsWith('q')).map(p => (
                       <button key={p.key} type="button" onClick={() => applyPreset(p)}
-                        className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-indigo-300'}`}>
+                        className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>
                         {p.label}
                       </button>
                     ))}
                   </div>
-                  <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Custom Range</div>
+                  <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Custom Range</div>
                   <div className="flex items-center gap-2">
                     <input type="date" defaultValue={dateFrom} onChange={e => { setDateFrom(e.target.value); setActivePeriod('custom'); }}
                       className="border border-slate-200 rounded px-2 py-1 text-xs flex-1" />
@@ -1925,18 +1953,19 @@ export default function PurchaseWorkspace() {
             </div>
             </div>
           </div>
+          )}
 
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {loading && WIRED.has(activeSection) && (
               <div className="flex items-center justify-center py-24 text-slate-400">
-                <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
               </div>
             )}
 
             {/* ===== Payables · This Week ===== */}
             {!loading && activeSection === 'pay_week' && (
               payLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
@@ -1963,7 +1992,7 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {payWeek.rows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color={b.overdue ? 'text-red-600' : 'text-emerald-600'}>{b.overdue ? `${b.daysLate}d late` : `in ${-b.daysLate}d`}</TD>
@@ -1984,7 +2013,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Payables · Overdue Ageing ===== */}
             {!loading && activeSection === 'pay_aged' && (
               payLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
@@ -2019,7 +2048,7 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {payAged.rows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color="text-red-600">{b.daysLate}d</TD>
@@ -2040,14 +2069,14 @@ export default function PurchaseWorkspace() {
             {/* ===== Payables · Upcoming ===== */}
             {!loading && activeSection === 'pay_up' && (
               payLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   {/* Six 15-day due buckets (within 15 / 30 / 45 / 60 / 75 / 90 days). */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 mb-4">
                     {payUp.bands.map((hi, i) => {
-                      const tone = ['text-red-600', 'text-amber-600', 'text-amber-600', 'text-indigo-700', 'text-indigo-700', 'text-slate-700'][i];
-                      const border = ['border-red-400', 'border-amber-400', 'border-amber-400', 'border-indigo-400', 'border-indigo-400', 'border-slate-300'][i];
+                      const tone = ['text-red-600', 'text-amber-600', 'text-amber-600', 'text-primary-700', 'text-primary-700', 'text-slate-700'][i];
+                      const border = ['border-red-400', 'border-amber-400', 'border-amber-400', 'border-primary-400', 'border-primary-400', 'border-slate-300'][i];
                       return (
                         <Card key={hi} label={`Within ${hi} Days`} value={fmtINR(payUp.bucketTotals[i])} color={tone} borderColor={border} />
                       );
@@ -2087,7 +2116,7 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {payUpRows.map((b, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
                             <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
                             <TD right color="text-emerald-600">in {-b.daysLate}d</TD>
@@ -2108,12 +2137,12 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Top Vendors (by purchase value) ===== */}
             {!loading && activeSection === 'v_top' && (
               vendLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
                     <Card label="Vendors This Period" value={vTop.count} sub="with purchases" />
-                    <Card label="Top 10 Value" value={fmtINR(vTop.top10)} sub={vTop.total > 0 ? `${((vTop.top10 / vTop.total) * 100).toFixed(0)}% of total` : ''} color="text-indigo-700" borderColor="border-indigo-400" />
+                    <Card label="Top 10 Value" value={fmtINR(vTop.top10)} sub={vTop.total > 0 ? `${((vTop.top10 / vTop.total) * 100).toFixed(0)}% of total` : ''} color="text-primary-700" borderColor="border-primary-400" />
                     <Card label="Avg per Vendor" value={fmtINR(vTop.avg)} color="text-slate-700" />
                     <Card label="Repeat Rate" value={`${vTop.repeatRate.toFixed(0)}%`} sub="ordered >1" color="text-emerald-600" borderColor="border-emerald-400" />
                   </div>
@@ -2127,9 +2156,9 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {vTop.rows.map((v, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD first bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD first bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD><CatPill cat={v.purchase_category} /></TD>
-                            <TD right bold color="text-indigo-700">{fmtINR(v.period_value)}</TD>
+                            <TD right bold color="text-primary-700">{fmtINR(v.period_value)}</TD>
                             <TD right color="text-amber-600">{v.outstanding ? fmtINR(v.outstanding) : '—'}</TD>
                             <TD right color="text-slate-400">{v.pct.toFixed(1)}%</TD>
                           </tr>
@@ -2145,7 +2174,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Inactive ===== */}
             {!loading && activeSection === 'v_inact' && (
               vendLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
@@ -2164,7 +2193,7 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {vInact.rows.map((v, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD><CatPill cat={v.purchase_category} /></TD>
                             <TD color="text-slate-800">{fmtDate(v.last_bill_date)}</TD>
                             <TD right color="text-red-600">{v.days_inactive}d</TD>
@@ -2184,7 +2213,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Scorecard ===== */}
             {!loading && activeSection === 'v_score' && (
               vendLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
@@ -2203,9 +2232,9 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {vScore.rows.map((v, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD><CatPill cat={v.purchase_category} /></TD>
-                            <TD right bold color="text-indigo-700">{fmtINR(v.period_value)}</TD>
+                            <TD right bold color="text-primary-700">{fmtINR(v.period_value)}</TD>
                             <TD right>{v.period_bills}</TD>
                             <TD right color={v.return_rate > 5 ? 'text-red-600' : v.return_rate > 2 ? 'text-amber-600' : 'text-slate-500'}>{v.return_rate.toFixed(1)}%</TD>
                             <TD right color="text-amber-600">{v.outstanding ? fmtINR(v.outstanding) : '—'}</TD>
@@ -2223,13 +2252,13 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Single-Source Risk ===== */}
             {!loading && activeSection === 'v_single' && (
               drillPivot == null ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
                     <Card label="Single-Source Items" value={vSingle.count} sub="one vendor only" color="text-red-600" borderColor="border-red-400" />
                     <Card label="Spend Exposed" value={fmtINR(vSingle.exposed)} sub="value at risk" color="text-amber-600" borderColor="border-amber-400" />
-                    <Card label="% of Purchases" value={`${vSingle.pct.toFixed(1)}%`} sub="single-sourced" color="text-indigo-700" borderColor="border-indigo-400" />
+                    <Card label="% of Purchases" value={`${vSingle.pct.toFixed(1)}%`} sub="single-sourced" color="text-primary-700" borderColor="border-primary-400" />
                   </div>
                   <div className="flex items-center justify-between gap-3 mb-1.5">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Items bought from a single vendor</div>
@@ -2243,7 +2272,7 @@ export default function PurchaseWorkspace() {
                           <tr key={k} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{i.item}</TD>
                             <TD color="text-slate-500">{i.category}</TD>
-                            <TD>{i.vendor}{i.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD>{i.vendor}{i.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD right>{fmtQty(i.qty)}<span className="text-slate-400 ml-0.5">{i.uom}</span></TD>
                             <TD right bold color="text-amber-600">{fmtINR(i.value)}</TD>
                           </tr>
@@ -2259,7 +2288,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · MSME Compliance ===== */}
             {!loading && activeSection === 'v_msme' && (
               payCal == null ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
@@ -2298,7 +2327,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Price Watch ===== */}
             {!loading && activeSection === 'v_price' && (
               drillPivot == null ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
@@ -2337,12 +2366,12 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · New Vendors ===== */}
             {!loading && activeSection === 'v_new' && (
               vendLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
                     <Card label="New This Period" value={vNew.count} sub="first bill in period" color="text-emerald-600" borderColor="border-emerald-400" />
-                    <Card label="Value From New" value={fmtINR(vNew.value)} color="text-indigo-700" borderColor="border-indigo-400" />
+                    <Card label="Value From New" value={fmtINR(vNew.value)} color="text-primary-700" borderColor="border-primary-400" />
                     <Card label="Avg First-Period" value={fmtINR(vNew.avg)} color="text-slate-700" />
                     <Card label="Multi-Bill Rate" value={`${vNew.multiRate.toFixed(0)}%`} sub="billed >1" color="text-emerald-600" />
                   </div>
@@ -2356,11 +2385,11 @@ export default function PurchaseWorkspace() {
                       <tbody>
                         {vNew.rows.map((v, i) => (
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                            <TD bold>{v.vendor_name}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                             <TD><CatPill cat={v.purchase_category} /></TD>
                             <TD color="text-slate-800">{fmtDate(v.first_bill_date)}</TD>
                             <TD right>{v.period_bills}</TD>
-                            <TD right bold color="text-indigo-700">{fmtINR(v.period_value)}</TD>
+                            <TD right bold color="text-primary-700">{fmtINR(v.period_value)}</TD>
                             <TD><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${v.period_bills > 1 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{v.period_bills > 1 ? 'ACTIVE' : '1 BILL'}</span></TD>
                           </tr>
                         ))}
@@ -2375,19 +2404,19 @@ export default function PurchaseWorkspace() {
             {/* ===== Vendors · Concentration ===== */}
             {!loading && activeSection === 'v_conc' && (
               vendLoading ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
                     <Card label="Top 5 Vendors" value={`${vConc.top5.toFixed(0)}%`} sub="of total purchases" color="text-red-600" borderColor="border-red-400" />
                     <Card label="Top 10 Vendors" value={`${vConc.top10.toFixed(0)}%`} sub="of total" color="text-amber-600" borderColor="border-amber-400" />
-                    <Card label="Top 20 Vendors" value={`${vConc.top20.toFixed(0)}%`} sub="of total" color="text-indigo-700" borderColor="border-indigo-400" />
+                    <Card label="Top 20 Vendors" value={`${vConc.top20.toFixed(0)}%`} sub="of total" color="text-primary-700" borderColor="border-primary-400" />
                     <Card label="Risk Level" value={vConc.risk} sub="Top 5 > 40% = concentrated" color={vConc.risk === 'HIGH' ? 'text-red-600' : vConc.risk === 'MEDIUM' ? 'text-amber-600' : 'text-emerald-600'} />
                   </div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Purchase concentration</div>
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm p-3 mb-4 space-y-1.5">
                     {vConc.tiers.map((t, i) => {
-                      const barBg = t.tone === 'indigo' ? 'bg-indigo-500' : t.tone === 'amber' ? 'bg-amber-500' : t.tone === 'sky' ? 'bg-sky-500' : t.tone === 'emerald' ? 'bg-emerald-500' : 'bg-slate-400';
+                      const barBg = t.tone === 'indigo' ? 'bg-primary-500' : t.tone === 'amber' ? 'bg-amber-500' : t.tone === 'sky' ? 'bg-sky-500' : t.tone === 'emerald' ? 'bg-emerald-500' : 'bg-slate-400';
                       return (
                         <div key={i} className="flex items-center gap-2">
                           <div className="w-[120px] text-right text-[10px] font-semibold text-slate-600 shrink-0">{t.label} <span className="text-slate-400">({t.count})</span></div>
@@ -2412,7 +2441,7 @@ export default function PurchaseWorkspace() {
                           <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
                             <TD bold>{t.label}</TD>
                             <TD right>{t.count}</TD>
-                            <TD right bold color="text-indigo-700">{fmtINR(t.value)}</TD>
+                            <TD right bold color="text-primary-700">{fmtINR(t.value)}</TD>
                             <TD right>{t.pct.toFixed(1)}%</TD>
                             <TD right color="text-slate-500">{t.cumPct.toFixed(1)}%</TD>
                             <TD right>{fmtINR(t.avg)}</TD>
@@ -2444,7 +2473,7 @@ export default function PurchaseWorkspace() {
                     <tbody>
                       {topVendors.map((r, i) => (
                         <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                          <TD first bold>{r.name}{r.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</TD>
+                          <TD first bold>{r.name}{r.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
                           <TD right>{fmtINR(r.billed)}</TD>
                           <TD right color={r.opening > 0 ? 'text-emerald-700' : r.opening < 0 ? 'text-red-600' : 'text-slate-400'}>{fmtAdj(r.opening)}</TD>
                           <TD right bold color="text-amber-600">{r.outstanding ? fmtINR(r.outstanding) : '—'}</TD>
@@ -2468,7 +2497,7 @@ export default function PurchaseWorkspace() {
                     {trendRows.map((r, i) => (
                       <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1">
                         <div className="flex items-end justify-center gap-[3px] w-full h-full">
-                          <div className="w-[40%] max-w-[18px] rounded-t bg-indigo-500" style={{ height: `${(r.billed / trendMax) * 100}%` }} title={`Billed ${fmtINR(r.billed)}`}></div>
+                          <div className="w-[40%] max-w-[18px] rounded-t bg-primary-500" style={{ height: `${(r.billed / trendMax) * 100}%` }} title={`Billed ${fmtINR(r.billed)}`}></div>
                           <div className="w-[40%] max-w-[18px] rounded-t bg-sky-400" style={{ height: `${(r.paid / trendMax) * 100}%` }} title={`Paid ${fmtINR(r.paid)}`}></div>
                         </div>
                         <div className="text-[9px] font-semibold text-slate-700 whitespace-nowrap">{r.label}</div>
@@ -2477,7 +2506,7 @@ export default function PurchaseWorkspace() {
                     {trendRows.length === 0 && <div className="w-full text-center text-slate-400 text-sm self-center">No trend data</div>}
                   </div>
                   <div className="flex gap-5 justify-center mt-3 text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span> Billed</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-primary-500"></span> Billed</span>
                     <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-sky-400"></span> Paid</span>
                   </div>
                 </div>
@@ -2495,7 +2524,7 @@ export default function PurchaseWorkspace() {
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-1.5">
                       <button type="button" onClick={() => setShowExact(s => !s)}
-                        className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 hover:text-indigo-700">
+                        className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 hover:text-primary-700">
                         <ChevronDown size={13} className={`transition-transform ${showExact ? '' : '-rotate-90'}`} />
                         Detailed figures <span className="text-slate-500 font-semibold normal-case">(exact ₹ for Tally verification)</span>
                       </button>
@@ -2516,7 +2545,7 @@ export default function PurchaseWorkspace() {
                   const maxV = top[0]?.value || 1;
                   return (
                     <div className="bg-white rounded-lg border border-slate-300 shadow-sm px-4 py-3">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Top items purchased</div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-primary-700 mb-2.5">Top items purchased</div>
                       <div className="space-y-1.5">
                         {top.map((it, i) => (
                           <div key={it.item} className="flex items-center gap-3">
@@ -2524,7 +2553,7 @@ export default function PurchaseWorkspace() {
                               {it.item}
                             </div>
                             <div className="flex-1 min-w-0 h-5 bg-slate-100 rounded overflow-hidden">
-                              <div className="h-full bg-gradient-to-r from-indigo-500 to-indigo-400 rounded flex items-center px-2 text-[9px] font-bold text-white whitespace-nowrap"
+                              <div className="h-full bg-gradient-to-r from-primary-500 to-primary-400 rounded flex items-center px-2 text-[9px] font-bold text-white whitespace-nowrap"
                                 style={{ width: `${Math.max((it.value / maxV) * 100, 6)}%`, minWidth: '54px' }}>
                                 {fmtINR(it.value)}
                               </div>
@@ -2567,7 +2596,7 @@ export default function PurchaseWorkspace() {
                             <TD right>{fmtRup(r.avg)}</TD>
                             <TD right color="text-emerald-600">{min != null ? fmtRup(min) : '—'}</TD>
                             <TD right color="text-rose-600">{max != null ? fmtRup(max) : '—'}</TD>
-                            <TD right bold color="text-indigo-700">{fmtINR(r.value)}</TD>
+                            <TD right bold color="text-primary-700">{fmtINR(r.value)}</TD>
                           </tr>
                           {open && (
                             <tr>
@@ -2577,11 +2606,11 @@ export default function PurchaseWorkspace() {
                                     <table className="w-full min-w-[640px]">
                                       <thead>
                                         <tr>
-                                          <th rowSpan={2} className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200">Vendor</th>
-                                          <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-l border-slate-200">UOM</th>
-                                          {itemMonths.map(m => <th key={m} colSpan={2} className="sticky top-0 z-10 text-center px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b border-l border-slate-200">{monthLabel(m)}</th>)}
-                                          <th rowSpan={2} className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total Qty</th>
-                                          <th rowSpan={2} className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total Value</th>
+                                          <th rowSpan={2} className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200">Vendor</th>
+                                          <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-l border-slate-200">UOM</th>
+                                          {itemMonths.map(m => <th key={m} colSpan={2} className="sticky top-0 z-10 text-center px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b border-l border-slate-200">{monthLabel(m)}</th>)}
+                                          <th rowSpan={2} className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total Qty</th>
+                                          <th rowSpan={2} className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total Value</th>
                                         </tr>
                                         <tr>
                                           {itemMonths.map(m => (
@@ -2596,7 +2625,7 @@ export default function PurchaseWorkspace() {
                                         {vendors.map((v, vi) => (
                                           <tr key={vi} className={`hover:bg-primary-50/70 ${v.cheapest ? 'bg-emerald-50/50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                                             <td className={`sticky left-0 px-2 py-1.5 text-[11px] font-semibold border-b border-slate-100 z-10 ${v.cheapest ? 'bg-emerald-50/50' : 'bg-white'}`}>
-                                              {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}{v.cheapest && <span className="ml-1.5 text-[8px] font-bold uppercase tracking-wide text-emerald-700">cheapest</span>}
+                                              {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}{v.cheapest && <span className="ml-1.5 text-[8px] font-bold uppercase tracking-wide text-emerald-700">cheapest</span>}
                                             </td>
                                             <td className="px-2 py-1.5 text-[11px] text-slate-500 font-medium border-b border-slate-100">{r.uom || '—'}</td>
                                             {itemMonths.map(m => {
@@ -2609,12 +2638,12 @@ export default function PurchaseWorkspace() {
                                               );
                                             })}
                                             <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-semibold border-b border-l border-slate-200">{fmtQty(v.qty)}</td>
-                                            <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-bold text-indigo-700 border-b border-l border-slate-200">{fmtINR(v.value)}</td>
+                                            <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-bold text-primary-700 border-b border-l border-slate-200">{fmtINR(v.value)}</td>
                                           </tr>
                                         ))}
                                         {/* Totals */}
-                                        <tr className="bg-indigo-50/60 font-bold">
-                                          <td className="sticky left-0 bg-indigo-50/60 px-2 py-1.5 text-[11px] font-bold text-indigo-800 border-t border-slate-200 z-10">Total</td>
+                                        <tr className="bg-primary-50/60 font-bold">
+                                          <td className="sticky left-0 bg-primary-50/60 px-2 py-1.5 text-[11px] font-bold text-primary-800 border-t border-slate-200 z-10">Total</td>
                                           <td className="border-t border-slate-200"></td>
                                           {itemMonths.map(m => {
                                             const q = vendors.reduce((s, v) => s + (v.cells[m]?.qty || 0), 0);
@@ -2622,13 +2651,13 @@ export default function PurchaseWorkspace() {
                                             const rate = q > 0 ? val / q : 0;
                                             return (
                                               <React.Fragment key={m}>
-                                                <td className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-indigo-800 border-t border-l border-slate-200">{q ? fmtQty(q) : '—'}</td>
-                                                <td className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-indigo-800 border-t border-slate-200">{q ? fmtRup(rate) : '—'}</td>
+                                                <td className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-primary-800 border-t border-l border-slate-200">{q ? fmtQty(q) : '—'}</td>
+                                                <td className="text-right px-2 py-1.5 text-[10px] tabular-nums font-bold text-primary-800 border-t border-slate-200">{q ? fmtRup(rate) : '—'}</td>
                                               </React.Fragment>
                                             );
                                           })}
-                                          <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-extrabold text-indigo-800 border-t border-l border-slate-200">{fmtQty(vendors.reduce((s, v) => s + v.qty, 0))}</td>
-                                          <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-extrabold text-indigo-800 border-t border-l border-slate-200">{fmtINR(vendors.reduce((s, v) => s + v.value, 0))}</td>
+                                          <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-extrabold text-primary-800 border-t border-l border-slate-200">{fmtQty(vendors.reduce((s, v) => s + v.qty, 0))}</td>
+                                          <td className="text-right px-2 py-1.5 text-[11px] tabular-nums font-extrabold text-primary-800 border-t border-l border-slate-200">{fmtINR(vendors.reduce((s, v) => s + v.value, 0))}</td>
                                         </tr>
                                       </tbody>
                                     </table>
@@ -2671,13 +2700,13 @@ export default function PurchaseWorkspace() {
                     <div className="flex items-center gap-2 mb-3">
                       <h3 className="text-sm font-bold text-slate-800">{drillSelected.item}</h3>
                       {drillSelected.uom && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{drillSelected.uom}</span>}
-                      {drillSelected.category && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 uppercase tracking-wide">{drillSelected.category}</span>}
+                      {drillSelected.category && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary-50 text-primary-700 uppercase tracking-wide">{drillSelected.category}</span>}
                     </div>
 
                     {/* 5 summary cards */}
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
                       <Card label="Total Qty" value={`${fmtQty(drillSelected.qty)} ${drillSelected.uom}`.trim()} />
-                      <Card label="Total Value" value={fmtINR(drillSelected.value)} color="text-indigo-700" />
+                      <Card label="Total Value" value={fmtINR(drillSelected.value)} color="text-primary-700" />
                       <Card label={`Avg Price/${drillSelected.uom || 'unit'}`} value={drillSelected.qty > 0 ? fmtRup(drillSelected.value / drillSelected.qty) : '—'} />
                       <Card label="Vendors" value={drillVendors.length || (drillPivotItem ? drillPivotItem.vendors.length : 1)} />
                       <Card label="Price Range" value={(() => {
@@ -2708,12 +2737,12 @@ export default function PurchaseWorkspace() {
                                       className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : v.cheapest ? 'bg-emerald-50/50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                                       <TD bold>
                                         <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                                        {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}{v.cheapest && <span className="ml-1.5 text-[8px] font-bold uppercase tracking-wide text-emerald-700 align-middle">cheapest</span>}
+                                        {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}{v.cheapest && <span className="ml-1.5 text-[8px] font-bold uppercase tracking-wide text-emerald-700 align-middle">cheapest</span>}
                                       </TD>
                                       <TD color="text-slate-500 font-medium">{drillSelected.uom || '—'}</TD>
                                       <TD right>{fmtQty(v.qty)}</TD>
                                       <TD right color={v.cheapest ? 'text-emerald-700' : ''}>{fmtRup(v.avg)}</TD>
-                                      <TD right bold color="text-indigo-700">{fmtINR(v.value)}</TD>
+                                      <TD right bold color="text-primary-700">{fmtINR(v.value)}</TD>
                                       <TD right color="text-slate-400">{v.pct.toFixed(1)}%</TD>
                                     </tr>
                                     {open && (
@@ -2736,7 +2765,7 @@ export default function PurchaseWorkspace() {
                                                       <TD right>{fmtQty(r.qty)}</TD>
                                                       <TD color="text-slate-500 font-medium">{r.uom || '—'}</TD>
                                                       <TD right>{fmtRup(r.rate)}</TD>
-                                                      <TD right bold color="text-indigo-700">{fmtINR(r.amount)}</TD>
+                                                      <TD right bold color="text-primary-700">{fmtINR(r.amount)}</TD>
                                                       <TD color="text-slate-500">{r.status || '—'}</TD>
                                                       <TD>{r.bill_id ? <AttachmentCell onView={() => setQuickBillId(r.bill_id)} /> : <span className="text-slate-300">—</span>}</TD>
                                                     </tr>
@@ -2758,7 +2787,7 @@ export default function PurchaseWorkspace() {
                         </div>
                       </>
                     ) : (
-                      <div className="bg-indigo-50/50 border border-indigo-100 rounded-lg px-3 py-2 text-[11px] text-slate-600 mb-4">
+                      <div className="bg-primary-50/50 border border-primary-100 rounded-lg px-3 py-2 text-[11px] text-slate-600 mb-4">
                         Bought from a single vendor in this period — no vendor comparison. The monthly price trend is shown below.
                       </div>
                     )}
@@ -2802,7 +2831,7 @@ export default function PurchaseWorkspace() {
                             <div className="flex gap-1">
                               {[['qty', 'Qty'], ['rate', 'Avg Rate'], ['value', 'Value']].map(([k, lbl]) => (
                                 <button key={k} type="button" onClick={() => setDrillMeasure(k)}
-                                  className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition ${drillMeasure === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+                                  className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition ${drillMeasure === k ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-300 hover:border-primary-400'}`}>
                                   {lbl}
                                 </button>
                               ))}
@@ -2813,9 +2842,9 @@ export default function PurchaseWorkspace() {
                         <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
                           <table className="min-w-[640px] w-full">
                             <thead><tr>
-                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200">Vendor</th>
-                              {drillMonths.map(m => <th key={m} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[64px]">{monthLabel(m)}</th>)}
-                              <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
+                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200">Vendor</th>
+                              {drillMonths.map(m => <th key={m} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[64px]">{monthLabel(m)}</th>)}
+                              <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
                             </tr></thead>
                             <tbody>
                               {drillVendors.map((v, i) => {
@@ -2829,9 +2858,9 @@ export default function PurchaseWorkspace() {
                                 const rowTotal = drillMeasure === 'qty' ? v.qty : drillMeasure === 'value' ? v.value : v.avg;
                                 return (
                                   <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
-                                    <td className="sticky left-0 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 border-b border-slate-100 z-10">{v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}</td>
+                                    <td className="sticky left-0 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 border-b border-slate-100 z-10">{v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</td>
                                     {drillMonths.map(m => <td key={m} className="text-right px-2 py-1 text-[10px] tabular-nums font-semibold border-b border-l border-slate-100">{fmtCell(cellVal(v.cells[m]))}</td>)}
-                                    <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-indigo-700 border-b border-l border-slate-200">{fmtCell(rowTotal)}</td>
+                                    <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-primary-700 border-b border-l border-slate-200">{fmtCell(rowTotal)}</td>
                                   </tr>
                                 );
                               })}
@@ -2845,7 +2874,7 @@ export default function PurchaseWorkspace() {
                                   else { const a = drillPivotItem.month_avg?.[m]; t = a?.rate ?? null; }
                                   return <td key={m} className="text-right px-2 py-1 text-[10px] tabular-nums font-bold text-slate-700 border-t border-l border-slate-200">{t == null ? '—' : (drillMeasure === 'value' ? fmtINR(t) : drillMeasure === 'rate' ? fmtRup(t) : fmtQty(t))}</td>;
                                 })}
-                                <td className="text-right px-2 py-1 text-[11px] font-extrabold tabular-nums text-indigo-800 border-t border-l border-slate-200">
+                                <td className="text-right px-2 py-1 text-[11px] font-extrabold tabular-nums text-primary-800 border-t border-l border-slate-200">
                                   {drillMeasure === 'qty' ? fmtQty(drillSelected.qty) : drillMeasure === 'value' ? fmtINR(drillSelected.value) : (drillSelected.qty > 0 ? fmtRup(drillSelected.value / drillSelected.qty) : '—')}
                                 </td>
                               </tr>
@@ -2863,7 +2892,7 @@ export default function PurchaseWorkspace() {
             {!loading && activeSection === 'ac_pay' && (
               acc == null ? (
                 <div className="flex items-center justify-center py-24 text-slate-400">
-                  <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                  <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
                 </div>
               ) : (
                 <div>
@@ -2881,8 +2910,8 @@ export default function PurchaseWorkspace() {
                   <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh] mb-5">
                     <table className="min-w-[640px] w-full">
                       <thead><tr>
-                        <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200">Metric</th>
-                        {(accPay.monthly || []).map(m => <th key={m.month} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-l border-slate-200 min-w-[88px]">{m.label}</th>)}
+                        <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200">Metric</th>
+                        {(accPay.monthly || []).map(m => <th key={m.month} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-l border-slate-200 min-w-[88px]">{m.label}</th>)}
                       </tr></thead>
                       <tbody>
                         {['Billed', 'Paid', 'Payment %'].map((metric, mi) => (
@@ -2926,7 +2955,7 @@ export default function PurchaseWorkspace() {
             {/* ===== Ledger (bill-wise / vendor-wise, Tally style) ===== */}
             {!loading && activeSection === 'ac_ledger' && (
               ledger == null ? (
-                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading ledger…</span></div>
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading ledger…</span></div>
               ) : (
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
@@ -2934,9 +2963,9 @@ export default function PurchaseWorkspace() {
                       {/* Bill-wise / Vendor-wise toggle */}
                       <div className="inline-flex bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5">
                         <button type="button" onClick={() => setLedgerView('bill')}
-                          className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'bill' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-indigo-600'}`}>Bill-wise</button>
+                          className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'bill' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:text-primary-600'}`}>Bill-wise</button>
                         <button type="button" onClick={() => setLedgerView('vendor')}
-                          className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'vendor' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-indigo-600'}`}>Vendor-wise</button>
+                          className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${ledgerView === 'vendor' ? 'bg-primary-600 text-white' : 'text-slate-500 hover:text-primary-600'}`}>Vendor-wise</button>
                       </div>
                       <span className="text-[11px] text-slate-400 font-medium">
                         {ledger.totals?.vendor_count || 0} vendors · {ledger.totals?.voucher_count || 0} vouchers
@@ -3023,7 +3052,7 @@ export default function PurchaseWorkspace() {
                                 <tr onClick={() => setLedgerOpen(open ? null : v.vendor_id)} className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                                   <TD bold>
                                     <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                                    {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">MSME</span>}
+                                    {v.vendor}{v.is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}
                                   </TD>
                                   <TD><CatPill cat={v.category} /></TD>
                                   <TD right color="text-red-600">{v.debit_total ? fmtRup(v.debit_total) : '—'}</TD>
@@ -3082,15 +3111,15 @@ export default function PurchaseWorkspace() {
             {!loading && activeSection === 'ac_cndn' && (
               acc == null ? (
                 <div className="flex items-center justify-center py-24 text-slate-400">
-                  <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                  <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
                 </div>
               ) : (
                 <div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
                     <Card label="Credit Notes" value={fmtRup(num(accNotes.credit_total))} sub={`${num(accNotes.credit_count)} notes`} color="text-rose-600" borderColor="border-rose-400" />
                     <Card label="Debit Notes" value={fmtRup(num(accNotes.debit_total))} sub={`${num(accNotes.debit_count)} notes`} color="text-emerald-600" borderColor="border-emerald-400" />
-                    <Card label="Net Adjustment" value={fmtRup(num(accNotes.net_adjustment))} sub="DN − CN" color={num(accNotes.net_adjustment) < 0 ? 'text-rose-600' : 'text-slate-800'} borderColor="border-indigo-400" />
-                    <Card label="CN as % of Purchases" value={`${cnPctOfPurchases.toFixed(1)}%`} sub="Target < 2%" color="text-indigo-700" borderColor="border-sky-400" />
+                    <Card label="Net Adjustment" value={fmtRup(num(accNotes.net_adjustment))} sub="DN − CN" color={num(accNotes.net_adjustment) < 0 ? 'text-rose-600' : 'text-slate-800'} borderColor="border-primary-400" />
+                    <Card label="CN as % of Purchases" value={`${cnPctOfPurchases.toFixed(1)}%`} sub="Target < 2%" color="text-primary-700" borderColor="border-sky-400" />
                   </div>
 
                   <div className="flex items-center justify-between gap-3 mb-1.5">
@@ -3140,13 +3169,13 @@ export default function PurchaseWorkspace() {
             {!loading && activeSection === 'ac_gst' && (
               acc == null ? (
                 <div className="flex items-center justify-center py-24 text-slate-400">
-                  <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                  <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
                 </div>
               ) : (
                 <div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
-                    <Card label="Ex-GST (Taxable)" value={fmtINR(num(accGst.exgst))} color="text-slate-800" borderColor="border-indigo-400" />
-                    <Card label="Total GST" value={fmtINR(num(accGst.total_gst))} color="text-indigo-700" borderColor="border-indigo-400" />
+                    <Card label="Ex-GST (Taxable)" value={fmtINR(num(accGst.exgst))} color="text-slate-800" borderColor="border-primary-400" />
+                    <Card label="Total GST" value={fmtINR(num(accGst.total_gst))} color="text-primary-700" borderColor="border-primary-400" />
                     <Card label="Incl. GST" value={fmtINR(num(accGst.inclgst))} sub="Total invoice value" color="text-emerald-600" borderColor="border-emerald-400" />
                   </div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">GST Breakup</div>
@@ -3179,7 +3208,7 @@ export default function PurchaseWorkspace() {
                             <TD right>{m.cgst ? fmtRup(m.cgst) : '—'}</TD>
                             <TD right>{m.sgst ? fmtRup(m.sgst) : '—'}</TD>
                             <TD right>{m.igst ? fmtRup(m.igst) : '—'}</TD>
-                            <TD right bold color="text-indigo-700">{m.total_gst ? fmtRup(m.total_gst) : '—'}</TD>
+                            <TD right bold color="text-primary-700">{m.total_gst ? fmtRup(m.total_gst) : '—'}</TD>
                           </tr>
                         ))}
                         {(accGst.monthly || []).length === 0 && <tr><td colSpan={5} className="text-center py-8 text-slate-400 text-sm">No GST data for this period</td></tr>}
@@ -3194,7 +3223,7 @@ export default function PurchaseWorkspace() {
             {!loading && activeSection === 'ac_tds' && (
               <div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
-                  <Card label="ERP TDS (expected)" value={fmtRup(num(tds?.erp_total))} sub={tds?.fy?.label || ''} color="text-indigo-700" borderColor="border-indigo-400" />
+                  <Card label="ERP TDS (expected)" value={fmtRup(num(tds?.erp_total))} sub={tds?.fy?.label || ''} color="text-primary-700" borderColor="border-primary-400" />
                   <Card label="Tally TDS (deducted)" value={fmtRup(num(tds?.tally_total))} color="text-sky-600" borderColor="border-sky-400" />
                   <Card label="Difference" value={fmtRup(num(tds?.difference_total))} sub={`${num(tds?.vendor_count)} vendors`} color={num(tds?.difference_total) > 0 ? 'text-amber-600' : 'text-emerald-600'} borderColor="border-amber-400" />
                 </div>
@@ -3212,7 +3241,7 @@ export default function PurchaseWorkspace() {
                           <TD color="text-slate-500">{r.section || '—'}</TD>
                           <TD right>{num(r.rate_pct).toFixed(2)}%</TD>
                           <TD right>{fmtINR(num(r.fy_aggregate))}</TD>
-                          <TD right color="text-indigo-700">{fmtRup(num(r.erp_tds))}</TD>
+                          <TD right color="text-primary-700">{fmtRup(num(r.erp_tds))}</TD>
                           <TD right color="text-sky-600">{fmtRup(num(r.tally_tds))}</TD>
                           <TD right color={num(r.difference) !== 0 ? 'text-amber-600' : 'text-slate-300'}>{fmtRup(num(r.difference))}</TD>
                         </tr>
@@ -3229,7 +3258,7 @@ export default function PurchaseWorkspace() {
               <div>
                 {vturn == null ? (
                   <div className="flex items-center justify-center py-24 text-slate-400">
-                    <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                    <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
                   </div>
                 ) : vturnVendors.length === 0 ? (
                   <div className="text-center py-16 text-slate-400 text-sm">No vendor turnover in this period{vturnCat ? ' for this category' : ''}.</div>
@@ -3244,9 +3273,9 @@ export default function PurchaseWorkspace() {
                     <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
                       <table className="min-w-[720px] w-full">
                         <thead><tr>
-                          <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200">Vendor</th>
-                          {vturnMonths.map(m => <th key={m} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[70px]">{monthLabel(m)}</th>)}
-                          <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
+                          <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200">Vendor</th>
+                          {vturnMonths.map(m => <th key={m} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[70px]">{monthLabel(m)}</th>)}
+                          <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
                         </tr></thead>
                         <tbody>
                           {vturnVendors.map((v, i) => {
@@ -3266,7 +3295,7 @@ export default function PurchaseWorkspace() {
                                       {v.by_month?.[m] ? fmtINR(v.by_month[m]) : <span className="text-slate-300">—</span>}
                                     </td>
                                   ))}
-                                  <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-indigo-700 border-b border-l border-slate-200">{fmtINR(v.by_month?.total)}</td>
+                                  <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-primary-700 border-b border-l border-slate-200">{fmtINR(v.by_month?.total)}</td>
                                 </tr>
                                 {open && (
                                   <tr><td colSpan={vturnMonths.length + 2} className="p-0">
@@ -3277,11 +3306,11 @@ export default function PurchaseWorkspace() {
                                           <table className="min-w-[640px] w-full">
                                             <thead>
                                               <tr>
-                                                <th rowSpan={2} className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1 text-[9px] font-bold uppercase text-indigo-700 border-b-2 border-slate-200">Product</th>
-                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-left px-2 py-1 text-[9px] font-bold uppercase text-indigo-700 border-b-2 border-l border-slate-200">UOM</th>
-                                                {vturnMonths.map(m => <th key={m} colSpan={2} className="sticky top-0 z-10 bg-slate-100 text-center px-2 py-1 text-[9px] font-bold uppercase text-indigo-700 border-b border-l border-slate-200">{monthLabel(m)}</th>)}
-                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1 text-[9px] font-extrabold uppercase text-indigo-700 border-b-2 border-l border-slate-200">Total Qty</th>
-                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1 text-[9px] font-extrabold uppercase text-indigo-700 border-b-2 border-l border-slate-200">Total Value</th>
+                                                <th rowSpan={2} className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1 text-[9px] font-bold uppercase text-primary-700 border-b-2 border-slate-200">Product</th>
+                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-left px-2 py-1 text-[9px] font-bold uppercase text-primary-700 border-b-2 border-l border-slate-200">UOM</th>
+                                                {vturnMonths.map(m => <th key={m} colSpan={2} className="sticky top-0 z-10 bg-slate-100 text-center px-2 py-1 text-[9px] font-bold uppercase text-primary-700 border-b border-l border-slate-200">{monthLabel(m)}</th>)}
+                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1 text-[9px] font-extrabold uppercase text-primary-700 border-b-2 border-l border-slate-200">Total Qty</th>
+                                                <th rowSpan={2} className="sticky top-0 z-10 bg-slate-100 text-right px-2 py-1 text-[9px] font-extrabold uppercase text-primary-700 border-b-2 border-l border-slate-200">Total Value</th>
                                               </tr>
                                               <tr>
                                                 {vturnMonths.map(m => (
@@ -3307,7 +3336,7 @@ export default function PurchaseWorkspace() {
                                                     );
                                                   })}
                                                   <td className="text-right px-2 py-1 text-[10px] font-bold tabular-nums text-slate-700 border-l border-slate-200">{fmtQty(it.total_qty)}</td>
-                                                  <td className="text-right px-2 py-1 text-[10px] font-bold tabular-nums text-indigo-700 border-l border-slate-200">{fmtINR(it.total_value)}</td>
+                                                  <td className="text-right px-2 py-1 text-[10px] font-bold tabular-nums text-primary-700 border-l border-slate-200">{fmtINR(it.total_value)}</td>
                                                 </tr>
                                               ))}
                                             </tbody>
@@ -3326,7 +3355,7 @@ export default function PurchaseWorkspace() {
                             {vturnMonths.map(m => (
                               <td key={m} className="text-right px-2 py-1 text-[10px] tabular-nums font-bold text-slate-700 border-t border-l border-slate-200">{vturnTotals.byMonth[m] ? fmtINR(vturnTotals.byMonth[m]) : '—'}</td>
                             ))}
-                            <td className="text-right px-2 py-1 text-[11px] font-extrabold tabular-nums text-indigo-800 border-t border-l border-slate-200">{fmtINR(vturnTotals.grand)}</td>
+                            <td className="text-right px-2 py-1 text-[11px] font-extrabold tabular-nums text-primary-800 border-t border-l border-slate-200">{fmtINR(vturnTotals.grand)}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -3341,13 +3370,13 @@ export default function PurchaseWorkspace() {
               <div>
                 {branchTx == null ? (
                   <div className="flex items-center justify-center py-24 text-slate-400">
-                    <Loader2 size={22} className="animate-spin text-indigo-500 mr-2" /> <span className="text-sm">Loading…</span>
+                    <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
                   </div>
                 ) : (
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
                       <Card label="Branch Transfer Total" value={fmtINR(num(branchTx.total))} sub="Taxable value (ex-GST)" color="text-amber-600" borderColor="border-amber-400" />
-                      <Card label="Branch Vendors" value={num(branchTx.branch_count)} sub="Matched as branch" color="text-indigo-700" borderColor="border-indigo-400" />
+                      <Card label="Branch Vendors" value={num(branchTx.branch_count)} sub="Matched as branch" color="text-primary-700" borderColor="border-primary-400" />
                       <Card label="Company PAN" value={branchTx.company_pan || '—'} sub="Used for matching" color="text-slate-900" borderColor="border-sky-400" />
                     </div>
 
@@ -3364,9 +3393,9 @@ export default function PurchaseWorkspace() {
                         <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh] mb-5">
                           <table className="min-w-[720px] w-full">
                             <thead><tr>
-                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200 min-w-0 sm:min-w-[160px] max-w-[46vw] sm:max-w-none">Branch</th>
-                              {branchMonths.map(m => <th key={m.month} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[78px]">{m.label}</th>)}
-                              <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
+                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 border-b-2 border-slate-200 min-w-0 sm:min-w-[160px] max-w-[46vw] sm:max-w-none">Branch</th>
+                              {branchMonths.map(m => <th key={m.month} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[78px]">{m.label}</th>)}
+                              <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
                             </tr></thead>
                             <tbody>
                               {branchRows.map((b, i) => (
@@ -3377,7 +3406,7 @@ export default function PurchaseWorkspace() {
                                       {b.by_month?.[m.month] ? fmtINR(b.by_month[m.month]) : <span className="text-slate-300">—</span>}
                                     </td>
                                   ))}
-                                  <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-indigo-700 border-b border-l border-slate-200">{fmtINR(b.by_month?.total)}</td>
+                                  <td className="text-right px-2 py-1 text-[11px] font-bold tabular-nums text-primary-700 border-b border-l border-slate-200">{fmtINR(b.by_month?.total)}</td>
                                 </tr>
                               ))}
                               <tr className="bg-slate-50 font-bold">
@@ -3410,7 +3439,7 @@ export default function PurchaseWorkspace() {
                                       className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
                                       <TD bold>
                                         <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                                        <span className="text-indigo-600 hover:underline" onClick={(e) => { e.stopPropagation(); setQuickBillId(r.bill_id); }}>{r.bill_no || '—'}</span>
+                                        <span className="text-primary-600 hover:underline" onClick={(e) => { e.stopPropagation(); setQuickBillId(r.bill_id); }}>{r.bill_no || '—'}</span>
                                       </TD>
                                       <TD color="text-slate-800">{fmtDate(r.bill_date)}</TD>
                                       <TD color="text-slate-600"><span title={r.branch} className="whitespace-nowrap">{shortBranch(r.branch)}</span></TD>
@@ -3427,7 +3456,7 @@ export default function PurchaseWorkspace() {
                                             <div className="bg-white rounded-md border border-slate-200 overflow-auto max-h-[50vh]">
                                               <table className="w-full min-w-[520px]">
                                                 <thead><tr>
-                                                  <th className="sticky top-0 z-10 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-slate-200">Item</th>
+                                                  <th className="sticky top-0 z-10 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-slate-200">Item</th>
                                                   <TH>UOM</TH><TH right>Qty</TH><TH right>Rate</TH><TH right>Tax%</TH><TH right>Amount</TH>
                                                 </tr></thead>
                                                 <tbody>

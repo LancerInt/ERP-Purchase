@@ -66,6 +66,13 @@ export default function ExpenseWorkspace() {
   const [q, setQ] = useState('');
   const [openGroups, setOpenGroups] = useState({ DIRECT: true, INDIRECT: true });
   const [companyMenu, setCompanyMenu] = useState(false);
+  // Collapse the sub-nav band to give the content max height. Persisted per browser.
+  const [navOpen, setNavOpen] = useState(() => {
+    try { return localStorage.getItem('ew-nav-open') !== '0'; } catch { return true; }
+  });
+  const toggleNav = useCallback(() => {
+    setNavOpen((v) => { const n = !v; try { localStorage.setItem('ew-nav-open', n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  }, []);
 
   const [loading, setLoading] = useState(true);
   const [erpGroups, setErpGroups] = useState([]);       // from expense-entries/summary
@@ -195,10 +202,28 @@ export default function ExpenseWorkspace() {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 text-white text-[12.5px] font-semibold hover:bg-primary-700 transition shrink-0">
           <Plus size={15} /> New Expense
         </button>
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition ml-1" aria-label="Close"><X size={16} /></button>
+        <button onClick={toggleNav} title={navOpen ? 'Collapse menu' : 'Expand menu'}
+          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-1">
+          <ChevronDown size={18} className={`transition-transform ${navOpen ? '' : '-rotate-90'}`} />
+        </button>
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition" aria-label="Close"><X size={16} /></button>
       </div>
 
+      {/* Collapsed indicator — when the sub-nav is hidden, show the active
+          section + a quick expand, so context isn't lost. */}
+      {!navOpen && (
+        <button onClick={toggleNav}
+          className="flex items-center gap-2 px-4 py-1 bg-primary-50/60 border-b border-primary-100 text-[11px] font-semibold text-primary-700 hover:bg-primary-50 transition shrink-0">
+          <ChevronDown size={13} className="-rotate-90" />
+          <span className="uppercase tracking-wide">{SECTION_GROUP[section]}</span>
+          <span className="text-slate-400">·</span>
+          <span className="text-slate-600">{SECTION_LABEL[section]}</span>
+          <span className="ml-auto text-[10px] text-slate-400 font-medium">Show menu</span>
+        </button>
+      )}
+
       {/* Sub-nav — grouped dropdowns, like the Purchase Workspace. */}
+      {navOpen && (
       <nav className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b border-slate-200 shrink-0">
         {NAV_GROUPS.map((g) => {
           const groupActive = SECTION_GROUP[section] === g.title;
@@ -233,6 +258,7 @@ export default function ExpenseWorkspace() {
         {/* Current section label, so the active page name is visible at a glance. */}
         <span className="ml-1 text-[12.5px] font-semibold text-slate-400">· {SECTION_LABEL[section]}</span>
       </nav>
+      )}
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto">
