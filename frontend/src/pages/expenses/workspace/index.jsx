@@ -174,8 +174,8 @@ export default function ExpenseWorkspace() {
           </button>
           {companyMenu && (
             <>
-              <div className="fixed inset-0 z-[5]" onClick={() => setCompanyMenu(false)} />
-              <div className="absolute left-0 top-full mt-1.5 z-10 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
+              <div className="fixed inset-0 z-[60]" onClick={() => setCompanyMenu(false)} />
+              <div className="absolute left-0 top-full mt-1.5 z-[61] w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
                 <div className="px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Building2 size={11} /> Company</div>
                 {[{ id: '', legal_name: 'All Companies' }, ...(companies || [])].map((c) => {
                   const cid = String(c.id || '');

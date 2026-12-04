@@ -1700,8 +1700,8 @@ export default function PurchaseWorkspace() {
           </button>
           {companyMenuOpen && (
             <>
-              <div className="fixed inset-0 z-[5]" onClick={() => setCompanyMenuOpen(false)} />
-              <div className="absolute left-0 top-full mt-1.5 z-10 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
+              <div className="fixed inset-0 z-[60]" onClick={() => setCompanyMenuOpen(false)} />
+              <div className="absolute left-0 top-full mt-1.5 z-[61] w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
                 <div className="px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Building2 size={11} /> Company</div>
                 {[{ id: '', legal_name: 'All Companies', trade_name: '' }, ...(companies || [])].map((c) => {
                   const cid = String(c.id || '');
@@ -1736,8 +1736,8 @@ export default function PurchaseWorkspace() {
           </button>
           {profileOpen && (
             <>
-              <div className="fixed inset-0 z-[5]" onClick={() => setProfileOpen(false)} />
-              <div className="absolute right-0 top-full mt-1.5 z-10 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3">
+              <div className="fixed inset-0 z-[60]" onClick={() => setProfileOpen(false)} />
+              <div className="absolute right-0 top-full mt-1.5 z-[61] w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3">
                 <div className="space-y-1 text-[11px]">
                   <div className="flex justify-between"><span className="text-slate-600 font-medium">GSTIN</span><span className={`font-semibold tabular-nums ${companyGstin ? 'text-slate-900' : 'text-slate-300'}`}>{companyGstin || '—'}</span></div>
                   {co?.pan && <div className="flex justify-between"><span className="text-slate-600 font-medium">PAN</span><span className="font-semibold tabular-nums text-slate-900">{co.pan}</span></div>}
