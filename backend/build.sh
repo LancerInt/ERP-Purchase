@@ -14,3 +14,4 @@ pip install -r requirements.txt
 # 3. Collect static files + run migrations
 python manage.py collectstatic --no-input
 python manage.py migrate
+python manage.py seed_superuser
