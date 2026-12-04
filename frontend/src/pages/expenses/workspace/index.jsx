@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, ChevronDown, X, Plus, Trash2, Loader2, Receipt, Building2, Check,
-  FileSpreadsheet, FileText, ArrowUp, ArrowDown,
+  FileSpreadsheet, FileText, ArrowUp, ArrowDown, Image as ImageIcon,
 } from 'lucide-react';
 import apiClient from '../../../utils/api.js';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
@@ -421,6 +421,7 @@ function Register({ entries, onChanged, onOpen, companyName, period }) {
         {e.status === 'APPROVED' && <span className="text-[11px] text-emerald-600 font-semibold">✓ approved</span>}
       </span>
     ) },
+    { field: 'attachment', header: 'Attachment', sortable: false, exportVal: (e) => (e.attachment ? 'yes' : ''), cell: (e) => <AttachmentCell has={!!e.attachment} onView={() => onOpen && onOpen(e.id)} /> },
   ];
   return <Table cols={cols} data={rows} rowKey={(e) => e.id} initialSort={{ key: 'expense_date', dir: 'desc' }}
     onRowClick={onOpen ? (e) => onOpen(e.id) : undefined}
@@ -540,6 +541,19 @@ const GPILL = {
 };
 function GroupPill({ g }) {
   return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${GPILL[g] || ''}`}>{g === 'DIRECT' ? 'Direct' : 'Indirect'}</span>;
+}
+// "Attachment" cell — a small View button that opens the row's detail popup
+// (where the uploaded file is shown), matching the Purchase workspace. A dash
+// when the entry has no attachment.
+function AttachmentCell({ has, onView }) {
+  if (!has) return <span className="text-slate-300">—</span>;
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onView(); }}
+      title="View attachment"
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-primary-600 hover:border-primary-400 hover:text-primary-800 hover:bg-primary-50 transition">
+      <ImageIcon size={12} /> View
+    </button>
+  );
 }
 // Export toolbar — Excel (shared util) + PDF (styled print window). Same place
 // and look as the Purchase Workspace's TableExport.
@@ -781,6 +795,7 @@ function Payables({ data, onOpen, companyName, period }) {
     { field: 'expense_date', header: 'Date', cell: (r) => <span className="text-slate-500">{r.expense_date}</span> },
     { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className="text-rose-600">{fmt(r.outstanding)}</span>, exportVal: (r) => r.outstanding },
     { field: 'age_days', header: 'Age', cell: (r) => <span className={`text-[11px] font-semibold ${r.bucket === '90+' ? 'text-amber-600' : 'text-slate-500'}`}>{r.age_days}d</span>, exportVal: (r) => r.age_days },
+    { field: 'attachment', header: 'Attachment', sortable: false, exportVal: (r) => (r.attachment ? 'yes' : ''), cell: (r) => <AttachmentCell has={!!r.attachment} onView={() => onOpen(r.id)} /> },
   ];
   return (
     <>

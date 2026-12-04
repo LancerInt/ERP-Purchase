@@ -5,7 +5,7 @@
  */
 import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ExternalLink, Loader2 } from 'lucide-react';
+import { X, ExternalLink, Loader2, Image as ImageIcon, FileText } from 'lucide-react';
 import apiClient from '../../../utils/api.js';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
@@ -90,6 +90,18 @@ export default function ExpenseEntryQuickView({ id, onClose, onChanged, onOpenFu
                 <div className="border-t border-slate-100 my-1" />
                 <Row k="Outstanding" v={Number(e.outstanding) > 0 ? formatCurrency(e.outstanding) : '—'} tone={Number(e.outstanding) > 0 ? 'text-rose-600' : 'text-slate-400'} />
               </div>
+
+              {/* Attachment */}
+              {e.attachment && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-slate-500 font-bold mb-1.5 flex items-center gap-1.5"><ImageIcon size={12} /> Attachment</p>
+                  <a href={e.attachment} target="_blank" rel="noreferrer" className="block w-28 overflow-hidden rounded-lg border border-slate-200 hover:border-primary-400 transition">
+                    {/\.(png|jpe?g|gif|webp|bmp)$/i.test(e.attachment)
+                      ? <img src={e.attachment} alt="Attachment" className="w-full h-28 object-cover" />
+                      : <div className="w-full h-28 flex flex-col items-center justify-center bg-slate-50 text-slate-400 text-[10px] gap-1"><FileText size={20} /> Open file</div>}
+                  </a>
+                </div>
+              )}
 
               {/* Lifecycle */}
               <div className="flex flex-wrap gap-2">

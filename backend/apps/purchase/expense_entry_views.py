@@ -236,6 +236,7 @@ class ExpenseEntryViewSet(viewsets.ModelViewSet):
                 'group_type': e.group_type, 'expense_date': e.expense_date,
                 'amount': float(e.amount), 'paid': float(e.amount_paid), 'outstanding': float(out),
                 'age_days': age, 'bucket': b,
+                'attachment': (e.attachment.url if e.attachment else None),
             })
         return Response({
             'rows': rows, 'total_outstanding': float(total_out),
