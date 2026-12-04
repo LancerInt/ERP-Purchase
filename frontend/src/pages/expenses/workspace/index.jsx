@@ -17,6 +17,7 @@ import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import exportToExcel from '../../../utils/exportExcel.js';
+import ExpenseEntryQuickView from '../entries/ExpenseEntryQuickView.jsx';
 
 const fmt = (v) => `₹${(Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtC = (v) => {
@@ -78,6 +79,7 @@ export default function ExpenseWorkspace() {
   const [erpGroups, setErpGroups] = useState([]);       // from expense-entries/summary
   const [entries, setEntries] = useState([]);           // register rows
   const [drawer, setDrawer] = useState(false);
+  const [quickId, setQuickId] = useState(null);         // centered detail popup
 
   const co = useMemo(
     () => (companies || []).find((c) => String(c.id) === String(company)) || null,
@@ -274,7 +276,7 @@ export default function ExpenseWorkspace() {
               <button onClick={() => navigate('/expenses/entries')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white text-[13px] font-semibold hover:bg-primary-700">Open Expense Entries</button>
             </div>
           ) : section === 'register' ? (
-            <Register entries={entries} onChanged={load} companyName={coName} period={fy.label} />
+            <Register entries={entries} onChanged={load} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
           ) : secLoading ? (
             <div className="flex items-center justify-center py-20 text-slate-400"><Loader2 className="animate-spin mr-2" size={18} /> Loading…</div>
           ) : section === 'top_spend' ? (
@@ -284,9 +286,9 @@ export default function ExpenseWorkspace() {
           ) : section === 'monthly' ? (
             <MonthlyTrend data={secData} companyName={coName} period={fy.label} />
           ) : section === 'payables' ? (
-            <Payables data={secData} onOpen={(id) => navigate(`/expenses/entries/${id}`)} companyName={coName} period={fy.label} />
+            <Payables data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
           ) : section === 'payments' ? (
-            <Payments data={secData} onOpen={(id) => navigate(`/expenses/entries/${id}`)} companyName={coName} period={fy.label} />
+            <Payments data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
           ) : null}
         </div>
       </div>
@@ -294,6 +296,15 @@ export default function ExpenseWorkspace() {
       {drawer && (
         <NewExpenseDrawer company={company} companies={companies} onClose={() => setDrawer(false)}
           onSaved={() => { setDrawer(false); load(); }} />
+      )}
+
+      {quickId && (
+        <ExpenseEntryQuickView
+          id={quickId}
+          onClose={() => setQuickId(null)}
+          onChanged={load}
+          onOpenFull={(id) => { setQuickId(null); navigate(`/expenses/entries/${id}`); }}
+        />
       )}
     </div>
   );
@@ -384,7 +395,7 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
 }
 
 /* ─────────────── Register (ERP entries) ─────────────── */
-function Register({ entries, onChanged, companyName, period }) {
+function Register({ entries, onChanged, onOpen, companyName, period }) {
   const act = (id, path, label) => {
     apiClient.post(`/api/purchase/expense-entries/${id}/${path}/`)
       .then(() => { toast.success(label); onChanged(); })
@@ -412,6 +423,7 @@ function Register({ entries, onChanged, companyName, period }) {
     ) },
   ];
   return <Table cols={cols} data={rows} rowKey={(e) => e.id} initialSort={{ key: 'expense_date', dir: 'desc' }}
+    onRowClick={onOpen ? (e) => onOpen(e.id) : undefined}
     filename="expense-register" title="Expense Register" companyName={companyName} period={period} />;
 }
 
@@ -606,13 +618,13 @@ function Table({ cols, data, filename, title, companyName, period, rowKey, onRow
           [&_tbody_td:first-child]:border-l-0">
           <thead>
             <tr>
-              {hasExpand && <th className="sticky top-0 z-10 w-8 bg-slate-100 border-b-2 border-slate-300" />}
+              {hasExpand && <th className="sticky top-0 z-10 w-8 bg-primary-50 border-b-2 border-slate-300" />}
               {cols.map((c) => {
                 const active = sort && sort.key === c.field;
                 return (
                   <th key={c.field}
                     onClick={c.sortable === false ? undefined : () => onSort(c.field)}
-                    className={`${c.align === 'right' ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0 ${c.sortable === false ? '' : 'cursor-pointer select-none hover:bg-slate-200/70'}`}>
+                    className={`${c.align === 'right' ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 border-b-2 border-slate-300 border-l border-primary-100 [&:first-child]:border-l-0 ${c.sortable === false ? '' : 'cursor-pointer select-none hover:bg-primary-100/70'}`}>
                     <span className={`inline-flex items-center gap-1 ${c.align === 'right' ? 'flex-row-reverse' : ''}`}>
                       {c.header}
                       {active && (sort.dir === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
@@ -628,7 +640,7 @@ function Table({ cols, data, filename, title, companyName, period, rowKey, onRow
               const isOpen = hasExpand && open[key];
               return (
                 <Fragment key={key}>
-                  <tr className={`${i % 2 ? 'bg-slate-50/50' : ''} ${(onRowClick || hasExpand) ? 'hover:bg-primary-50/40 cursor-pointer' : ''}`}
+                  <tr className={`transition-colors duration-150 ${i % 2 ? 'bg-primary-50/40' : 'bg-white'} ${(onRowClick || hasExpand) ? 'hover:bg-primary-50 cursor-pointer' : ''}`}
                     onClick={() => { if (hasExpand) setOpen((o) => ({ ...o, [key]: !o[key] })); else if (onRowClick) onRowClick(r); }}>
                     {hasExpand && <td className="w-8 px-1 py-1.5 text-center text-slate-400 border-b border-slate-100"><ChevronRight size={13} className={`inline transition-transform ${isOpen ? 'rotate-90' : ''}`} /></td>}
                     {cols.map((c) => (
