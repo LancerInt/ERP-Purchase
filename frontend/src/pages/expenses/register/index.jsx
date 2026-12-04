@@ -169,7 +169,7 @@ export default function ExpenseRegisterPage() {
         </div>
       </div>
 
-      <DataTable persistKey="expenses-register" columns={columns} data={expenses.data || []} isLoading={expenses.isLoading} exportFileName="expense-register" />
+      <DataTable dense persistKey="expenses-register" columns={columns} data={expenses.data || []} isLoading={expenses.isLoading} exportFileName="expense-register" />
 
       {/* New Expense modal */}
       {form && (

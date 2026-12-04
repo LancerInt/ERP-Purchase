@@ -324,7 +324,7 @@ function RequestsTab({ data, isLoading, error, refetch, canApprove, navigate }) 
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           exportFileName="leave-requests"
           canExport={canExport('Leave')}
           columns={visibleColumns}
@@ -415,7 +415,7 @@ function BalancesTab({ leaveRequests, staff }) {
         LeaveRequest rows. A dedicated <strong>LeavePolicy</strong> + per-staff balance model in the
         backend will replace this derived view.
       </div>
-      <DataTable
+      <DataTable dense
         exportFileName="leave-balances"
         columns={columns}
         data={rows}

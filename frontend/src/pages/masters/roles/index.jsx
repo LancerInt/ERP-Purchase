@@ -118,7 +118,7 @@ export default function RoleDefinitionList() {
         />
 
         <div className="hidden sm:block">
-          <DataTable
+          <DataTable dense
             persistKey="roles"
             exportFileName="roles"
             canExport={canExport('Role Management')}

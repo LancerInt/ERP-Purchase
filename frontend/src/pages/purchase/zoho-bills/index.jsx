@@ -105,7 +105,7 @@ export default function ZohoBillsList() {
           }}
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="purchase-zoho-bills" exportFileName="zoho-bills" canExport={canExport('Vendor Bill')} columns={columns} data={filteredData} isLoading={isLoading} />
+          <DataTable dense persistKey="purchase-zoho-bills" exportFileName="zoho-bills" canExport={canExport('Vendor Bill')} columns={columns} data={filteredData} isLoading={isLoading} />
         </div>
       </ListState>
     </MainLayout>

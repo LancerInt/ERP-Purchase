@@ -5,16 +5,18 @@
  * of those entries, and a New Expense drawer that posts to
  * /api/purchase/expense-entries/. No Tally mirror.
  */
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, ChevronDown, X, Plus, Trash2, Loader2, Receipt, Building2, Check,
+  FileSpreadsheet, FileText, ArrowUp, ArrowDown,
 } from 'lucide-react';
 import apiClient from '../../../utils/api.js';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
+import exportToExcel from '../../../utils/exportExcel.js';
 
 const fmt = (v) => `₹${(Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtC = (v) => {
@@ -29,10 +31,25 @@ const fyWindow = () => {
   return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `FY ${y}-${String((y + 1) % 100).padStart(2, '0')}` };
 };
 
-const SECTIONS = [
-  { id: 'by_cat', label: 'By Category' },
-  { id: 'register', label: 'Register' },
+// Grouped sub-nav (dropdowns), like the Purchase Workspace.
+const NAV_GROUPS = [
+  { title: 'Analytics', items: [
+    { id: 'by_cat', label: 'By Category' },
+    { id: 'top_spend', label: 'Top Spend' },
+    { id: 'by_ledger', label: 'By Ledger' },
+    { id: 'monthly', label: 'Monthly Trend' },
+  ] },
+  { title: 'Payables', items: [
+    { id: 'payables', label: 'Outstanding' },
+    { id: 'payments', label: 'Payments' },
+  ] },
+  { title: 'Entries', items: [
+    { id: 'register', label: 'Register' },
+    { id: 'entries', label: 'All Entries' },
+  ] },
 ];
+const SECTION_LABEL = Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.id, i.label])));
+const SECTION_GROUP = Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.id, g.title])));
 
 const GROUP_LABEL = { DIRECT: 'Direct Expenses', INDIRECT: 'Indirect Expenses' };
 const REASONS = [
@@ -44,6 +61,7 @@ export default function ExpenseWorkspace() {
   const { company, companies, setCompany } = useGlobalCompany();
   const fy = useMemo(fyWindow, []);
   const [section, setSection] = useState('by_cat');
+  const [openGroup, setOpenGroup] = useState(null);
   const [view, setView] = useState('all');           // all | DIRECT | INDIRECT
   const [q, setQ] = useState('');
   const [openGroups, setOpenGroups] = useState({ DIRECT: true, INDIRECT: true });
@@ -76,6 +94,24 @@ export default function ExpenseWorkspace() {
   }, [company, fy.from, fy.to]);
   useEffect(load, [load]);
 
+  // Per-section insight data (payables / by-ledger / monthly / top-spend / payments).
+  const SECTION_EP = {
+    top_spend: 'top-spend', by_ledger: 'by-ledger', monthly: 'monthly',
+    payables: 'payables', payments: 'payments-list',
+  };
+  const [secData, setSecData] = useState(null);
+  const [secLoading, setSecLoading] = useState(false);
+  useEffect(() => {
+    const ep = SECTION_EP[section];
+    if (!ep) { setSecData(null); return; }
+    setSecLoading(true);
+    const p = new URLSearchParams({ from: fy.from, to: fy.to });
+    if (company) p.set('company', company);
+    apiClient.get(`/api/purchase/expense-entries/${ep}/?${p.toString()}`)
+      .then((r) => setSecData(r.data)).catch(() => setSecData(null))
+      .finally(() => setSecLoading(false));
+  }, [section, company, fy.from, fy.to]);
+
   // ERP-only tree: {DIRECT,INDIRECT} -> {subs:{[sub]:{sub,value,count}}, value}.
   const merged = useMemo(() => {
     const out = {};
@@ -102,7 +138,7 @@ export default function ExpenseWorkspace() {
 
   const goBack = useCallback(() => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1);
-    else navigate('/expenses/analytics');
+    else navigate('/expenses/entries');
   }, [navigate]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !drawer) goBack(); };
@@ -162,14 +198,40 @@ export default function ExpenseWorkspace() {
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition ml-1" aria-label="Close"><X size={16} /></button>
       </div>
 
-      {/* Sub-nav */}
-      <nav className="flex gap-1 px-3 py-1.5 bg-white border-b border-slate-200 shrink-0 overflow-x-auto no-scrollbar">
-        {SECTIONS.map((s) => (
-          <button key={s.id} onClick={() => setSection(s.id)}
-            className={`px-3 py-1.5 rounded-lg text-[12.5px] font-semibold whitespace-nowrap transition ${section === s.id ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50'}`}>
-            {s.label}
-          </button>
-        ))}
+      {/* Sub-nav — grouped dropdowns, like the Purchase Workspace. */}
+      <nav className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b border-slate-200 shrink-0">
+        {NAV_GROUPS.map((g) => {
+          const groupActive = SECTION_GROUP[section] === g.title;
+          const open = openGroup === g.title;
+          return (
+            <div key={g.title} className="relative shrink-0">
+              <button onClick={() => setOpenGroup(open ? null : g.title)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold uppercase tracking-wide transition ${groupActive ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50'}`}>
+                <span>{g.title}</span>
+                <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+              </button>
+              {open && (
+                <>
+                  <div className="fixed inset-0 z-[60]" onClick={() => setOpenGroup(null)} />
+                  <div className="absolute left-0 top-full mt-1 z-[61] w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 max-h-[70vh] overflow-y-auto">
+                    {g.items.map((it) => {
+                      const isActive = section === it.id;
+                      return (
+                        <button key={it.id} onClick={() => { setSection(it.id); setOpenGroup(null); }}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}>
+                          <span className="truncate">{it.label}</span>
+                          {isActive && <Check size={14} className="text-primary-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+        {/* Current section label, so the active page name is visible at a glance. */}
+        <span className="ml-1 text-[12.5px] font-semibold text-slate-400">· {SECTION_LABEL[section]}</span>
       </nav>
 
       {/* Body */}
@@ -180,9 +242,26 @@ export default function ExpenseWorkspace() {
           ) : section === 'by_cat' ? (
             <ByCategory merged={merged} view={view} setView={setView} q={q} setQ={setQ}
               openGroups={openGroups} setOpenGroups={setOpenGroups} groupsToShow={groupsToShow} totals={totals} />
-          ) : (
-            <Register entries={entries} onChanged={load} />
-          )}
+          ) : section === 'entries' ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
+              <p className="text-slate-600 mb-3">The full bill-style list, filters and settlement live on the Expense Entries page.</p>
+              <button onClick={() => navigate('/expenses/entries')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white text-[13px] font-semibold hover:bg-primary-700">Open Expense Entries</button>
+            </div>
+          ) : section === 'register' ? (
+            <Register entries={entries} onChanged={load} companyName={coName} period={fy.label} />
+          ) : secLoading ? (
+            <div className="flex items-center justify-center py-20 text-slate-400"><Loader2 className="animate-spin mr-2" size={18} /> Loading…</div>
+          ) : section === 'top_spend' ? (
+            <TopSpend data={secData} onLedger={(l) => navigate(`/expenses/entries?ledger=${encodeURIComponent(l)}`)} companyName={coName} period={fy.label} />
+          ) : section === 'by_ledger' ? (
+            <ByLedger data={secData} company={company} from={fy.from} to={fy.to} companyName={coName} period={fy.label} />
+          ) : section === 'monthly' ? (
+            <MonthlyTrend data={secData} companyName={coName} period={fy.label} />
+          ) : section === 'payables' ? (
+            <Payables data={secData} onOpen={(id) => navigate(`/expenses/entries/${id}`)} companyName={coName} period={fy.label} />
+          ) : section === 'payments' ? (
+            <Payments data={secData} onOpen={(id) => navigate(`/expenses/entries/${id}`)} companyName={coName} period={fy.label} />
+          ) : null}
         </div>
       </div>
 
@@ -198,12 +277,7 @@ export default function ExpenseWorkspace() {
 
 /* ─────────────── By Category tree ─────────────── */
 function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups, groupsToShow, totals }) {
-  const tile = (k, v, cls) => (
-    <div className={`bg-white border border-slate-200 rounded-xl p-3.5 ${cls}`}>
-      <div className="text-[10.5px] uppercase tracking-wide text-slate-500 font-semibold">{k}</div>
-      <div className="font-bold text-[20px] mt-1 tabular-nums">{v}</div>
-    </div>
-  );
+  const tile = (k, v, cls) => kpiTile(k, v, cls);
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -226,9 +300,9 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
           className="px-3 py-1.5 rounded-lg border border-slate-200 text-[13px] w-52 max-w-[48vw]" />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/60 flex items-center justify-between">
-          <h3 className="font-bold text-slate-800 text-sm">Expenses by Category</h3>
+      <div className="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden">
+        <div className="px-3 py-2.5 border-b-2 border-slate-300 bg-slate-100 flex items-center justify-between">
+          <h3 className="font-bold uppercase tracking-wider text-slate-700 text-[10px]">Expenses by Category</h3>
         </div>
         {groupsToShow.map((g) => {
           const data = merged[g] || { subs: {} };
@@ -284,59 +358,35 @@ function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups,
 }
 
 /* ─────────────── Register (ERP entries) ─────────────── */
-function Register({ entries, onChanged }) {
+function Register({ entries, onChanged, companyName, period }) {
   const act = (id, path, label) => {
     apiClient.post(`/api/purchase/expense-entries/${id}/${path}/`)
       .then(() => { toast.success(label); onChanged(); })
       .catch((e) => toast.error(getApiErrorMessage(e)));
   };
-  if (!entries.length) {
-    return <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-400">No expense entries yet. Click <b>New Expense</b> to add one.</div>;
-  }
-  return (
-    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px] min-w-[720px]">
-          <thead>
-            <tr className="bg-primary-50/60 text-left">
-              {['Entry', 'Date', 'Ledger', 'Group', 'Amount', 'Status', 'Approval', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-[10.5px] uppercase tracking-wide text-slate-500 font-bold">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((e, i) => (
-              <tr key={e.id} className={i % 2 ? 'bg-slate-50/50' : ''}>
-                <td className="px-4 py-2.5 font-semibold text-slate-800">{e.entry_no}</td>
-                <td className="px-4 py-2.5 text-slate-600">{e.expense_date}</td>
-                <td className="px-4 py-2.5 text-slate-700">{e.ledger_name}</td>
-                <td className="px-4 py-2.5">
-                  <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${e.group_type === 'DIRECT' ? 'text-amber-600' : 'text-violet-600'}`}>
-                    <span className={`w-2 h-2 rounded-full ${e.group_type === 'DIRECT' ? 'bg-amber-500' : 'bg-violet-500'}`} />{e.group_display}</span>
-                </td>
-                <td className="px-4 py-2.5 tabular-nums font-semibold">{fmt(e.amount)}</td>
-                <td className="px-4 py-2.5"><span className="text-[11px] font-semibold text-slate-600">{e.status_display}</span></td>
-                <td className="px-4 py-2.5">
-                  <span className="text-[11px] font-medium text-slate-500">
-                    {e.ack_status === 'ACKNOWLEDGED' || e.ack_status === 'ENTERED_IN_TALLY' ? 'acknowledged' : 'pending ack'}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                  {e.ack_status === 'PENDING_ACK' && (
-                    <button onClick={() => act(e.id, 'acknowledge', 'Acknowledged')} className="text-[11px] text-primary-600 font-semibold hover:underline">Acknowledge</button>
-                  )}
-                  {e.ack_status !== 'PENDING_ACK' && e.status !== 'APPROVED' && (
-                    <button onClick={() => act(e.id, 'approve', 'Approved')} className="text-[11px] text-primary-600 font-semibold hover:underline">Approve</button>
-                  )}
-                  {e.status === 'APPROVED' && <span className="text-[11px] text-emerald-600 font-semibold">✓ approved</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  const rows = (entries || []).map((e) => ({ ...e, __sort: { entry_no: e.entry_no, expense_date: e.expense_date, ledger_name: e.ledger_name, group_type: e.group_type, amount: Number(e.amount), status: e.status } }));
+  if (!rows.length) return <Empty msg="No expense entries yet. Click New Expense to add one." />;
+  const cols = [
+    { field: 'entry_no', header: 'Entry', cell: (e) => <span className="font-semibold text-slate-800">{e.entry_no}</span> },
+    { field: 'expense_date', header: 'Date', cell: (e) => <span className="text-slate-600">{e.expense_date}</span> },
+    { field: 'ledger_name', header: 'Ledger', cell: (e) => <span className="text-slate-700">{e.ledger_name}</span> },
+    { field: 'group_type', header: 'Group', cell: (e) => (
+      <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${e.group_type === 'DIRECT' ? 'text-amber-600' : 'text-violet-600'}`}>
+        <span className={`w-2 h-2 rounded-full ${e.group_type === 'DIRECT' ? 'bg-amber-500' : 'bg-violet-500'}`} />{e.group_display}</span>
+    ), exportVal: (e) => e.group_type },
+    { field: 'amount', header: 'Amount', align: 'right', cell: (e) => fmt(e.amount), exportVal: (e) => Number(e.amount) },
+    { field: 'status', header: 'Status', cell: (e) => <span className="text-[11px] font-semibold text-slate-600">{e.status_display}</span>, exportVal: (e) => e.status_display },
+    { field: 'ack', header: 'Approval', sortable: false, cell: (e) => <span className="text-[11px] font-medium text-slate-500">{e.ack_status === 'ACKNOWLEDGED' || e.ack_status === 'ENTERED_IN_TALLY' ? 'acknowledged' : 'pending ack'}</span>, exportVal: (e) => e.ack_status },
+    { field: 'act', header: '', align: 'right', sortable: false, exportVal: () => '', cell: (e) => (
+      <span className="whitespace-nowrap">
+        {e.ack_status === 'PENDING_ACK' && <button onClick={(ev) => { ev.stopPropagation(); act(e.id, 'acknowledge', 'Acknowledged'); }} className="text-[11px] text-primary-600 font-semibold hover:underline">Acknowledge</button>}
+        {e.ack_status !== 'PENDING_ACK' && e.status !== 'APPROVED' && <button onClick={(ev) => { ev.stopPropagation(); act(e.id, 'approve', 'Approved'); }} className="text-[11px] text-primary-600 font-semibold hover:underline">Approve</button>}
+        {e.status === 'APPROVED' && <span className="text-[11px] text-emerald-600 font-semibold">✓ approved</span>}
+      </span>
+    ) },
+  ];
+  return <Table cols={cols} data={rows} rowKey={(e) => e.id} initialSort={{ key: 'expense_date', dir: 'desc' }}
+    filename="expense-register" title="Expense Register" companyName={companyName} period={period} />;
 }
 
 /* ─────────────── New Expense drawer ─────────────── */
@@ -440,5 +490,295 @@ function NewExpenseDrawer({ company, companies, onClose, onSaved }) {
       </aside>
     </>,
     document.body,
+  );
+}
+
+/* ─────────────── Shared table bits — SAME format as the Purchase Workspace
+    (slate-300 framed card, sticky slate-100 header, faint column dividers,
+    10px header / 11px body, right-aligned tabular numbers). ─────────────── */
+const GPILL = {
+  DIRECT: 'bg-amber-50 text-amber-700 border-amber-200',
+  INDIRECT: 'bg-violet-50 text-violet-700 border-violet-200',
+};
+function GroupPill({ g }) {
+  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${GPILL[g] || ''}`}>{g === 'DIRECT' ? 'Direct' : 'Indirect'}</span>;
+}
+// Export toolbar — Excel (shared util) + PDF (styled print window). Same place
+// and look as the Purchase Workspace's TableExport.
+function TableTools({ cols, data, filename, title, companyName, period }) {
+  if (!data || !data.length) return null;
+  const xlCols = cols.map((c) => ({ field: c.field, header: c.header }));
+  const rows = data.map((r) => {
+    const o = {};
+    cols.forEach((c) => { o[c.field] = c.exportVal ? c.exportVal(r) : r[c.field]; });
+    return o;
+  });
+  const btn = 'text-[11px] font-semibold rounded-md px-2.5 py-1 border inline-flex items-center gap-1 transition';
+  const toPdf = () => {
+    const w = window.open('', '_blank');
+    if (!w) { toast.error('Allow pop-ups to export PDF.'); return; }
+    const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const ths = cols.map((c) => `<th style="text-align:${c.align === 'right' ? 'right' : 'left'}">${esc(c.header)}</th>`).join('');
+    const trs = rows.map((r) => '<tr>' + cols.map((c) => `<td style="text-align:${c.align === 'right' ? 'right' : 'left'}">${esc(r[c.field])}</td>`).join('') + '</tr>').join('');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>body{font-family:Inter,Arial,sans-serif;color:#1a2420;margin:28px}
+      h1{font-size:18px;margin:0 0 2px}.meta{color:#64736d;font-size:12px;margin-bottom:16px}
+      table{width:100%;border-collapse:collapse;font-size:11px}
+      th{background:#eef2f1;text-transform:uppercase;font-size:9px;letter-spacing:.5px;color:#334155;padding:7px 8px;border-bottom:2px solid #cbd5e1}
+      td{padding:6px 8px;border-bottom:1px solid #e9eef0}
+      tbody tr:nth-child(even){background:#f7faf9}</style></head>
+      <body><h1>${esc(title)}</h1><div class="meta">${esc(companyName || '')} · ${esc(period || '')}</div>
+      <table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
+      <script>window.onload=function(){window.print();}<\/script></body></html>`);
+    w.document.close();
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" title="Download Excel"
+        onClick={() => exportToExcel(rows, xlCols, filename, 'Sheet1', null, [title, `${companyName || ''} · ${period || ''}`])}
+        className={`${btn} border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50`}><FileSpreadsheet size={12} /> Excel</button>
+      <button type="button" title="Export PDF" onClick={toPdf}
+        className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-primary-400 hover:text-primary-700`}><FileText size={12} /> PDF</button>
+    </div>
+  );
+}
+
+// Sort hook: click a column to toggle asc/desc; returns sorted data + header props.
+function useSort(data, initial = null) {
+  const [sort, setSort] = useState(initial); // {key, dir}
+  const sorted = useMemo(() => {
+    if (!sort) return data;
+    const col = sort.key;
+    const arr = [...data].sort((a, b) => {
+      const av = a.__sort?.[col] ?? a[col]; const bv = b.__sort?.[col] ?? b[col];
+      if (typeof av === 'number' && typeof bv === 'number') return av - bv;
+      return String(av ?? '').localeCompare(String(bv ?? ''));
+    });
+    return sort.dir === 'desc' ? arr.reverse() : arr;
+  }, [data, sort]);
+  const onSort = (key) => setSort((s) => s && s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' });
+  return { sorted, sort, onSort };
+}
+
+// Full table: sortable headers, optional expandable rows, same ERP format.
+function Table({ cols, data, filename, title, companyName, period, rowKey, onRowClick, expandRender, initialSort }) {
+  const { sorted, sort, onSort } = useSort(data || [], initialSort);
+  const [open, setOpen] = useState({});
+  const hasExpand = !!expandRender;
+  return (
+    <div className="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden">
+      {filename && (
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 bg-slate-50/70">
+          <span className="text-[11px] font-semibold text-slate-500">{(data || []).length} rows</span>
+          <TableTools cols={cols} data={sorted} filename={filename} title={title} companyName={companyName} period={period} />
+        </div>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] border-collapse
+          [&_tbody_td]:px-2 [&_tbody_td]:py-1.5 [&_tbody_td]:text-[11px]
+          [&_tbody_td]:border-b [&_tbody_td]:border-slate-100 [&_tbody_td]:border-l [&_tbody_td]:border-slate-100
+          [&_tbody_td:first-child]:border-l-0">
+          <thead>
+            <tr>
+              {hasExpand && <th className="sticky top-0 z-10 w-8 bg-slate-100 border-b-2 border-slate-300" />}
+              {cols.map((c) => {
+                const active = sort && sort.key === c.field;
+                return (
+                  <th key={c.field}
+                    onClick={c.sortable === false ? undefined : () => onSort(c.field)}
+                    className={`${c.align === 'right' ? 'text-right' : 'text-left'} sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0 ${c.sortable === false ? '' : 'cursor-pointer select-none hover:bg-slate-200/70'}`}>
+                    <span className={`inline-flex items-center gap-1 ${c.align === 'right' ? 'flex-row-reverse' : ''}`}>
+                      {c.header}
+                      {active && (sort.dir === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
+                    </span>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r, i) => {
+              const key = rowKey ? rowKey(r) : i;
+              const isOpen = hasExpand && open[key];
+              return (
+                <Fragment key={key}>
+                  <tr className={`${i % 2 ? 'bg-slate-50/50' : ''} ${(onRowClick || hasExpand) ? 'hover:bg-primary-50/40 cursor-pointer' : ''}`}
+                    onClick={() => { if (hasExpand) setOpen((o) => ({ ...o, [key]: !o[key] })); else if (onRowClick) onRowClick(r); }}>
+                    {hasExpand && <td className="w-8 px-1 py-1.5 text-center text-slate-400 border-b border-slate-100"><ChevronRight size={13} className={`inline transition-transform ${isOpen ? 'rotate-90' : ''}`} /></td>}
+                    {cols.map((c) => (
+                      <td key={c.field} className={`px-2 py-1.5 border-b border-slate-100 border-l border-slate-100 [&:first-child]:border-l-0 text-[11px] ${c.align === 'right' ? 'text-right tabular-nums font-semibold text-slate-800' : ''}`}>
+                        {c.cell ? c.cell(r) : r[c.field]}
+                      </td>
+                    ))}
+                  </tr>
+                  {isOpen && (
+                    <tr>
+                      <td colSpan={cols.length + 1} className="!p-0 !border-l-0 bg-slate-50/60">{expandRender(r)}</td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+function Empty({ msg }) {
+  return <div className="bg-white border border-slate-300 rounded-lg shadow-sm p-10 text-center text-slate-400">{msg}</div>;
+}
+function kpiTile(k, v, cls = '') {
+  return (
+    <div className={`bg-white border border-slate-300 rounded-lg shadow-sm px-3 py-2.5 ${cls}`}>
+      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-600">{k}</div>
+      <div className="text-lg font-extrabold tabular-nums mt-0.5 text-slate-900">{v}</div>
+    </div>
+  );
+}
+
+/* Top Spend — where the money goes (biggest ledgers, % share). */
+function TopSpend({ data, onLedger, companyName, period }) {
+  const rows = (data?.rows || []).map((r) => ({ ...r, __sort: { ledger_name: r.ledger_name, total: r.total, share: r.share, count: r.count } }));
+  if (!rows.length) return <Empty msg="No expense data for this period." />;
+  const max = rows.reduce((m, r) => Math.max(m, r.total), 0) || 1;
+  const cols = [
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => (
+      <div><div className="font-semibold text-slate-800">{r.ledger_name}</div>
+      <div className="h-1.5 mt-1 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full rounded-full ${r.group_type === 'DIRECT' ? 'bg-amber-500' : 'bg-violet-500'}`} style={{ width: `${(r.total / max) * 100}%` }} /></div></div>
+    ) },
+    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
+    { field: 'total', header: 'Spend', align: 'right', cell: (r) => fmt(r.total), exportVal: (r) => r.total },
+    { field: 'share', header: 'Share', align: 'right', cell: (r) => `${r.share}%`, exportVal: (r) => r.share },
+    { field: 'count', header: 'Entries', align: 'right', cell: (r) => r.count },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        {kpiTile('Total spend', fmt(data.grand_total), 'border-l-[3px] border-l-primary-500')}
+        {kpiTile('Top ledger', rows[0] ? rows[0].ledger_name : '—')}
+        {kpiTile('Top share', rows[0] ? `${rows[0].share}%` : '—')}
+      </div>
+      <Table cols={cols} data={rows} rowKey={(r) => r.ledger_name} onRowClick={(r) => onLedger(r.ledger_name)}
+        initialSort={{ key: 'total', dir: 'desc' }} filename="top-spend" title="Top Spend" companyName={companyName} period={period} />
+    </>
+  );
+}
+
+/* By Ledger — per-ledger roll-up; expand a row to see that ledger's entries. */
+function LedgerEntries({ ledger, company, from, to }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    const p = new URLSearchParams({ page_size: '50', from, to });
+    if (company) p.set('company', company);
+    apiClient.get(`/api/purchase/expense-entries/?${p.toString()}`)
+      .then((r) => setRows((r.data?.results || []).filter((e) => e.ledger_name === ledger)))
+      .catch(() => setRows([]));
+  }, [ledger, company, from, to]);
+  if (rows === null) return <div className="px-4 py-3 text-[12px] text-slate-400">Loading entries…</div>;
+  if (!rows.length) return <div className="px-4 py-3 text-[12px] text-slate-400">No entries in this period.</div>;
+  return (
+    <table className="w-full text-[11px] [&_td]:px-3 [&_td]:py-1.5 [&_td]:border-b [&_td]:border-slate-100">
+      <tbody>
+        {rows.map((e) => (
+          <tr key={e.id} className="hover:bg-white">
+            <td className="font-semibold text-slate-700 w-32">{e.entry_no}</td>
+            <td className="text-slate-500 w-24">{e.expense_date}</td>
+            <td className="text-slate-500">{e.ref_no || e.narration || '—'}</td>
+            <td className="text-right tabular-nums font-semibold w-28">{fmt(e.amount)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+function ByLedger({ data, company, from, to, companyName, period }) {
+  const rows = (data?.rows || []).map((r) => ({ ...r, __sort: { ledger_name: r.ledger_name, total: r.total, count: r.count, avg: r.avg, outstanding: r.outstanding, last: r.last } }));
+  if (!rows.length) return <Empty msg="No expense data for this period." />;
+  const cols = [
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="font-semibold text-slate-800">{r.ledger_name}</span> },
+    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
+    { field: 'total', header: 'Total', align: 'right', cell: (r) => fmt(r.total), exportVal: (r) => r.total },
+    { field: 'count', header: 'Entries', align: 'right', cell: (r) => r.count },
+    { field: 'avg', header: 'Avg', align: 'right', cell: (r) => fmt(r.avg), exportVal: (r) => r.avg },
+    { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className={r.outstanding > 0 ? 'text-rose-600' : 'text-slate-400'}>{r.outstanding > 0 ? fmt(r.outstanding) : '—'}</span>, exportVal: (r) => r.outstanding },
+    { field: 'last', header: 'Last', cell: (r) => <span className="text-slate-500">{r.last || '—'}</span> },
+  ];
+  return (
+    <Table cols={cols} data={rows} rowKey={(r) => r.ledger_name} initialSort={{ key: 'total', dir: 'desc' }}
+      filename="by-ledger" title="Expenses by Ledger" companyName={companyName} period={period}
+      expandRender={(r) => <LedgerEntries ledger={r.ledger_name} company={company} from={from} to={to} />} />
+  );
+}
+
+/* Monthly Trend — Direct vs Indirect per month. */
+function MonthlyTrend({ data, companyName, period }) {
+  const rows = (data?.rows || []).map((r) => ({ ...r, __sort: { month: r.month, DIRECT: r.DIRECT, INDIRECT: r.INDIRECT, total: r.total } }));
+  if (!rows.length) return <Empty msg="No expense data for this period." />;
+  const max = rows.reduce((m, r) => Math.max(m, r.total), 0) || 1;
+  const cols = [
+    { field: 'month', header: 'Month', cell: (r) => <span className="font-semibold text-slate-800">{r.month}</span> },
+    { field: 'DIRECT', header: 'Direct', align: 'right', cell: (r) => <span className="text-amber-700">{fmt(r.DIRECT)}</span>, exportVal: (r) => r.DIRECT },
+    { field: 'INDIRECT', header: 'Indirect', align: 'right', cell: (r) => <span className="text-violet-700">{fmt(r.INDIRECT)}</span>, exportVal: (r) => r.INDIRECT },
+    { field: 'total', header: 'Total', align: 'right', cell: (r) => fmt(r.total), exportVal: (r) => r.total },
+    { field: 'split', header: 'Split', sortable: false, cell: (r) => (
+      <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden flex" style={{ width: `${(r.total / max) * 100}%`, minWidth: '8px' }}>
+        <div className="h-full bg-amber-500" style={{ width: `${r.total ? (r.DIRECT / r.total) * 100 : 0}%` }} />
+        <div className="h-full bg-violet-500" style={{ width: `${r.total ? (r.INDIRECT / r.total) * 100 : 0}%` }} />
+      </div>
+    ), exportVal: () => '' },
+  ];
+  return <Table cols={cols} data={rows} rowKey={(r) => r.month} filename="monthly-trend" title="Monthly Expense Trend" companyName={companyName} period={period} />;
+}
+
+/* Payables — outstanding + ageing. */
+function Payables({ data, onOpen, companyName, period }) {
+  const ageing = data?.ageing || {};
+  const rows2 = (data?.rows || []).map((r) => ({ ...r, __sort: { entry_no: r.entry_no, ledger_name: r.ledger_name, expense_date: r.expense_date, outstanding: r.outstanding, age_days: r.age_days } }));
+  if (!rows2.length) return <Empty msg="Nothing outstanding — all expenses are settled." />;
+  const payCols = [
+    { field: 'entry_no', header: 'Entry', cell: (r) => <span className="font-semibold text-slate-800">{r.entry_no}</span> },
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="text-slate-700">{r.ledger_name}</span> },
+    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
+    { field: 'expense_date', header: 'Date', cell: (r) => <span className="text-slate-500">{r.expense_date}</span> },
+    { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className="text-rose-600">{fmt(r.outstanding)}</span>, exportVal: (r) => r.outstanding },
+    { field: 'age_days', header: 'Age', cell: (r) => <span className={`text-[11px] font-semibold ${r.bucket === '90+' ? 'text-amber-600' : 'text-slate-500'}`}>{r.age_days}d</span>, exportVal: (r) => r.age_days },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+        {kpiTile('Outstanding', fmt(data.total_outstanding), 'border-l-[3px] border-l-rose-500')}
+        {kpiTile('0–30 days', fmt(ageing['0-30']))}
+        {kpiTile('31–60', fmt(ageing['31-60']))}
+        {kpiTile('61–90', fmt(ageing['61-90']))}
+        {kpiTile('90+', fmt(ageing['90+']), 'border-l-[3px] border-l-amber-500')}
+      </div>
+      <Table cols={payCols} data={rows2} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.id)}
+        initialSort={{ key: 'outstanding', dir: 'desc' }} filename="payables" title="Expense Payables" companyName={companyName} period={period} />
+    </>
+  );
+}
+
+/* Payments — all settlements. */
+function Payments({ data, onOpen, companyName, period }) {
+  const rows = (data?.rows || []).map((r) => ({ ...r, __sort: { payment_date: r.payment_date, entry_no: r.entry_no, ledger_name: r.ledger_name, mode: r.mode, amount: r.amount } }));
+  if (!rows.length) return <Empty msg="No payments recorded for this period." />;
+  const cols = [
+    { field: 'payment_date', header: 'Date', cell: (r) => <span className="text-slate-600">{r.payment_date}</span> },
+    { field: 'entry_no', header: 'Entry', cell: (r) => <span className="font-semibold text-slate-800">{r.entry_no}</span> },
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="text-slate-700">{r.ledger_name}</span> },
+    { field: 'mode', header: 'Mode', cell: (r) => <span className="text-slate-500">{r.mode}</span> },
+    { field: 'utr', header: 'UTR / Ref', cell: (r) => <span className="text-slate-500">{r.utr || '—'}</span> },
+    { field: 'amount', header: 'Amount', align: 'right', cell: (r) => <span className="text-emerald-600">{fmt(r.amount)}</span>, exportVal: (r) => r.amount },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        {kpiTile('Settlements', String(rows.length))}
+        {kpiTile('Total paid', fmt(data.total), 'border-l-[3px] border-l-emerald-500')}
+      </div>
+      <Table cols={cols} data={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.expense_id)}
+        initialSort={{ key: 'payment_date', dir: 'desc' }} filename="payments" title="Expense Payments" companyName={companyName} period={period} />
+    </>
   );
 }

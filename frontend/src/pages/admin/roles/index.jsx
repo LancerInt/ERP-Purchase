@@ -110,7 +110,7 @@ export default function AdminRoleList() {
           emptyMessage="No roles found"
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="admin-roles"
+          <DataTable dense persistKey="admin-roles"
             exportFileName="admin-roles"
             columns={columns}
             data={data}

@@ -291,7 +291,7 @@ export default function OvertimeRequestList() {
       </div>
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="hr-overtime"
+        <DataTable dense persistKey="hr-overtime"
           exportFileName="overtime-requests"
           canExport={canExport('Overtime')}
           columns={visibleColumns}

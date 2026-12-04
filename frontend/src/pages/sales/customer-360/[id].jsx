@@ -1110,7 +1110,7 @@ export default function CustomerDetail() {
                   <div className="text-xs font-semibold text-[#4a7c5c] uppercase tracking-wide">{g.label}</div>
                   <div className="text-xs font-bold text-amber-600">{fmtINR(g.total)}</div>
                 </div>
-                <DataTable
+                <DataTable dense
                   columns={[
                     { key: 'inv', label: 'Invoice', render: r => r.ref_id ? <button type="button" onClick={() => setPopupInvoiceId(r.ref_id)} className="text-emerald-700 hover:text-emerald-900 hover:underline font-medium text-left">{r.inv}</button> : r.inv },
                     { key: 'date', label: 'Date' },
@@ -1142,7 +1142,7 @@ export default function CustomerDetail() {
                   <div className="text-xs font-semibold text-[#4a7c5c] uppercase tracking-wide">{g.label}</div>
                   <div className="text-xs font-bold text-red-600">{fmtINR(g.total)}</div>
                 </div>
-                <DataTable
+                <DataTable dense
                   columns={[
                     { key: 'inv', label: 'Invoice', render: r => r.ref_id ? <button type="button" onClick={() => setPopupInvoiceId(r.ref_id)} className="text-emerald-700 hover:text-emerald-900 hover:underline font-medium text-left">{r.inv}</button> : r.inv },
                     { key: 'date', label: 'Inv Date' },
@@ -1208,7 +1208,7 @@ export default function CustomerDetail() {
                   {overdueByBand.bands.map(b => (
                     <div key={b.key}>
                       <div className="text-[10px] font-semibold text-red-700 uppercase tracking-wide mb-1.5">{b.label} overdue — {fmtINR(b.total)}</div>
-                      <DataTable
+                      <DataTable dense
                         columns={[
                           { key: 'inv', label: 'Invoice', render: r => r.ref_id ? <button type="button" onClick={() => setPopupInvoiceId(r.ref_id)} className="text-emerald-700 hover:text-emerald-900 hover:underline font-medium text-left">{r.inv}</button> : r.inv },
                           { key: 'date', label: 'Inv Date' },
@@ -1258,7 +1258,7 @@ export default function CustomerDetail() {
                   {upcomingPayments.buckets.map(b => (
                     <div key={b.key}>
                       <div className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide mb-1.5">{b.label} — {fmtINR(b.total)}</div>
-                      <DataTable
+                      <DataTable dense
                         columns={[
                           { key: 'inv', label: 'Invoice', render: r => r.ref_id ? <button type="button" onClick={() => setPopupInvoiceId(r.ref_id)} className="text-emerald-700 hover:text-emerald-900 hover:underline font-medium text-left">{r.inv}</button> : r.inv },
                           { key: 'date', label: 'Inv Date' },
@@ -1306,7 +1306,7 @@ export default function CustomerDetail() {
       case 'items':
         return (
           <div className="space-y-5">
-            <DataTable
+            <DataTable dense
               columns={[
                 { key: 'name', label: 'Product' },
                 { key: 'qty', label: 'Qty', align: 'right', render: r => `${fmtQty(r.qty)} ${r.uom}` },
@@ -1365,7 +1365,7 @@ export default function CustomerDetail() {
 
       case 'invoices':
         return (
-          <DataTable
+          <DataTable dense
             columns={[
               { key: 'inv', label: 'Invoice', render: r => r.ref_id && r.type === 'Invoice' ? <button type="button" onClick={() => setPopupInvoiceId(r.ref_id)} className="text-emerald-700 hover:text-emerald-900 hover:underline font-medium text-left">{r.inv}</button> : r.inv },
               { key: 'date', label: 'Date' },
@@ -1543,7 +1543,7 @@ export default function CustomerDetail() {
             {(ledger?.rows || []).some(r => num(r.tds) > 0) && (
               <>
                 <div className="text-xs font-semibold text-[#4a7c5c] uppercase tracking-wide mt-4">Bill-wise TDS</div>
-                <DataTable
+                <DataTable dense
                   columns={[
                     { key: 'doc_no', label: 'Voucher' },
                     { key: 'type', label: 'Type', render: r => <Pill color={r.type === 'Invoice' ? 'blue' : r.type === 'Credit Note' ? 'teal' : 'amber'}>{r.type}</Pill> },
@@ -1567,7 +1567,7 @@ export default function CustomerDetail() {
               <SummaryCard label="Credit Notes" value={fmtINR(num(rs.credit_notes) || returnEntries.filter(r => r.type === 'Credit Note').reduce((s, r) => s + num(r.credit), 0))} color="text-emerald-600" />
             </div>
             {returnEntries.length > 0 && (
-              <DataTable
+              <DataTable dense
                 columns={[
                   { key: 'date', label: 'Date', render: r => fmtDate(r.date) },
                   { key: 'type', label: 'Type', render: r => <Pill color={r.type === 'Debit Note' ? 'red' : 'teal'}>{r.type}</Pill> },
@@ -1593,7 +1593,7 @@ export default function CustomerDetail() {
             {paymentData.receipts.length > 0 && (
               <>
                 <div className="text-xs font-semibold text-[#4a7c5c] uppercase tracking-wide">Recent Receipts</div>
-                <DataTable
+                <DataTable dense
                   columns={[
                     { key: 'date', label: 'Date' },
                     { key: 'ref', label: 'Receipt No.' },

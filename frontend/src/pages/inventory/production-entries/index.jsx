@@ -241,7 +241,7 @@ export default function ProductionEntryList() {
           <p className="text-sm">No production entries in this period.</p>
         </div>
       ) : (
-        <DataTable persistKey="production-entries"
+        <DataTable dense persistKey="production-entries"
           columns={columns}
           data={rows}
           isLoading={isLoading}

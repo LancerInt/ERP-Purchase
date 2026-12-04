@@ -158,7 +158,7 @@ export default function StockTransferDCList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="inventory-transfers"
+        <DataTable dense persistKey="inventory-transfers"
           exportFileName="stock-transfers"
           canExport={canExport('Stock Transfer')}
           columns={visibleColumns}

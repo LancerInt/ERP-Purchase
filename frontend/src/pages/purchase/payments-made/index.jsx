@@ -340,7 +340,7 @@ export default function PaymentsMadeList() {
               onRowClick={(row) => navigate(`/purchase/payments-made/${row.id}`)}
             />
             <div className="hidden sm:block">
-              <DataTable persistKey="purchase-payments-made" exportFileName="payments-made" canExport={canExport('Payment Made')} columns={visibleColumns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/payments-made/${row.id}`)} />
+              <DataTable dense persistKey="purchase-payments-made" exportFileName="payments-made" canExport={canExport('Payment Made')} columns={visibleColumns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/payments-made/${row.id}`)} />
             </div>
           </ListState>
         </>

@@ -177,7 +177,7 @@ export default function BrokerList() {
           </div>
         )}
         {!isLoading && !error && filteredData.length > 0 && (
-          <DataTable
+          <DataTable dense
             persistKey="brokers"
             exportFileName="brokers"
             canExport={canExport('Broker')}

@@ -519,7 +519,7 @@ export default function FinanceDashboard() {
       </div>
 
       {/* Unified transactions table — expand a row to see its document trail */}
-      <DataTable persistKey="finance-dashboard"
+      <DataTable dense persistKey="finance-dashboard"
         columns={columns}
         data={filteredRows}
         isLoading={isLoading}

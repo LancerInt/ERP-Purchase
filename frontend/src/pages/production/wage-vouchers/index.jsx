@@ -237,7 +237,7 @@ export default function WageVoucherList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="production-wage-vouchers"
+        <DataTable dense persistKey="production-wage-vouchers"
           exportFileName="wage-vouchers"
           canExport={canExport('Wage Voucher')}
           columns={visibleColumns}

@@ -105,7 +105,7 @@ export default function MaterialRejectionList() {
         onRowClick={(row) => navigate(`/purchase/rejections/${row.id}`)}
       />
       <div className="hidden sm:block">
-        <DataTable persistKey="purchase-rejections"
+        <DataTable dense persistKey="purchase-rejections"
           exportFileName="material-rejections"
           canExport={canExport('Material Rejection')}
           columns={visibleColumns}

@@ -182,7 +182,7 @@ export default function BOMTemplateList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="production-bom"
+        <DataTable dense persistKey="production-bom"
           exportFileName="bom-templates"
           canExport={canExport('BOM Request')}
           columns={visibleColumns}

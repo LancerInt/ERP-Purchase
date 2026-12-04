@@ -112,7 +112,7 @@ export default function EmailTemplateList() {
         emptyMessage="No templates found"
       />
       <div className="hidden sm:block">
-        <DataTable persistKey="admin-email-templates"
+        <DataTable dense persistKey="admin-email-templates"
           exportFileName="email-templates"
           columns={columns}
           data={data || []}

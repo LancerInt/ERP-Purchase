@@ -126,7 +126,7 @@ export default function TransporterList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="transporters"
           exportFileName="transporters"
           canExport={canExport('Transporter')}

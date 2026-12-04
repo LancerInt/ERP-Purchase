@@ -216,7 +216,7 @@ export default function GateRegisterList() {
           <p className="text-sm">No gate entries in this period.</p>
         </div>
       ) : (
-        <DataTable persistKey="gate-register"
+        <DataTable dense persistKey="gate-register"
           columns={columns}
           data={rows}
           isLoading={isLoading}

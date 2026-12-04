@@ -452,7 +452,7 @@ export default function ProductStockLedgerDetail() {
               DataTable defaulted to 10 and paginated the 25 rows AGAIN, so the
               screen carried two pagers — an inner "1 of 3" and the outer one
               below — and the arrow keys drove the inner one. */}
-          <DataTable persistKey="inventory-stock-ledger-product-transactions"
+          <DataTable dense persistKey="inventory-stock-ledger-product-transactions"
             columns={columns}
             pageSize={PAGE_SIZE}
             data={paginated}

@@ -229,7 +229,7 @@ export default function AuditLogViewer() {
             emptyMessage="No users found"
           />
           <div className="hidden sm:block">
-            <DataTable persistKey="admin-audit-logs-summary"
+            <DataTable dense persistKey="admin-audit-logs-summary"
               exportFileName="audit-logs-by-user"
               columns={SUMMARY_COLUMNS(viewHistory)}
               data={summary.data}
@@ -314,7 +314,7 @@ export default function AuditLogViewer() {
           emptyMessage="No audit entries"
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="admin-audit-logs"
+          <DataTable dense persistKey="admin-audit-logs"
             exportFileName="audit-logs"
             columns={columns}
             data={data}

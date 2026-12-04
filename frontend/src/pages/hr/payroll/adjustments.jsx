@@ -224,7 +224,7 @@ export default function PayrollAdjustments() {
       </div>
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="hr-payroll-adjustments"
+        <DataTable dense persistKey="hr-payroll-adjustments"
           exportFileName="payroll-adjustments"
           columns={columns}
           data={filtered}

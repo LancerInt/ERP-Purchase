@@ -388,7 +388,7 @@ export default function DebitNoteList() {
 
         <ListState isLoading={isLoading} error={error} onRetry={refetch}>
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               columns={columns}
               data={filtered}
               isLoading={isLoading}

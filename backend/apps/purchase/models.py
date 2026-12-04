@@ -5314,6 +5314,8 @@ class ExpenseEntry(BaseModel):
     expense_date = models.DateField(db_index=True)
     amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'),
                                  validators=[MinValueValidator(Decimal('0'))])
+    # Denormalised sum of ExpensePayment rows, kept in sync by recompute_paid().
+    amount_paid = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'))
     payment_mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='BANK')
     ref_no = models.CharField(max_length=60, blank=True, default='')
     narration = models.TextField(blank=True, default='')
@@ -5354,8 +5356,43 @@ class ExpenseEntry(BaseModel):
             self.entry_no = f'{prefix}{nxt:05d}'
         super().save(*args, **kwargs)
 
+    @property
+    def outstanding(self):
+        return (self.amount or Decimal('0')) - (self.amount_paid or Decimal('0'))
+
+    def recompute_paid(self):
+        """Resum ExpensePayment rows into amount_paid (settlement is the truth)."""
+        from django.db.models import Sum
+        total = (self.payments.filter(is_active=True)
+                 .aggregate(s=Sum('amount'))['s'] or Decimal('0'))
+        if total != self.amount_paid:
+            self.amount_paid = total
+            super().save(update_fields=['amount_paid', 'updated_at'])
+
     def __str__(self):
         return f'{self.entry_no} {self.ledger_name} {self.amount}'
+
+
+class ExpensePayment(BaseModel):
+    """A settlement against an ExpenseEntry (one row per payment event). The
+    entry's amount_paid is the sum of its active ExpensePayment rows; outstanding
+    = amount - amount_paid. Mirrors how a bill is settled by PaymentMade."""
+    MODE_CHOICES = ExpenseEntry.MODE_CHOICES
+
+    expense = models.ForeignKey(ExpenseEntry, on_delete=models.CASCADE, related_name='payments')
+    payment_date = models.DateField(db_index=True)
+    amount = models.DecimalField(max_digits=15, decimal_places=2,
+                                 validators=[MinValueValidator(Decimal('0'))])
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='BANK')
+    utr = models.CharField(max_length=60, blank=True, default='')
+    notes = models.CharField(max_length=255, blank=True, default='')
+
+    class Meta:
+        db_table = 'purchase_expense_payment'
+        ordering = ['-payment_date', '-created_at']
+
+    def __str__(self):
+        return f'{self.expense.entry_no} paid {self.amount} on {self.payment_date}'
 
 
 class TallyGroupsCache(models.Model):

@@ -326,7 +326,7 @@ export default function GeneralLedger({
         <ListState error={error} onRetry={refetch}>
           <SummaryBar items={ledgerTotals} />
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               exportFileName={exportName}
               canExport={canExport(moduleName)}
               onExport={handleExport}

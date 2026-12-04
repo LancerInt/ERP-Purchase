@@ -151,7 +151,7 @@ export default function GSTReconciliationReport() {
 
         <ListState error={error} onRetry={refetch}>
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               exportFileName="gst-reconciliation"
               canExport={canExport('GST Report')}
               columns={columns}

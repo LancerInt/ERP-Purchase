@@ -207,7 +207,7 @@ export default function ReconcileStatementList() {
 
         <ListState error={error} onRetry={refetch}>
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               exportFileName="bank-statements"
               canExport={canExport('Reconcile Statement')}
               columns={columns}

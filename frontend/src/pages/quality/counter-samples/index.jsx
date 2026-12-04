@@ -104,7 +104,7 @@ export default function CounterSampleList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="quality-counter-samples"
+        <DataTable dense persistKey="quality-counter-samples"
           exportFileName="counter-samples"
           canExport={canExport('Counter Sample')}
           columns={columns}

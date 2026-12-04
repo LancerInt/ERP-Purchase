@@ -1790,41 +1790,41 @@ export default function PurchaseWorkspace() {
       <div className="flex flex-1 min-h-0">
         {/* ── Main content (now full width — the left sidebar became the nav bar) ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-          <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 flex-shrink-0">
+          <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
-            <div className="flex items-center gap-2.5 ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
             {activeSection === 'pa_vturn' && (
               <>
                 <select value={vturnCat} onChange={e => { setVturnCat(e.target.value); setVturnOpen(null); }}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={vturnMsme} onChange={e => { setVturnMsme(e.target.value); setVturnOpen(null); }}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
             )}
             {activeSection === 'top_vend' && (
               <select value={topMsme} onChange={e => setTopMsme(e.target.value)}
-                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                 {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
               </select>
             )}
             {activeSection === 'pa_item' && (
               <select value={itemCat} onChange={e => setItemCat(e.target.value)}
-                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                 {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
               </select>
             )}
             {activeSection === 'pa_drill' && (
               <>
                 <select value={drillCat} onChange={e => setDrillCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={drillItem} onChange={e => setDrillItem(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-900 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[200px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-900 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[200px] max-w-[70vw] sm:max-w-none">
                   {drillItems.length === 0 && <option value="">— no items —</option>}
                   {drillItems.map(it => <option key={it.item} value={it.item}>{it.item}</option>)}
                 </select>
@@ -1833,11 +1833,11 @@ export default function PurchaseWorkspace() {
             {(activeSection === 'pay_week' || activeSection === 'pay_aged' || activeSection === 'pay_up') && (
               <>
                 <select value={payCat} onChange={e => setPayCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={payMsme} onChange={e => setPayMsme(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
@@ -1845,12 +1845,12 @@ export default function PurchaseWorkspace() {
             {['v_top', 'v_inact', 'v_score', 'v_single', 'v_price'].includes(activeSection) && (
               <>
                 <select value={vendCat} onChange={e => setVendCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 {['v_top', 'v_inact', 'v_score'].includes(activeSection) && (
                   <select value={vendMsme} onChange={e => setVendMsme(e.target.value)}
-                    className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                    className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                     {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                   </select>
                 )}
@@ -1859,16 +1859,16 @@ export default function PurchaseWorkspace() {
             {activeSection === 'ac_ledger' && (
               <>
                 <select value={ledgerCat} onChange={e => setLedgerCat(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[150px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
                   {DRILL_CATS.map(c => <option key={c.key || 'all'} value={c.key}>{c.key ? c.label : 'All Categories'}</option>)}
                 </select>
                 <select value={ledgerMsme} onChange={e => setLedgerMsme(e.target.value)}
-                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-[130px]">
+                  className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-100 min-w-0 sm:min-w-[130px] max-w-[46vw] sm:max-w-none">
                   {MSME_OPTS.map(o => <option key={o.key || 'all'} value={o.key}>{o.label}</option>)}
                 </select>
               </>
             )}
-            <div className="relative flex items-center gap-1.5">
+            <div className="relative flex flex-wrap items-center gap-1.5">
               {fyButtons.map(p => (
                 <button key={p.key} type="button" onClick={() => applyPreset(p)}
                   className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-400'}`}>
@@ -1893,7 +1893,7 @@ export default function PurchaseWorkspace() {
                 <Calendar size={11} /> {activePeriod === 'custom' ? `${fmtDate(dateFrom)} — ${fmtDate(dateTo)}` : 'More'}
               </button>
               {showDatePicker && (
-                <div className="absolute right-0 top-full mt-1 z-30 bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[340px]">
+                <div className="absolute right-0 top-full mt-1 z-30 bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[340px] max-w-[calc(100vw-24px)]">
                   <div className="text-[9px] font-semibold text-indigo-700 uppercase tracking-wide mb-1.5">Month</div>
                   <div className="flex flex-wrap gap-1 mb-3">
                     {DATE_PRESETS.filter(p => p.key === 'cm' || p.key.startsWith('m')).map(p => (
@@ -3364,7 +3364,7 @@ export default function PurchaseWorkspace() {
                         <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh] mb-5">
                           <table className="min-w-[720px] w-full">
                             <thead><tr>
-                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200 min-w-[160px]">Branch</th>
+                              <th className="sticky top-0 left-0 z-20 bg-slate-100 text-left px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 border-b-2 border-slate-200 min-w-0 sm:min-w-[160px] max-w-[46vw] sm:max-w-none">Branch</th>
                               {branchMonths.map(m => <th key={m.month} className="sticky top-0 z-10 text-center px-2 py-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200 min-w-[78px]">{m.label}</th>)}
                               <th className="sticky top-0 z-10 text-right px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 bg-slate-100 border-b-2 border-l border-slate-200">Total</th>
                             </tr></thead>

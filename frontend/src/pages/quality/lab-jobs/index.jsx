@@ -121,7 +121,7 @@ export default function QCLabJobList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="quality-lab-jobs"
+        <DataTable dense persistKey="quality-lab-jobs"
           exportFileName="qc-lab-jobs"
           canExport={canExport('QC Lab Job')}
           columns={columns}

@@ -40,7 +40,7 @@ export default function SalesQuotesList() {
           )}
         </div>
 
-        <DataTable persistKey="sales-quotes"
+        <DataTable dense persistKey="sales-quotes"
           columns={columns}
           data={all}
           isLoading={isLoading}

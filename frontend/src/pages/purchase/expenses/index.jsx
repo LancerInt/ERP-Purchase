@@ -1407,7 +1407,7 @@ export default function PurchaseExpenses({ defaultBucket = '' }) {
             </button>
           </div>
           <div className="overflow-x-auto">
-            <DataTable columns={columns} data={rows} searchPlaceholder="Search ledger, party, ref…" />
+            <DataTable dense columns={columns} data={rows} searchPlaceholder="Search ledger, party, ref…" />
           </div>
         </div>
 

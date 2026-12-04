@@ -109,7 +109,7 @@ export default function BankAccountsList() {
         </div>
         {error && <div className="text-center py-8 text-red-500">Failed to load bank accounts</div>}
         <div className="bg-white rounded-lg border border-slate-200 p-4">
-          <DataTable
+          <DataTable dense
             columns={columns}
             data={filtered}
             isLoading={isLoading}

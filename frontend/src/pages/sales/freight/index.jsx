@@ -291,7 +291,7 @@ export default function OutwardFreightList() {
           />
 
           <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10}
+            <DataTable dense columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10}
               totalRecords={filteredData.length} onPageChange={setPage}
               onSort={(f, o) => { setSortBy(f); setSortOrder(o); }} sortBy={sortBy} sortOrder={sortOrder}
               onSearch={setSearchTerm} searchPlaceholder="Search freight no, customer, transporter, lorry..."

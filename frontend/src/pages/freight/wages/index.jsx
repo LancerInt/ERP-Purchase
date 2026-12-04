@@ -189,7 +189,7 @@ export default function WageEntryList() {
           onRowClick={(row) => navigate(`/freight/wages/${row.id}`)}
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="freight-wages"
+          <DataTable dense persistKey="freight-wages"
             exportFileName="loading-unloading-wages"
             canExport={canExport('Wage Entry')}
             columns={visibleColumns}

@@ -543,7 +543,7 @@ export default function PaymentEntries() {
       {metricStrip}
 
       <ListState error={error} onRetry={refetch} errorMessage="Failed to load payments.">
-        <DataTable
+        <DataTable dense
           persistKey="payment-entries"
           exportFileName="payment-entries"
           columns={columns}

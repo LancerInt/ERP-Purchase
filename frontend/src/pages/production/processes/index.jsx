@@ -179,7 +179,7 @@ export default function ProcessList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="production-processes"
+        <DataTable dense persistKey="production-processes"
           exportFileName="processes"
           canExport={canExport('Process')}
           columns={visibleColumns}

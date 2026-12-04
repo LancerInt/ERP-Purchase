@@ -163,7 +163,7 @@ export default function PaymentsList() {
 
         <ListState error={error} onRetry={refetch}>
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               exportFileName="payment-workflow"
               canExport={canExport('Payment Advice')}
               columns={columns}

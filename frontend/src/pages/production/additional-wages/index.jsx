@@ -404,7 +404,7 @@ export default function AdditionalWagesList() {
         <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>
       )}
 
-      <DataTable
+      <DataTable dense
         columns={columns}
         data={rows}
         isLoading={isLoading}

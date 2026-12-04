@@ -443,7 +443,7 @@ export default function DispatchChallanList() {
         />
 
         <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-          <DataTable
+          <DataTable dense
             exportFileName="dispatch-challans"
             canExport={canExport('Dispatch Challan')}
             exportLineConfig={DC_EXPORT_LINES}

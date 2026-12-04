@@ -135,7 +135,7 @@ export default function StockDeclarationList() {
       </div>
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           persistKey="inventory-stock-declarations"
           columns={columns}
           data={data || []}

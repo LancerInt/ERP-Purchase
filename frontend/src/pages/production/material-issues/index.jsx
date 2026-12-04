@@ -175,7 +175,7 @@ export default function MaterialIssueList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="production-material-issues"
+        <DataTable dense persistKey="production-material-issues"
           exportFileName="material-usage-ledger"
           canExport={canExport('Material Issue')}
           columns={visibleColumns}

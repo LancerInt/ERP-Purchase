@@ -212,7 +212,7 @@ export default function ImprestPage() {
         <h3 className="text-sm font-semibold text-slate-700">Top-up history</h3>
         <span className="text-xs text-slate-400">{(entries.data || []).length} record{(entries.data || []).length === 1 ? '' : 's'}</span>
       </div>
-      <DataTable persistKey="expenses-imprest" columns={columns} data={entries.data || []} isLoading={entries.isLoading} exportFileName="imprest-topups" />
+      <DataTable dense persistKey="expenses-imprest" columns={columns} data={entries.data || []} isLoading={entries.isLoading} exportFileName="imprest-topups" />
 
       {/* New Fund modal */}
       <Modal isOpen={fundModal} onClose={() => setFundModal(false)} title="New Imprest Fund" footer={

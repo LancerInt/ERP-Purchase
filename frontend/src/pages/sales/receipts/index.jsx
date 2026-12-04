@@ -134,7 +134,7 @@ export default function SalesReceipts() {
       </div>
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           persistKey="sales-receipts"
           exportFileName="receipts"
           columns={columns}
