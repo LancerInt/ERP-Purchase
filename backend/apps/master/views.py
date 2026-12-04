@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rbac.permissions import HasModulePermission
+from apps.core.mixins import WarehouseScopedQuerysetMixin
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.exceptions import ValidationError
 from .models import (
@@ -37,12 +38,15 @@ from .selectors import (
 from .import_mixin import BulkImportMixin, SoftDeleteMixin
 
 
-class ProductViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
+class ProductViewSet(WarehouseScopedQuerysetMixin, SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
     """ViewSet for Product management."""
 
+    queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
     module_name = 'Product'
+    warehouse_field = 'warehouse'
+    warehouse_scope_include_null = True
 
     def get_serializer_class(self):
         """?slim=1 on a LIST returns only the dropdown fields.
@@ -88,21 +92,12 @@ class ProductViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
         (~30ms RTT) that was busting the timeout once the product
         catalog grew past ~150 rows.
         """
-        qs = Product.objects.select_related(
+        qs = super().get_queryset().select_related(
             'qc_template', 'custom_service_category',
-            # Location FKs — the serializer emits warehouse/godown/division/
-            # company names (now shown as list columns); joining them here
-            # avoids an N+1 across the catalog.
             'warehouse', 'godown', 'division', 'company',
         ).prefetch_related(
             'secondary_uoms', 'preferred_vendors',
-            # `warehouses` is the M2M behind get_warehouses_detail, which walks
-            # obj.warehouses.all() for EVERY row. It was the one relation the
-            # note above missed, and it cost one round trip per product - 500
-            # of them on a single page, before the rest of the serializer.
             'warehouses',
-            # Same story: the serializer emits customer_names per row, so
-            # without this it was a second round trip for every product.
             'customer_names',
         )
         if self.request.query_params.get('show_all') != 'true':
@@ -296,12 +291,15 @@ class ProductViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ServiceCatalogueViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
+class ServiceCatalogueViewSet(WarehouseScopedQuerysetMixin, SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
     """ViewSet for ServiceCatalogue management."""
 
+    queryset = ServiceCatalogue.objects.all()
     serializer_class = ServiceCatalogueSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
     module_name = 'Service Catalogue'
+    warehouse_field = 'warehouse'
+    warehouse_scope_include_null = True
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['category', 'direction', 'active_flag']
     search_fields = ['service_code', 'name']
@@ -319,7 +317,7 @@ class ServiceCatalogueViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelVi
     ordering = ['service_code', 'id']
 
     def get_queryset(self):
-        qs = ServiceCatalogue.objects.prefetch_related('warehouse_availability')
+        qs = super().get_queryset().prefetch_related('warehouse_availability')
         if self.request.query_params.get('show_all') != 'true':
             qs = qs.filter(is_active=True, active_flag=True)
         return qs
@@ -1353,16 +1351,18 @@ class StateGroupViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet)
 
 
 # ── Machinery Division ─────────────────────────────────────────────────
-class MachineryDivisionViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
+class MachineryDivisionViewSet(WarehouseScopedQuerysetMixin, SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
     """ViewSet for the Machinery Division master.
 
     Supports `?company=<id>&warehouse=<id>&godown=<id>` for cascading
     dropdowns on the create form.
     """
 
+    queryset = MachineryDivision.objects.all()
     serializer_class = MachineryDivisionSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
     module_name = 'Machinery Division'
+    warehouse_field = 'warehouse'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['company', 'warehouse', 'godown', 'active_flag']
     search_fields = ['name']
@@ -1396,14 +1396,14 @@ class MachineryDivisionViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelV
     }
 
     def get_queryset(self):
-        qs = MachineryDivision.objects.select_related('company', 'warehouse', 'godown')
+        qs = super().get_queryset().select_related('company', 'warehouse', 'godown')
         if self.request.query_params.get('show_all') != 'true':
             qs = qs.filter(is_active=True, active_flag=True)
         return qs
 
 
 # ── Machinery Expense ──────────────────────────────────────────────────
-class MachineryExpenseViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
+class MachineryExpenseViewSet(WarehouseScopedQuerysetMixin, SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
     """ViewSet for the Machinery Expense master.
 
     Cascading filters: `?company=<id>&warehouse=<id>&category=<id>` so
@@ -1411,9 +1411,11 @@ class MachineryExpenseViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelVi
     under a single Expense Category.
     """
 
+    queryset = MachineryExpense.objects.all()
     serializer_class = MachineryExpenseSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
     module_name = 'Machinery Expense'
+    warehouse_field = 'warehouse'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['company', 'warehouse', 'category', 'active_flag']
     search_fields = ['name']
@@ -1447,10 +1449,7 @@ class MachineryExpenseViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelVi
     }
 
     def get_queryset(self):
-        qs = (
-            MachineryExpense.objects
-            .select_related('company', 'warehouse', 'category')
-        )
+        qs = super().get_queryset().select_related('company', 'warehouse', 'category')
         if self.request.query_params.get('show_all') != 'true':
             qs = qs.filter(is_active=True, active_flag=True)
         return qs
