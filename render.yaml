@@ -45,11 +45,10 @@ services:
           name: erp-purchase-db
           property: port
 
-  # ── React frontend (Static Site, free) ──
+  # ── React frontend (Static Site, free by default) ──
   - type: web
     name: erp-frontend
     runtime: static
-    plan: free
     rootDir: frontend
     buildCommand: "npm install && npm run build"
     staticPublishPath: dist
