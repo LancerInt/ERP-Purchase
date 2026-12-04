@@ -124,6 +124,8 @@ else:
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
             'OPTIONS': _db_options,
+            'CONN_MAX_AGE': 600,
+            'CONN_HEALTH_CHECKS': True,
         }
     }
 
@@ -148,6 +150,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 FRONTEND_DIR = BASE_DIR.parent / 'frontend' / 'dist'
 WHITENOISE_ROOT = str(FRONTEND_DIR) if FRONTEND_DIR.exists() else None
 STATICFILES_DIRS = [str(FRONTEND_DIR / 'assets')] if (FRONTEND_DIR / 'assets').exists() else []
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
