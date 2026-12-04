@@ -112,6 +112,9 @@ if DB_ENGINE == 'sqlite3':
         }
     }
 else:
+    _db_options = {}
+    if os.environ.get('DB_SSLMODE'):
+        _db_options['sslmode'] = os.environ['DB_SSLMODE']
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -120,6 +123,7 @@ else:
             'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
+            'OPTIONS': _db_options,
         }
     }
 

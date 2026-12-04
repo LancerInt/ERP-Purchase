@@ -1,13 +1,7 @@
-databases:
-  - name: erp-purchase-db
-    plan: free
-    databaseName: erp_purchase
-    user: erp_user
-
 services:
   # ── Django backend (Web Service, free) ──
   - type: web
-    name: erp-backend
+    name: sserp-backend
     runtime: python
     plan: free
     rootDir: backend
@@ -24,30 +18,12 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
-      - key: DB_NAME
-        fromDatabase:
-          name: erp-purchase-db
-          property: database
-      - key: DB_USER
-        fromDatabase:
-          name: erp-purchase-db
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: erp-purchase-db
-          property: password
-      - key: DB_HOST
-        fromDatabase:
-          name: erp-purchase-db
-          property: host
-      - key: DB_PORT
-        fromDatabase:
-          name: erp-purchase-db
-          property: port
+      # DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT
+      # Set these as secret env vars in Render dashboard (Neon PostgreSQL)
 
   # ── React frontend (Static Site, free by default) ──
   - type: web
-    name: erp-frontend
+    name: sserp-frontend
     runtime: static
     rootDir: frontend
     buildCommand: "npm install && npm run build"
@@ -65,4 +41,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://erp-backend.onrender.com
+        value: https://sserp-backend.onrender.com
