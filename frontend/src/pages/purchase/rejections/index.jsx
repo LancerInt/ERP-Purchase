@@ -9,7 +9,7 @@ import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import apiClient from '../../../utils/api.js';
-import { Pencil, Trash2, Eye, RefreshCw } from 'lucide-react';
+import { Trash2, Eye, RefreshCw } from 'lucide-react';
 import MobileListCards from '../components/MobileListCards';
 import ListState from '@/components/common/ListState.jsx';
 import { confirm } from '@/components/common/confirm';
@@ -50,7 +50,6 @@ export default function MaterialRejectionList() {
     { key: 'return_to_vendor', label: 'Return', render: (v) => v ? <span className="text-green-600 font-medium">Yes</span> : <span className="text-slate-400">No</span> },
     { key: 'actions', label: '', sortable: false, render: (_, row) => (
       <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-        <button onClick={() => navigate(`/purchase/rejections/${row.id}`)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="View"><Pencil size={15} /></button>
         {canDelete('Material Rejection') && row.status === 'DRAFT' && (
           <button onClick={(e) => handleDelete(e, row)} className="p-1.5 text-red-500 hover:bg-red-50 rounded" title="Delete"><Trash2 size={15} /></button>
         )}

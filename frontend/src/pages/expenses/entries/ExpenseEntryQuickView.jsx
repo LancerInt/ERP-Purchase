@@ -53,9 +53,9 @@ export default function ExpenseEntryQuickView({ id, onClose, onChanged, onOpenFu
   const input = 'w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-[13px]';
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-stretch justify-end">
+    <div className="fixed inset-0 z-[70] flex items-start sm:items-center justify-center p-3 sm:p-6">
       <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-slate-900/45" />
-      <aside className="relative w-[min(480px,100%)] bg-white shadow-2xl flex flex-col">
+      <div className="relative w-full max-w-lg max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-[popIn_140ms_ease-out]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Expense entry</p>
@@ -130,7 +130,7 @@ export default function ExpenseEntryQuickView({ id, onClose, onChanged, onOpenFu
             </>
           )}
         </div>
-      </aside>
+      </div>
     </div>,
     document.body,
   );

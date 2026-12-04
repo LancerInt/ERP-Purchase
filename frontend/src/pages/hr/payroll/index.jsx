@@ -233,10 +233,6 @@ function RunsTab({ data, isLoading, error, refetch, navigate }) {
               <Download size={15} />
             </a>
           )}
-          <button onClick={(e) => { e.stopPropagation(); navigate(`/hr/payroll/${row.id}`); }}
-            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="View">
-            <Pencil size={15} />
-          </button>
         </div>
       ),
     },

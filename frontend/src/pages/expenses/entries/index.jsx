@@ -10,7 +10,7 @@ import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
-import { Plus, Eye } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import apiClient from '../../../utils/api.js';
 import useApiData from '../../../hooks/useApiData.js';
@@ -82,10 +82,6 @@ export default function ExpenseEntriesList() {
     ) },
     { key: 'status', label: 'Status', render: (v, r) => (
       <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${STATUS_PILL[v] || ''}`}>{r.status_display}</span>
-    ) },
-    { key: '_act', label: '', sortable: false, render: (_, r) => (
-      <button onClick={(e) => { e.stopPropagation(); setQuickId(r.id); }}
-        className="inline-flex items-center gap-1 text-[11px] text-primary-600 font-semibold hover:underline"><Eye size={13} /> View</button>
     ) },
   ];
 

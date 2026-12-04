@@ -87,7 +87,6 @@ export default function WageEntryList() {
     { key: 'status_display', label: 'Status', sortable: true, render: (v, row) => <StatusBadge status={v || row.status} /> },
     { key: 'actions', label: '', sortable: false, render: (_, row) => (
       <div className="flex items-center gap-1">
-        <button onClick={(e) => { e.stopPropagation(); navigate(`/freight/wages/${row.id}`); }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="View"><Eye size={15} /></button>
         {canDelete('Wage Entry') && (
           <button onClick={(e) => handleDelete(e, row)} className="p-1.5 text-red-500 hover:bg-red-50 rounded" title="Delete"><Trash2 size={15} /></button>
         )}
