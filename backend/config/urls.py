@@ -248,7 +248,8 @@ if settings.DEBUG:
 # SPA catch-all: serve frontend index.html for all non-API routes in production
 _spa_html = None
 
-def _spa_fallback(request):
+
+def _spa_fallback(request, path=None):
     import logging
     global _spa_html
     logger = logging.getLogger('django')
@@ -257,7 +258,7 @@ def _spa_fallback(request):
             index = settings.FRONTEND_DIR / 'index.html'
             if index.exists():
                 _spa_html = index.read_bytes()
-                logger.info('SPA index.html loaded from %s', index)
+                logger.info('SPA index.html loaded from %s (%d bytes)', index, len(_spa_html))
             else:
                 logger.error('SPA index.html NOT FOUND at %s', index)
                 from django.http import HttpResponseNotFound
@@ -265,7 +266,7 @@ def _spa_fallback(request):
         from django.http import HttpResponse
         return HttpResponse(_spa_html, content_type='text/html')
     except Exception:
-        logger.exception('SPA fallback error')
+        logger.exception('SPA fallback error for path: %s', path)
         raise
 
 
