@@ -1,7 +1,6 @@
 services:
-  # ── Django backend (Web Service, free) ──
   - type: web
-    name: sserp-backend
+    name: sserp
     runtime: python
     plan: free
     rootDir: backend
@@ -18,27 +17,5 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
-      # DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT
-      # Set these as secret env vars in Render dashboard (Neon PostgreSQL)
-
-  # ── React frontend (Static Site, free by default) ──
-  - type: web
-    name: sserp-frontend
-    runtime: static
-    rootDir: frontend
-    buildCommand: "npm install && npm run build"
-    staticPublishPath: dist
-    headers:
-      - path: /*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /index.html
-        name: Cache-Control
-        value: no-cache
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        value: https://sserp-backend.onrender.com
+      # Set DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_SSLMODE
+      # as secret env vars in Render dashboard (Neon PostgreSQL)

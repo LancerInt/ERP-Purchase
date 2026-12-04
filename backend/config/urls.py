@@ -243,3 +243,18 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+
+# SPA catch-all: serve frontend index.html for all non-API routes in production
+def _spa_fallback(request):
+    import os
+    index = os.path.join(settings.FRONTEND_DIR, 'index.html')
+    if os.path.exists(index):
+        from django.http import FileResponse
+        return FileResponse(open(index, 'rb'), content_type='text/html')
+    from django.http import Http404
+    raise Http404
+
+
+if not settings.DEBUG:
+    urlpatterns += [path('<path:path>', _spa_fallback), path('', _spa_fallback)]

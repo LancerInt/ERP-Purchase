@@ -144,6 +144,11 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Frontend build output served by WhiteNoise in production
+FRONTEND_DIR = BASE_DIR.parent / 'frontend' / 'dist'
+WHITENOISE_ROOT = str(FRONTEND_DIR) if FRONTEND_DIR.exists() else None
+STATICFILES_DIRS = [str(FRONTEND_DIR / 'assets')] if (FRONTEND_DIR / 'assets').exists() else []
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # --- DRF ---
