@@ -20,6 +20,7 @@ import {
 import { createPortal } from 'react-dom';
 import apiClient from '../../../utils/api.js';
 import TableExport from '@/components/common/TableExport.jsx';
+import TopNav from '../../../components/layout/TopNav.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import { formatDate } from '@/utils/formatters';
 
@@ -1097,6 +1098,9 @@ export default function FreightWorkspace() {
   // ── Render ──
   return createPortal(
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px] leading-relaxed">
+      {/* ── Module bar — same top nav as a normal page (launcher, module pages,
+          theme + layout switch, logout). Matches Purchase/Expense workspaces. ── */}
+      <TopNav />
       {/* ── Top bar ── */}
       <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>

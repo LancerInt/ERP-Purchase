@@ -13,6 +13,7 @@ import {
   FileSpreadsheet, FileText, ArrowUp, ArrowDown, Image as ImageIcon,
 } from 'lucide-react';
 import apiClient from '../../../utils/api.js';
+import TopNav from '../../../components/layout/TopNav.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
@@ -170,6 +171,9 @@ export default function ExpenseWorkspace() {
 
   const shell = (
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px]">
+      {/* Module bar — same top nav as a normal page (launcher, module pages,
+          theme + layout switch, logout). Matches the Purchase workspace. */}
+      <TopNav />
       {/* Top bar */}
       <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition" aria-label="Back">

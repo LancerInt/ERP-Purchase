@@ -22,6 +22,7 @@ import { createPortal } from 'react-dom';
 import apiClient from '../../../utils/api.js';
 import exportToExcel from '../../../utils/exportExcel.js';
 import BillQuickView from '../bills/BillQuickView.jsx';
+import TopNav from '../../../components/layout/TopNav.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import { formatDate } from '@/utils/formatters';
 
@@ -1682,7 +1683,11 @@ export default function PurchaseWorkspace() {
   // ── Render ──
   return createPortal(
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px] leading-relaxed">
-      {/* ── Top bar ── */}
+      {/* ── Module bar (same as a normal page's top nav) — launcher, logo,
+          module pages, theme + layout switchers, logout. Clicking a page here
+          navigates out of this workspace, which is the intended exit. ── */}
+      <TopNav />
+      {/* ── Workspace top bar (company switcher + KPIs + profile) ── */}
       <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
         {/* Company switcher — click the avatar/name to change the global company. */}
