@@ -10,6 +10,7 @@ is negative. No Tally.
 """
 from decimal import Decimal, InvalidOperation
 
+from django.db.models import Sum, Q
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -56,21 +57,22 @@ class BankPositionView(APIView):
         if company:
             accounts = accounts.filter(company__company_code=company)
 
+        line_filter = Q()
+        if date_from:
+            line_filter &= Q(lines__txn_date__gte=date_from)
+        if date_to:
+            line_filter &= Q(lines__txn_date__lte=date_to)
+
+        accounts = accounts.annotate(
+            total_inflow=Sum('lines__credit', filter=line_filter, default=Decimal('0')),
+            total_outflow=Sum('lines__debit', filter=line_filter, default=Decimal('0')),
+        )
+
         rows = []
         tot_open = tot_in = tot_out = tot_close = Decimal('0')
         for acc in accounts:
-            lines = BankStatementLine.objects.filter(upload__bank_account=acc)
-            if date_from:
-                lines = lines.filter(txn_date__gte=date_from)
-            if date_to:
-                lines = lines.filter(txn_date__lte=date_to)
-
-            inflow = Decimal('0')
-            outflow = Decimal('0')
-            for ln in lines.only('debit', 'credit'):
-                inflow += _dec(ln.credit)
-                outflow += _dec(ln.debit)
-
+            inflow = _dec(acc.total_inflow)
+            outflow = _dec(acc.total_outflow)
             opening = _dec(acc.opening_balance)
             closing = opening + inflow - outflow
 
@@ -131,11 +133,12 @@ class BankAccountLedgerView(APIView):
 
         lines = (BankStatementLine.objects
                  .filter(upload__bank_account=acc)
+                 .only('txn_date', 'narration', 'reference_no', 'debit', 'credit', 'matched_vendor_payment_id')
                  .order_by('txn_date', 'upload_id', 'line_no'))
 
         running = _dec(acc.opening_balance)
         all_rows = []
-        for ln in lines:
+        for ln in lines.iterator():
             credit = _dec(ln.credit)
             debit = _dec(ln.debit)
             running += credit - debit

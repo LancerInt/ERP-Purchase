@@ -7,6 +7,7 @@ No Tally reconciliation.
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Count, Q
 from rest_framework import viewsets, serializers, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -22,7 +23,7 @@ from .serializers import (
 
 
 class BankAccountViewSet(viewsets.ModelViewSet):
-    queryset = BankAccount.objects.filter(is_active=True)
+    queryset = BankAccount.objects.filter(is_active=True).select_related('company')
     serializer_class = BankAccountSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend]
@@ -98,12 +99,12 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
 
         Only DEBIT rows are the recordable universe on this purchase-side page.
         """
-        qs = self.filter_queryset(self.get_queryset())[:100]
+        qs = self.filter_queryset(self.get_queryset()).annotate(
+            detected=Count('lines', filter=Q(lines__debit__gt=0)),
+            entered=Count('lines', filter=Q(lines__debit__gt=0, lines__matched_vendor_payment__isnull=False)),
+        )[:100]
         out = []
         for u in qs:
-            debit_lines = u.lines.filter(debit__gt=0)
-            detected = debit_lines.count()
-            entered = debit_lines.filter(matched_vendor_payment__isnull=False).count()
             out.append({
                 'id': str(u.id),
                 'account': u.bank_account.nickname if u.bank_account_id else '',
@@ -114,9 +115,9 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
                 'period_start': None,
                 'period_end': None,
                 'uploaded_at': u.created_at.isoformat() if u.created_at else None,
-                'detected': detected,
-                'entered': entered,
-                'missing': detected - entered,
+                'detected': u.detected,
+                'entered': u.entered,
+                'missing': u.detected - u.entered,
             })
         return Response(out)
 
@@ -126,7 +127,7 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
         best-guess vendor suggestion (name-match against the vendor master)."""
         upload = self.get_object()
         side = (request.query_params.get('side') or 'debit').lower()
-        qs = upload.lines.all()
+        qs = upload.lines.select_related('matched_vendor_payment').all()
         qs = qs.filter(debit__gt=0) if side == 'debit' else qs.filter(credit__gt=0)
         if request.query_params.get('unrecorded'):
             qs = qs.filter(matched_vendor_payment__isnull=True)
@@ -134,10 +135,11 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
             qs = qs.filter(matched_vendor_payment__isnull=False)
 
         from master.models import Vendor
+        vendor_cache = list(Vendor.objects.filter(is_active=True).only('id', 'vendor_name')[:2000])
         rows = []
         for ln in qs:
             amount = ln.debit if side == 'debit' else ln.credit
-            suggestion = _guess_vendor(ln.narration, Vendor)
+            suggestion = _guess_vendor_cached(ln.narration, vendor_cache)
             rows.append({
                 'id': str(ln.id),
                 'line_no': ln.line_no,
@@ -271,16 +273,20 @@ class BankStatementUploadViewSet(viewsets.ModelViewSet):
 def _guess_vendor(narration, Vendor):
     """Best-effort: match a vendor whose name appears in the narration.
     Returns {id, name} or None. Purely a convenience hint for the UI."""
+    vendors = list(Vendor.objects.filter(is_active=True).only('id', 'vendor_name')[:2000])
+    return _guess_vendor_cached(narration, vendors)
+
+
+def _guess_vendor_cached(narration, vendors):
+    """Match a vendor from a pre-fetched list against the narration."""
     import re
     text = (narration or '').upper()
     if not text:
         return None
-    # Try each active vendor; pick the longest name that is a substring of the
-    # narration (so 'ASIACRYSTALCOMMO' matches 'Asia Crystal Commodity').
     best = None
     best_len = 3
     compact = re.sub(r'[^A-Z0-9]', '', text)
-    for v in Vendor.objects.filter(is_active=True).only('id', 'vendor_name')[:2000]:
+    for v in vendors:
         name = (v.vendor_name or '').upper()
         cname = re.sub(r'[^A-Z0-9]', '', name)
         if len(cname) > best_len and cname in compact:

@@ -74,7 +74,9 @@ class VendorLedgerEntriesView(APIView):
                   .exclude(status__in=['DRAFT', 'CANCELLED'])
                   .exclude(vendor_invoice_no__istartswith='DC/')
                   .exclude(tally_guid__startswith='OPENING')
-                  .select_related('vendor')):
+                  .select_related('vendor')
+                  .only('id', 'bill_date', 'bill_no', 'notes', 'total_amount', 'status', 'vendor__vendor_name')
+                  .iterator()):
             vname = getattr(b.vendor, 'vendor_name', '') or ''
             rows.append({
                 'date': _date(b.bill_date), 'doc_type': 'Bill', 'reference': b.bill_no,
@@ -85,7 +87,9 @@ class VendorLedgerEntriesView(APIView):
 
         for c in (VendorCredit.objects
                   .filter(credit_type='ADVANCE').exclude(status='CANCELLED')
-                  .select_related('vendor')):
+                  .select_related('vendor')
+                  .only('id', 'credit_date', 'credit_no', 'notes', 'total_amount', 'status', 'vendor__vendor_name')
+                  .iterator()):
             vname = getattr(c.vendor, 'vendor_name', '') or ''
             rows.append({
                 'date': _date(c.credit_date), 'doc_type': 'Advance', 'reference': c.credit_no,
@@ -96,7 +100,9 @@ class VendorLedgerEntriesView(APIView):
 
         for p in (PaymentMade.objects
                   .exclude(status='CANCELLED').exclude(payment_mode='ADVANCE')
-                  .select_related('vendor')):
+                  .select_related('vendor')
+                  .only('id', 'payment_date', 'payment_no', 'notes', 'amount', 'status', 'payment_mode', 'vendor__vendor_name')
+                  .iterator()):
             vname = getattr(p.vendor, 'vendor_name', '') or ''
             mode = p.get_payment_mode_display() if hasattr(p, 'get_payment_mode_display') else (p.payment_mode or '')
             rows.append({
