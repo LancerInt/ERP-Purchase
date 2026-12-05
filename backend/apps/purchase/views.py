@@ -5856,7 +5856,7 @@ class FreightPaymentInboundViewSet(viewsets.ModelViewSet):
 #  Vendor Bills, Payments Made, Vendor Credits
 # ──────────────────────────────────────────────────────────────
 
-class VendorBillViewSet(BulkImportMixin, viewsets.ModelViewSet):
+class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.ModelViewSet):
     """ViewSet for Vendor Bills."""
 
     from .models import VendorBill
@@ -5875,6 +5875,8 @@ class VendorBillViewSet(BulkImportMixin, viewsets.ModelViewSet):
     serializer_class = VendorBillSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
     module_name = 'Vendor Bill'
+    warehouse_field = 'warehouse'
+    warehouse_scope_include_null = True
 
     @property
     def alternate_modules(self):

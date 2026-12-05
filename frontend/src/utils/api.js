@@ -7,9 +7,9 @@ import axios from 'axios';
 import { authGet, authSetAccess, authSetRefresh, authClear } from './authStorage.js';
 
 // In dev, use empty baseURL so requests go through Vite proxy (avoids CORS)
-// In production, use the configured API URL
+// In production, use the configured API URL (empty = same origin when bundled)
 const API_BASE_URL = import.meta.env.PROD
-  ? (import.meta.env.VITE_API_URL || 'http://localhost:8000')
+  ? (import.meta.env.VITE_API_URL || '')
   : '';
 
 // Lazy store access to break circular dependency

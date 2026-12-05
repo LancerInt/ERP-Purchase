@@ -42,8 +42,21 @@ class StockTransferDC(BaseModel):
     STATUS_CHOICES = (
         ('DRAFT', _('Draft')),
         ('APPROVED', _('Approved')),
+        ('SENT', _('Sent')),
+        ('RECEIVED', _('Received')),
+        ('CLOSED', _('Closed')),
         ('COMPLETED', _('Completed')),
         ('CANCELLED', _('Cancelled')),
+    )
+    VERIFY_STATUS_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('APPROVED', _('Approved')),
+        ('REJECTED', _('Rejected')),
+    )
+    AI_MATCH_STATUS_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('MATCHED', _('Matched')),
+        ('MISMATCHED', _('Mismatched')),
     )
 
     transfer_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
@@ -69,6 +82,25 @@ class StockTransferDC(BaseModel):
     vehicle_no = models.CharField(max_length=50, blank=True, default='')
     remarks = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT', db_index=True)
+    source_request = models.ForeignKey('inventory.StockMovementRequest', on_delete=models.SET_NULL,
+                                       null=True, blank=True, related_name='created_transfers')
+    dispatch_photo = models.ImageField(upload_to='transfer_photos/%Y/%m/', null=True, blank=True)
+    dispatch_photo_at = models.DateTimeField(null=True, blank=True)
+    dispatch_photo_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                          null=True, blank=True, related_name='+')
+    arrival_photo = models.ImageField(upload_to='transfer_photos/%Y/%m/', null=True, blank=True)
+    arrival_photo_at = models.DateTimeField(null=True, blank=True)
+    arrival_photo_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='+')
+    ai_match_status = models.CharField(max_length=20, choices=AI_MATCH_STATUS_CHOICES, default='PENDING')
+    ai_match_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    ai_match_details = models.JSONField(null=True, blank=True)
+    ai_matched_at = models.DateTimeField(null=True, blank=True)
+    manual_verify_status = models.CharField(max_length=20, choices=VERIFY_STATUS_CHOICES, default='PENDING')
+    manual_verified_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                           null=True, blank=True, related_name='+')
+    manual_verified_at = models.DateTimeField(null=True, blank=True)
+    manual_verify_remarks = models.TextField(blank=True, default='')
 
     class Meta:
         app_label = 'inventory'
@@ -124,7 +156,20 @@ class WarehouseShifting(BaseModel):
         ('DRAFT', _('Draft')),
         ('PENDING_APPROVAL', _('Pending Approval')),
         ('APPROVED', _('Approved')),
+        ('SENT', _('Sent')),
+        ('RECEIVED', _('Received')),
+        ('CLOSED', _('Closed')),
         ('COMPLETED', _('Completed')),
+    )
+    VERIFY_STATUS_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('APPROVED', _('Approved')),
+        ('REJECTED', _('Rejected')),
+    )
+    AI_MATCH_STATUS_CHOICES = (
+        ('PENDING', _('Pending')),
+        ('MATCHED', _('Matched')),
+        ('MISMATCHED', _('Mismatched')),
     )
 
     shifting_no = models.CharField(max_length=50, unique=True, db_index=True, editable=False)
@@ -136,6 +181,25 @@ class WarehouseShifting(BaseModel):
     other_reason = models.TextField(blank=True, default='')
     status = models.CharField(max_length=30, choices=APPROVAL_STATUS_CHOICES, default='DRAFT', db_index=True)
     in_transit_flag = models.BooleanField(default=False)
+    source_request = models.ForeignKey('inventory.StockMovementRequest', on_delete=models.SET_NULL,
+                                       null=True, blank=True, related_name='created_shiftings')
+    dispatch_photo = models.ImageField(upload_to='shifting_photos/%Y/%m/', null=True, blank=True)
+    dispatch_photo_at = models.DateTimeField(null=True, blank=True)
+    dispatch_photo_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                          null=True, blank=True, related_name='+')
+    arrival_photo = models.ImageField(upload_to='shifting_photos/%Y/%m/', null=True, blank=True)
+    arrival_photo_at = models.DateTimeField(null=True, blank=True)
+    arrival_photo_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='+')
+    ai_match_status = models.CharField(max_length=20, choices=AI_MATCH_STATUS_CHOICES, default='PENDING')
+    ai_match_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    ai_match_details = models.JSONField(null=True, blank=True)
+    ai_matched_at = models.DateTimeField(null=True, blank=True)
+    manual_verify_status = models.CharField(max_length=20, choices=VERIFY_STATUS_CHOICES, default='PENDING')
+    manual_verified_by = models.ForeignKey('core.StakeholderUser', on_delete=models.SET_NULL,
+                                           null=True, blank=True, related_name='+')
+    manual_verified_at = models.DateTimeField(null=True, blank=True)
+    manual_verify_remarks = models.TextField(blank=True, default='')
 
     class Meta:
         app_label = 'inventory'
