@@ -174,8 +174,9 @@ export default function ExpenseWorkspace() {
       {/* Module bar — same top nav as a normal page (launcher, module pages,
           theme + layout switch, logout). Matches the Purchase workspace. */}
       <TopNav />
-      {/* Top bar */}
-      <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 shrink-0">
+      {/* Top bar — relative z-50 so its company/profile dropdowns (z-[61]) paint
+          above the nav row below (relative z-40) instead of being clipped. */}
+      <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition" aria-label="Back">
           <ChevronLeft size={18} />
         </button>

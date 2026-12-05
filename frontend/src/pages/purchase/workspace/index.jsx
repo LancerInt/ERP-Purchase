@@ -1687,8 +1687,10 @@ export default function PurchaseWorkspace() {
           module pages, theme + layout switchers, logout. Clicking a page here
           navigates out of this workspace, which is the intended exit. ── */}
       <TopNav />
-      {/* ── Workspace top bar (company switcher + KPIs + profile) ── */}
-      <div className="flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
+      {/* ── Workspace top bar (company switcher + KPIs + profile) ──
+          relative z-50 so its dropdowns (company / profile, z-[61]) paint ABOVE
+          the nav row below it (relative z-40) instead of being clipped by it. ── */}
+      <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
         {/* Company switcher — click the avatar/name to change the global company. */}
         <div className="relative flex-1 min-w-0">
