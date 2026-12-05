@@ -107,7 +107,7 @@ export default function ExpenseEntriesList() {
       />
 
       <div className="flex flex-wrap items-center gap-2.5 mb-3">
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-white">
           {[['', 'All'], ['DIRECT', 'Direct'], ['INDIRECT', 'Indirect']].map(([v, t]) => (
             <button key={v || 'all'} onClick={() => setGroup(v)}

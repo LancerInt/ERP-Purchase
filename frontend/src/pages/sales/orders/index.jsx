@@ -685,7 +685,7 @@ export default function SalesOrderList() {
             and which columns. The "Approved SOs:" caption and its three pills
             used to own a row of their own; they are the dropdown here now. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           <CustomSelect value={pickOf(activeFilters.company_name)} title="Company"
             onChange={(e) => setActiveFilters((p) => ({ ...p, company_name: e.target.value }))}
             className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white max-w-[230px]">

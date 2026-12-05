@@ -971,7 +971,6 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
           a baseline with anything beside them. Everything here is one height
           now and wraps together on a narrow screen. */}
       <div className={`${CTRL_ROW} mb-3`}>
-        <PeriodNavigator allowAll {...period.navProps} />
         {/* Company — SS / UAI. A bill carries no company of its own; it belongs
             to the one its VENDOR is registered under, which is what the row's
             company_name is. A dropdown, matching the vendor picker beside it,
@@ -1050,6 +1049,11 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
         </CustomSelect>
         {/* Sync-state and Source filters removed — no Tally integration in this
             standalone, so every bill is ERP and there is nothing to sync. */}
+        {/* Date cluster last and pushed right — same placement as the workspace
+            header (categories/other selects lead, FY / Month / More on the right). */}
+        <div className="ml-auto order-last">
+          <PeriodNavigator allowAll {...period.navProps} />
+        </div>
         {/* Clear now resets the bill type too — once it sits on this row,
             leaving it behind would look like the filter had not cleared. */}
         {(period.range || vendorPick || companyPick || catPick.length || whPick || statusPick

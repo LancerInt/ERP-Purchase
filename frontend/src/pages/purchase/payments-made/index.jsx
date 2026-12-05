@@ -285,7 +285,7 @@ export default function PaymentsMadeList() {
       {showList ? (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <PeriodNavigator allowAll {...period.navProps} />
+            <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
             {TYPE_CHIPS.map((c) => {
               const n = typeCounts[c.key] || 0;
               const active = typeFilter === c.key;

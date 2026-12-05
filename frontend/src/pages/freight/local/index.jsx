@@ -108,7 +108,7 @@ export default function LocalFreightList() {
             "Category" picker) + warehouse. Single search is owned by DataTable. */}
         <div className={`${CTRL_ROW} mb-3`}>
           {/* Standard period navigator (All / Today / Week / Month / FY / Custom). */}
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           <CustomSelect
             value={location.pathname.startsWith('/freight/local') ? 'local' : 'inward'}
             onChange={(e) => navigate(e.target.value === 'local' ? '/freight/local' : '/freight/inward')}

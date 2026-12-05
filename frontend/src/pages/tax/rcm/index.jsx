@@ -68,7 +68,7 @@ export default function RcmFreightGst() {
       />
 
       <div className={`${CTRL_ROW} mb-3`}>
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
       </div>
 
       <ListState error={error} onRetry={refetch} errorMessage="Failed to load freight GST.">

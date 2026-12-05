@@ -197,7 +197,7 @@ export default function Deviations() {
             className="border border-slate-300 rounded-lg px-2 text-sm bg-white min-w-[200px] h-9">
             {companies.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </CustomSelect>
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           <span className="text-[11px] text-slate-400 ml-1">
             MSME is as of today; others use the period.
           </span>

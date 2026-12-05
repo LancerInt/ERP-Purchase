@@ -241,7 +241,7 @@ export default function FreightBills() {
           Purchase Bills page. Company filtering comes from the global header
           company filter (useGlobalCompany), so there is no company control here. */}
       <div className={`${CTRL_ROW} mb-3`}>
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <CustomSelect value={dir} onChange={(e) => setDir(e.target.value)} title="Direction — inward or local freight"
           className={`${CTRL_FIELD} max-w-[160px]`}>
           <option value="">All Types</option>

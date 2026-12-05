@@ -308,7 +308,7 @@ export default function ExpenseAnalyticsPage() {
 
       {/* Filter bar */}
       <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 flex flex-wrap items-center gap-3">
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         {companyOptions?.length > 1 && (
           <div className="flex rounded-lg border border-slate-300 overflow-hidden h-9">
             <button

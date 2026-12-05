@@ -626,7 +626,7 @@ export default function UnifiedFreightList() {
           below and the list (both recompute from it). */}
       <div className={`${CTRL_ROW} mb-3`}>
         {/* Standard period navigator (All / Today / Week / Month / FY / Custom). */}
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         {/* Freight kind — Inward · Local as a dropdown (like the Bills "Category"
             picker). Each kind is its own route; picking one navigates there. */}
         <CustomSelect

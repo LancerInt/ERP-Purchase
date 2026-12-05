@@ -1420,7 +1420,7 @@ export default function ReportsSummary() {
           {/* Date filter (All / Today / Week / Month / FY / Custom) — applies to
               every report, ageing included: ageing shows the open bills DATED in
               the chosen window. Pick "All" to age across all history. */}
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           {report.kind === 'aged' && (
             <CustomSelect value={String(dueWithin)} onChange={(e) => setDueWithin(Number(e.target.value))} title="Overdue" className={`${CTRL_FIELD} max-w-[150px]`}>
               <option value="0">All overdue</option>

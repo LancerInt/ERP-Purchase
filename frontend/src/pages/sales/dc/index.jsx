@@ -346,7 +346,7 @@ export default function DispatchChallanList() {
         {/* The same filter row Sales Invoices carries: when, who, and which
             columns -- all beside each other, none of it in the header. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           {/* Which company's documents. The filter itself already existed --
               it was only reachable through the Filters panel that used to sit
               in the header, so removing that panel left it working but with

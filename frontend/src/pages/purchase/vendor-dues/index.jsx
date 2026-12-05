@@ -214,7 +214,7 @@ export default function VendorDuesPage() {
       {/* Filters */}
       <div className="bg-white rounded-lg border border-slate-200 p-4 mb-4">
         <div className="mb-3">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           <div>

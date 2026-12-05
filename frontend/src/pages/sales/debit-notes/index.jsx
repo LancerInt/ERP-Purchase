@@ -336,7 +336,7 @@ export default function DebitNoteList() {
             nothing in it is still left out rather than offered as a dead
             zero. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
 
           <CustomSelect value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}
             title="Debit or credit"

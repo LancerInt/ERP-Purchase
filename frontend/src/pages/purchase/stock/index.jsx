@@ -163,7 +163,7 @@ export default function Stock() {
       />
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <select value={cat} onChange={(e) => setCat(e.target.value)}
           className="h-9 pl-3 pr-8 rounded-lg border border-slate-300 text-sm bg-white min-w-[130px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
           <option value="">All categories</option>

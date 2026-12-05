@@ -446,7 +446,7 @@ export default function SalesInvoiceList() {
             selection made in the panel shows blank here rather than lying
             about which one is active. */}
         <div className={CTRL_ROW}>
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           {/* Which company's documents. The filter itself already existed --
               it was only reachable through the Filters panel that used to sit
               in the header, so removing that panel left it working but with

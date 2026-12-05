@@ -193,7 +193,7 @@ export default function ReconcileStatementList() {
           }}
         />
 
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
 
         {showFilters && (
           <FilterPanel

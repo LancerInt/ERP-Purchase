@@ -330,7 +330,7 @@ export default function CustomerPOList() {
             company, which customer, which columns. This page had no period
             filter at all before -- there was no way to narrow POs by date. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           <CustomSelect value={pickOf(activeFilters.company_name)} title="Company"
             onChange={(e) => setActiveFilters((p) => ({ ...p, company_name: e.target.value }))}
             className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white max-w-[230px]">

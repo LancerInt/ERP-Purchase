@@ -142,7 +142,7 @@ export default function OwnAccountTransfers() {
 
       {/* Analytics-style filter bar: period + company + destination */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <CustomSelect
           value={company}
           onChange={(e) => { setCompany(e.target.value); setDestFilter(''); }}

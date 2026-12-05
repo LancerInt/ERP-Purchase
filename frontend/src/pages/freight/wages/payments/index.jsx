@@ -151,7 +151,7 @@ export default function WagePaymentList() {
 
       {/* Period + search — always visible. */}
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-wrap items-center gap-3">
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Payment no, contractor, ref..." className={`${inputClass} flex-1 min-w-[180px]`} />
       </div>
 

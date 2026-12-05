@@ -391,7 +391,7 @@ export default function PaymentEntries() {
           the chosen window / company. */}
       {tab === 'bycat' && (
         <div className={`${CTRL_ROW} mb-3`}>
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           {/* Company comes from the global header filter — no local dropdown. */}
         </div>
       )}
@@ -473,7 +473,7 @@ export default function PaymentEntries() {
       {/* One filter row, Bills-style: period → company → bill/on-account, Clear. */}
       {tab === 'list' && (<>
       <div className={`${CTRL_ROW} mb-3`}>
-        <PeriodNavigator allowAll {...period.navProps} />
+        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         {/* Company comes from the global header filter — no local dropdown. */}
         {/* Category — MULTI-select. Pick any combination; a row matches if its
             resolved category is among the chosen. */}

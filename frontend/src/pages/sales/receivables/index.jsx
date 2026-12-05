@@ -869,7 +869,7 @@ export default function ReceivableLedgerList() {
         {/* The period row the other sales lists carry. This page had no date
             filter at all. */}
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodNavigator allowAll {...period.navProps} />
+          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
           <div className="relative">
             <button type="button" onClick={() => setFieldsOpen(o => !o)}
               title="Choose columns" aria-label="Choose columns"
