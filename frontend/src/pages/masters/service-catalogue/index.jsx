@@ -141,7 +141,7 @@ export default function ServiceCatalogueList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="service-catalogue"
           exportFileName="service-catalogue"
           canExport={canExport('Service Catalogue')}

@@ -148,7 +148,7 @@ export default function StockAdjustmentList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="inventory-adjustments"
+        <DataTable dense persistKey="inventory-adjustments"
           exportFileName="stock-adjustments"
           canExport={canExport('Stock Adjustment')}
           columns={columns}

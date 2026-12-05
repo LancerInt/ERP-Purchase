@@ -917,11 +917,11 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
                 variant="outline"
                 icon={BarChart3}
                 responsiveLabel
-                onClick={() => navigate('/expenses/analytics')}
-                aria-label="Analytics"
-                title="Expense Analytics"
+                onClick={() => navigate('/expenses/workspace')}
+                aria-label="Expense Workspace"
+                title="Expense Workspace"
               >
-                Analytics
+                Workspace
               </Button>
             </div>
           ),

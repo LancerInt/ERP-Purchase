@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Check, X as XIcon } from 'lucide-react';
+import { Check, X as XIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -268,10 +268,6 @@ function RequestsTab({ data, isLoading, error, refetch, canApprove, navigate }) 
               </button>
             </>
           )}
-          <button onClick={(e) => { e.stopPropagation(); navigate(`/hr/leave/${row.id}`); }}
-            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="View">
-            <Pencil size={15} />
-          </button>
         </div>
       ),
     },
@@ -324,7 +320,7 @@ function RequestsTab({ data, isLoading, error, refetch, canApprove, navigate }) 
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           exportFileName="leave-requests"
           canExport={canExport('Leave')}
           columns={visibleColumns}
@@ -415,7 +411,7 @@ function BalancesTab({ leaveRequests, staff }) {
         LeaveRequest rows. A dedicated <strong>LeavePolicy</strong> + per-staff balance model in the
         backend will replace this derived view.
       </div>
-      <DataTable
+      <DataTable dense
         exportFileName="leave-balances"
         columns={columns}
         data={rows}

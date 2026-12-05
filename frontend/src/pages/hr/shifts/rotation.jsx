@@ -136,7 +136,7 @@ function PatternsTab({ patterns, shifts, warehouses, canCreate, canDelete }) {
       )}
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           exportFileName="rotation-patterns" columns={columns} data={data || []} isLoading={isLoading}
           emptyMessage="No rotation patterns yet"
           emptyHint="Create a pattern, then add the ordered shifts it cycles through." />
@@ -399,7 +399,7 @@ function AssignmentsTab({ assignments, patterns, staffList, warehouses, canCreat
       )}
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           exportFileName="rotation-assignments" columns={columns} data={data || []} isLoading={isLoading}
           emptyMessage="No staff assigned to a rotation yet"
           emptyHint="Assign an employee to a pattern with a start date — their shift is then resolved per day." />

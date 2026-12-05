@@ -14,7 +14,7 @@ import { useUrlState } from '../../hooks/useUrlState.js';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import { CTRL_SEG, CTRL_SEG_ITEM, CTRL_FIELD, CTRL_ROW } from '@/components/common/controls';
 import toast from 'react-hot-toast';
-import { Pencil, Trash2, Eye, Truck, ArrowDownLeft, ArrowUpRight, IndianRupee, Clock, CheckCircle, CheckCircle2, AlertTriangle, CreditCard, Paperclip, X, RefreshCw, Upload, Loader2 } from 'lucide-react';
+import { Trash2, Eye, Truck, ArrowDownLeft, ArrowUpRight, IndianRupee, Clock, CheckCircle, CheckCircle2, AlertTriangle, CreditCard, Paperclip, X, RefreshCw, Upload, Loader2 } from 'lucide-react';
 import MobileListCards from './components/MobileListCards';
 import FreightPayDialog from './components/FreightPayDialog';
 import { confirm } from '@/components/common/confirm';
@@ -475,9 +475,6 @@ export default function UnifiedFreightList() {
     }},
     { key: 'actions', label: '', sortable: false, render: (_, row) => (
       <div className="flex items-center gap-1">
-        <button onClick={(e) => { e.stopPropagation(); navigate(`/freight/${row.direction_key}/${row.id}`); }} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="View">
-          <Eye size={15} />
-        </button>
         {canDelete(row.direction_key === 'sales' ? 'Sales Freight' : 'Freight Advice') && row.status_raw !== 'CANCELLED' && (
           <button onClick={(e) => handleDelete(e, row)} className="p-1.5 text-red-500 hover:bg-red-50 rounded transition" title="Delete">
             <Trash2 size={15} />

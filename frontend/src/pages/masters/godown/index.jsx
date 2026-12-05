@@ -173,7 +173,7 @@ export default function GodownList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="godowns"
           exportFileName="godowns"
           canExport={canExport('Godown')}

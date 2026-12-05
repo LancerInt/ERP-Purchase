@@ -6,7 +6,7 @@ import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ListState from '@/components/common/ListState.jsx';
-import { Eye, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import { formatDate } from '@/utils/formatters';
@@ -79,20 +79,6 @@ export default function StockDeclarationList() {
       sortable: true,
       render: (val) => <StatusBadge status={val} />,
     },
-    {
-      key: 'actions',
-      label: '',
-      sortable: false,
-      render: (_, row) => (
-        <button
-          onClick={(e) => { e.stopPropagation(); navigate(`/inventory/stock-declarations/${row.id}`); }}
-          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition"
-          title="View"
-        >
-          <Eye size={15} />
-        </button>
-      ),
-    },
   ];
 
   const statusTabs = [
@@ -135,7 +121,7 @@ export default function StockDeclarationList() {
       </div>
 
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           persistKey="inventory-stock-declarations"
           columns={columns}
           data={data || []}

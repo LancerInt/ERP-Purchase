@@ -120,7 +120,7 @@ export default function QCParameterList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="quality-params"
+        <DataTable dense persistKey="quality-params"
           exportFileName="qc-parameters"
           canExport={canExport('QC Parameter')}
           columns={columns}

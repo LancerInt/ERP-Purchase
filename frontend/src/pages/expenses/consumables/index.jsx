@@ -103,10 +103,10 @@ export default function ConsumablesPage() {
         }}
       />
 
-      <DataTable columns={itemColumns} data={items.data || []} isLoading={items.isLoading} exportFileName="consumables" />
+      <DataTable dense columns={itemColumns} data={items.data || []} isLoading={items.isLoading} exportFileName="consumables" />
 
       <h3 className="text-sm font-semibold text-slate-700 mt-4 mb-2">Recent movements</h3>
-      <DataTable columns={moveColumns} data={movements.data || []} isLoading={movements.isLoading} exportFileName="consumable-movements" />
+      <DataTable dense columns={moveColumns} data={movements.data || []} isLoading={movements.isLoading} exportFileName="consumable-movements" />
 
       {/* New Item modal */}
       <Modal isOpen={itemModal} onClose={() => setItemModal(false)} title="New Consumable" footer={

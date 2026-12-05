@@ -78,7 +78,7 @@ export default function ProductionDamageList() {
           </button>
         </div>
       ) : (
-        <DataTable persistKey="production-damage"
+        <DataTable dense persistKey="production-damage"
           columns={columns}
           data={data || []}
           isLoading={isLoading}

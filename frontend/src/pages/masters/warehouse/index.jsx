@@ -185,7 +185,7 @@ export default function WarehouseList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="warehouses"
           exportFileName="warehouses"
           canExport={canExport('Warehouse')}

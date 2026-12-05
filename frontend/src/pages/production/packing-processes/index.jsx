@@ -202,7 +202,7 @@ export default function PackingProcessList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="production-packing-processes"
+        <DataTable dense persistKey="production-packing-processes"
           exportFileName="packing-processes"
           canExport={canExport('Packing Process')}
           columns={visibleColumns}

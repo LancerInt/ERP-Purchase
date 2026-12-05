@@ -180,7 +180,7 @@ export default function OwnAccountTransfers() {
           ))}
         </div>
 
-        <DataTable
+        <DataTable dense
           persistKey="bank-own-transfers"
           exportFileName="own-account-transfers"
           columns={columns}

@@ -159,7 +159,7 @@ export default function StateGroupList() {
         />
 
         <div className="hidden sm:block">
-          <DataTable
+          <DataTable dense
             persistKey="state-groups"
             exportFileName="state-groups"
             canExport={canExport('State Group')}

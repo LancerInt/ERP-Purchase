@@ -124,7 +124,7 @@ export default function StakeholderUserList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="users"
           exportFileName="users"
           canExport={canExport('User Management')}

@@ -159,7 +159,7 @@ export default function MachineryExpenseList() {
         </div>
 
         <div className="hidden sm:block">
-          <DataTable
+          <DataTable dense
             persistKey="machinery-expenses"
             exportFileName="machinery-expenses"
             canExport={canExport('Machinery Expense')}

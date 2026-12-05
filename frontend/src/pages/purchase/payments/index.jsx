@@ -150,7 +150,7 @@ export default function VendorPaymentAdviceList() {
           onRowClick={(row) => navigate(`/purchase/payments/${row.id}`)}
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="purchase-payments" exportFileName="payment-advices" canExport={canExport('Payment Made')} columns={columns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/payments/${row.id}`)} />
+          <DataTable dense persistKey="purchase-payments" exportFileName="payment-advices" canExport={canExport('Payment Made')} columns={columns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/payments/${row.id}`)} />
         </div>
       </ListState>
     </MainLayout>

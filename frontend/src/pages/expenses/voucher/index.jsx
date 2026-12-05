@@ -67,7 +67,7 @@ export default function VoucherPage() {
       </div>
 
       <h3 className="text-sm font-semibold text-slate-700 mb-2">Ledger</h3>
-      <DataTable persistKey="expenses-voucher" columns={ledgerColumns} data={data.ledger || []} isLoading={isLoading} exportFileName="voucher-ledger" />
+      <DataTable dense persistKey="expenses-voucher" columns={ledgerColumns} data={data.ledger || []} isLoading={isLoading} exportFileName="voucher-ledger" />
     </MainLayout>
   );
 }

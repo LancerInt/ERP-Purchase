@@ -233,10 +233,6 @@ function RunsTab({ data, isLoading, error, refetch, navigate }) {
               <Download size={15} />
             </a>
           )}
-          <button onClick={(e) => { e.stopPropagation(); navigate(`/hr/payroll/${row.id}`); }}
-            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="View">
-            <Pencil size={15} />
-          </button>
         </div>
       ),
     },
@@ -253,7 +249,7 @@ function RunsTab({ data, isLoading, error, refetch, navigate }) {
   );
 
   return (
-    <DataTable
+    <DataTable dense
       exportFileName="payroll-runs"
       canExport={canExport('Payroll')}
       columns={columns}
@@ -339,7 +335,7 @@ function EmployeesTab({ runs, staff }) {
         Only total wages (and overtime hours) are recorded today — allowances and
         deductions show “—” until a Salary Structure model is added; net pay equals wages.
       </div>
-      <DataTable
+      <DataTable dense
         exportFileName="payroll-employees"
         columns={columns}
         data={rows}
@@ -386,7 +382,7 @@ function AdjustmentsTab() {
           (FK to PayrollExport + Staff, with type/amount/reason/status fields) to enable this tab.
         </div>
       </div>
-      <DataTable
+      <DataTable dense
         exportFileName="payroll-adjustments"
         columns={columns}
         data={adjustments}
@@ -457,7 +453,7 @@ function PayslipsTab({ runs }) {
   ];
 
   return (
-    <DataTable
+    <DataTable dense
       exportFileName="payslips"
       columns={columns}
       data={rows}

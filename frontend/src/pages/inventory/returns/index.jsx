@@ -170,7 +170,7 @@ export default function SalesReturnAdviceList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="inventory-returns"
+        <DataTable dense persistKey="inventory-returns"
           exportFileName="sales-returns"
           canExport={canExport('Sales Return')}
           columns={visibleColumns}

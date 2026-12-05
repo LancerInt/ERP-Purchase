@@ -170,7 +170,7 @@ export default function ManufacturingBatchList() {
                  emptyTitle="No batches yet"
                  emptyMessage="Create your first Azadirachtin manufacturing batch to get started."
                  onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           columns={columns}
           data={rows}
           page={page}

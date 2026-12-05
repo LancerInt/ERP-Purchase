@@ -284,7 +284,7 @@ export default function WorkOrderList() {
 
         <ListState error={error} onRetry={refetch}>
           <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable
+            <DataTable dense
               exportFileName="work-orders"
               canExport={false}
               columns={visibleColumns}

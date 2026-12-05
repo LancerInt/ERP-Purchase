@@ -302,7 +302,7 @@ export default function VendorList() {
 
       {/* Desktop / tablet table view — hidden on mobile. */}
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="vendors"
           exportFileName="vendors"
           canExport={canExport('Vendor')}

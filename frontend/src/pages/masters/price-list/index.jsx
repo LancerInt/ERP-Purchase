@@ -202,7 +202,7 @@ export default function PriceListPage() {
       />
 
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="price-lists"
           exportFileName="price-lists"
           canExport={canExport('Price List')}

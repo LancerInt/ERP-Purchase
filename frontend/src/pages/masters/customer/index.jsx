@@ -302,7 +302,7 @@ export default function CustomerList() {
 
       {/* ── Desktop experience (hidden on mobile) ───────────────────── */}
       <div className="hidden sm:block">
-        <DataTable
+        <DataTable dense
           persistKey="customers"
           exportFileName="customers"
           canExport={canExport('Customer')}

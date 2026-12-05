@@ -163,7 +163,7 @@ export default function WarehouseStockLedgerDetail() {
 
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <DataTable persistKey="inventory-stock-ledger-[warehouseId]"
+          <DataTable dense persistKey="inventory-stock-ledger-[warehouseId]"
             columns={columns}
             data={products}
             emptyMessage="No products found in this warehouse"

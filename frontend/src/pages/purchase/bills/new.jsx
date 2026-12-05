@@ -504,8 +504,8 @@ export default function CreateVendorBill() {
         subtitle={formData.is_expense ? 'Booked to the Expense Register (excluded from purchase totals)' : undefined}
         hideCompanyFilter
         breadcrumbs={formData.is_expense ? [
-          { label: 'Purchase', path: '/purchase' },
-          { label: 'Expenses', path: '/purchase/expenses' },
+          { label: 'Expenses', path: '/expenses/entries' },
+          { label: 'Expense Entries', path: '/expenses/entries' },
           { label: 'New Expense' },
         ] : [
           { label: 'Purchase', path: '/purchase' },

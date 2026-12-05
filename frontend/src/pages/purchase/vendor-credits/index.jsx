@@ -172,7 +172,7 @@ export default function VendorCreditList() {
         onRowClick={(row) => navigate(`/purchase/vendor-credits/${row.id}`)}
       />
       <div className="hidden sm:block">
-        <DataTable persistKey="purchase-vendor-credits" exportFileName="vendor-credits" canExport={canExport('Vendor Credit')} columns={visibleColumns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/vendor-credits/${row.id}`)} />
+        <DataTable dense persistKey="purchase-vendor-credits" exportFileName="vendor-credits" canExport={canExport('Vendor Credit')} columns={visibleColumns} data={filteredData} isLoading={isLoading} onRowClick={(row) => navigate(`/purchase/vendor-credits/${row.id}`)} />
       </div>
       </ListState>
     </MainLayout>

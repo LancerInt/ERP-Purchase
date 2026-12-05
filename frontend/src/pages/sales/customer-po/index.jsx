@@ -421,7 +421,7 @@ export default function CustomerPOList() {
             DataTable already handles its own search / sort / pagination
             / export inside; we don't change any of that. */}
         <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-          <DataTable columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10} totalRecords={filteredData.length}
+          <DataTable dense columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10} totalRecords={filteredData.length}
             onPageChange={setPage} onSort={() => {}} onSearch={setSearchTerm} extraSearchFields={['product_names']} searchPlaceholder="Search PO no, customer, product..."
             onFilterChange={setActiveFilters} onRowClick={(row) => navigate(`/sales/customer-po/${row.id}`, { state: { backTo: `${window.location.pathname}${window.location.search}` } })}
             exportFileName="customer-po" emptyMessage="No customer POs found"

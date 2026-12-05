@@ -93,7 +93,7 @@ export default function StockMovementList() {
         }}
       />
       <ListState error={error} onRetry={refetch}>
-        <DataTable
+        <DataTable dense
           persistKey="stock-movement-requests"
           exportFileName="stock-movement-requests"
           columns={columns}

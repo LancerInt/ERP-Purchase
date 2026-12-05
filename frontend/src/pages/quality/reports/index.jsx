@@ -111,7 +111,7 @@ export default function QCFinalReportList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="quality-reports"
+        <DataTable dense persistKey="quality-reports"
           exportFileName="qc-reports"
           canExport={canExport('QC Report')}
           columns={columns}

@@ -162,7 +162,7 @@ export default function JobWorkOrderList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="inventory-job-work"
+        <DataTable dense persistKey="inventory-job-work"
           exportFileName="job-work-orders"
           canExport={canExport('Job Work Order')}
           columns={visibleColumns}

@@ -800,7 +800,7 @@ export default function SalesOrderList() {
         />
 
         <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-          <DataTable
+          <DataTable dense
             isLoading={isLoading}
             exportFileName="sales-orders"
             exportLineConfig={SO_EXPORT_LINES}

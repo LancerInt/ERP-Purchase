@@ -274,7 +274,7 @@ export default function AdminUserList() {
         emptyMessage="No users found"
       />
       <div className="hidden sm:block">
-        <DataTable persistKey="admin-users"
+        <DataTable dense persistKey="admin-users"
           exportFileName="admin-users"
           onExport={handleExport}
           columns={columns}

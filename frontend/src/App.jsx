@@ -153,7 +153,6 @@ const ReportsSummary = lazy(() => import('./pages/reports/summary/index.jsx'));
 const TwoWayFreight = lazy(() => import('./pages/freight/two-way/index.jsx'));
 const FreightWorkspace = lazy(() => import('./pages/freight/workspace/index.jsx'));
 const FreightBills = lazy(() => import('./pages/freight/bills/index.jsx'));
-const PurchaseExpenses = lazy(() => import('./pages/purchase/expenses/index.jsx'));
 const PurchaseByCategory = lazy(() => import('./pages/purchase/by-category/index.jsx'));
 const PurchaseExpenseReconcile = lazy(() => import('./pages/purchase/expense-reconcile/index.jsx'));
 const SalesDebtors = lazy(() => import('./pages/sales/debtors/index.jsx'));
@@ -224,12 +223,13 @@ const SendQuoteEmail = lazy(() => import('./pages/sales/quotes/send-email.jsx'))
 // Expenses
 const ImprestPage = lazy(() => import('./pages/expenses/imprest/index.jsx'));
 const VoucherPage = lazy(() => import('./pages/expenses/voucher/index.jsx'));
-const ExpenseAnalyticsPage = lazy(() => import('./pages/expenses/dashboard/index.jsx'));
 const ExpenseRegisterPage = lazy(() => import('./pages/expenses/register/index.jsx'));
 const SpendByCategoryPage = lazy(() => import('./pages/expenses/spend-by-category/index.jsx'));
 const ConsumablesPage = lazy(() => import('./pages/expenses/consumables/index.jsx'));
 const ExpenseBillsPage = lazy(() => import('./pages/expenses/bills/index.jsx'));
 const ExpenseWorkspace = lazy(() => import('./pages/expenses/workspace/index.jsx'));
+const ExpenseEntriesList = lazy(() => import('./pages/expenses/entries/index.jsx'));
+const ExpenseEntryDetail = lazy(() => import('./pages/expenses/entries/[id].jsx'));
 const SalesOrders = lazy(() => import('./pages/sales/orders/index.jsx'));
 const DispatchChallan = lazy(() => import('./pages/sales/dc/index.jsx'));
 const SalesInvoice = lazy(() => import('./pages/sales/invoices/index.jsx'));
@@ -671,7 +671,6 @@ function App() {
               redirect to TDS Summary so they don't 404. */}
           <Route path="/purchase/creditors" element={<Navigate to="/purchase/tds" replace />} />
           <Route path="/purchase/tds-payable" element={<Navigate to="/purchase/tds" replace />} />
-          <Route path="/purchase/expenses" element={<ProtectedRoute module="Expense Register"><PurchaseExpenses /></ProtectedRoute>} />
           <Route path="/purchase/by-category" element={<ProtectedRoute module="Vendor Bill"><PurchaseByCategory /></ProtectedRoute>} />
           <Route path="/purchase/expense-reconcile" element={<ProtectedRoute><PurchaseExpenseReconcile /></ProtectedRoute>} />
           <Route path="/purchase/payments-made/new" element={<ProtectedRoute module="Payment Made" action="create"><PaymentsMadeNew /></ProtectedRoute>} />
@@ -923,7 +922,8 @@ function App() {
           <Route path="/expenses/imprest" element={<ProtectedRoute module="Imprest"><ImprestPage /></ProtectedRoute>} />
           <Route path="/expenses/voucher" element={<ProtectedRoute module="Voucher"><VoucherPage /></ProtectedRoute>} />
           <Route path="/expenses/workspace" element={<ProtectedRoute module="Expense Register"><ExpenseWorkspace /></ProtectedRoute>} />
-          <Route path="/expenses/analytics" element={<ProtectedRoute module="Expense Register"><ExpenseAnalyticsPage /></ProtectedRoute>} />
+          <Route path="/expenses/entries" element={<ProtectedRoute module="Expense Register"><ExpenseEntriesList /></ProtectedRoute>} />
+          <Route path="/expenses/entries/:id" element={<ProtectedRoute module="Expense Register"><ExpenseEntryDetail /></ProtectedRoute>} />
           <Route path="/expenses/register" element={<ProtectedRoute module="Expense Register"><ExpenseRegisterPage /></ProtectedRoute>} />
           <Route path="/expenses/spend-by-category" element={<ProtectedRoute module="Expense Register"><SpendByCategoryPage /></ProtectedRoute>} />
           <Route path="/expenses/consumables" element={<ProtectedRoute module="Consumables"><ConsumablesPage /></ProtectedRoute>} />

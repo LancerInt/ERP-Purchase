@@ -405,7 +405,7 @@ export default function BankStatementReport() {
                     and the paid, payable and outstanding figures update with it.
                   </p>
                 )}
-                <DataTable
+                <DataTable dense
                   columns={lineColumnsFor(activeTab, {
                     onEnter: setEntryLine, onUndo: undoEntry, busyId,
                   })}
@@ -421,7 +421,7 @@ export default function BankStatementReport() {
                 <h3 className="text-sm font-semibold text-slate-800 mb-3">
                   In Tally, not on the statement ({tallyOnlyRows.length})
                 </h3>
-                <DataTable
+                <DataTable dense
                   columns={[
                     { field: 'kind', header: 'Type', width: '160px' },
                     { field: 'voucher_no', header: 'Voucher', width: '120px' },

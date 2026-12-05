@@ -190,7 +190,7 @@ export default function WarehouseShiftingList() {
         />
       )}
       <ListState error={error} onRetry={refetch}>
-        <DataTable persistKey="inventory-shifting"
+        <DataTable dense persistKey="inventory-shifting"
           exportFileName="warehouse-shifting"
           canExport={canExport('Shifting')}
           columns={visibleColumns}

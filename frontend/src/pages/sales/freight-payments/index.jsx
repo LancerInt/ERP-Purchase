@@ -201,7 +201,7 @@ export default function FreightPaymentsList() {
           />
 
           <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <DataTable columns={visibleColumns} data={filteredData} page={page} pageSize={10}
+            <DataTable dense columns={visibleColumns} data={filteredData} page={page} pageSize={10}
               isLoading={isLoading}
               totalRecords={filteredData.length} onPageChange={setPage}
               onSort={(f, o) => { setSortBy(f); setSortOrder(o); }} sortBy={sortBy} sortOrder={sortOrder}

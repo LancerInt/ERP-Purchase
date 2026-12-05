@@ -321,7 +321,7 @@ export default function VendorDuesPage() {
           onRowClick={(row) => navigate(`/purchase/bills/${row.id}`)}
         />
         <div className="hidden sm:block">
-          <DataTable persistKey="purchase-vendor-dues"
+          <DataTable dense persistKey="purchase-vendor-dues"
             exportFileName="vendor-dues"
             canExport={canExport('Vendor Dues')}
             columns={columns}

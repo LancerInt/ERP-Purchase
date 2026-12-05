@@ -265,18 +265,13 @@ export const NAV_SECTIONS = [
     tabLabel: 'Expenses',
     groupIcon: Coins,
     items: [
+      // Standalone: only the ERP-backed expense pages. The Workspace is the main
+      // surface (Direct/Indirect tree + register + entry). Analytics and the
+      // /purchase/expenses list hit live /api/purchase/* endpoints. The rest
+      // (Imprest/Voucher/Register/Spend-by-Category/Consumables) call dead
+      // /api/expenses/* endpoints and are left out until their backends exist.
       { name: 'Expense Workspace', path: '/expenses/workspace', module: 'Expense Register', icon: Coins },
-      { name: 'Analytics', path: '/expenses/analytics', module: 'Expense Register', icon: BarChart3 },
-      { name: 'Expenses', path: '/purchase/expenses', module: 'Expense Register', icon: Coins },
-      { name: 'Expense Bills', path: '/expenses/bills', module: 'Expense Register', icon: Receipt },
-      { name: 'Imprest', path: '/expenses/imprest', module: 'Imprest', icon: CreditCard },
-      { name: 'Voucher', path: '/expenses/voucher', module: 'Voucher', icon: Wallet },
-      { name: 'Expense Register', path: '/expenses/register', module: 'Expense Register', icon: BookOpen },
-      { name: 'Spend by Category', path: '/expenses/spend-by-category', module: 'Expense Register', icon: BarChart3 },
-      { name: 'Consumables', path: '/expenses/consumables', module: 'Consumables', icon: Package },
-      // Relocated from Masters — machinery expense heads live with the rest of
-      // the expense workflow. Route/model unchanged; only the nav grouping moved.
-      { name: 'Machinery Expense', path: '/masters/machinery-expense', module: 'Machinery Expense', icon: Receipt },
+      { name: 'Expense Entries', path: '/expenses/entries', module: 'Expense Register', icon: Receipt },
     ],
   },
   {
@@ -342,7 +337,7 @@ export const NAV_SECTIONS = [
 // Masters, and HR Staff. Hide every other module from the sidebar so the
 // nav matches what actually has a backend here. Mutate in place so the
 // SECTION_BY_ID map and all helpers below see the trimmed list.
-const STANDALONE_SECTION_IDS = ['sourcing', 'purchase', 'inventory', 'freight', 'finance', 'tax', 'import_data', 'masters', 'hr', 'admin'];
+const STANDALONE_SECTION_IDS = ['sourcing', 'purchase', 'inventory', 'freight', 'expenses', 'finance', 'tax', 'import_data', 'masters', 'hr', 'admin'];
 NAV_SECTIONS.splice(
   0,
   NAV_SECTIONS.length,
@@ -456,8 +451,8 @@ export const ROLE_ITEM_WHITELIST = {
       '/purchase/payment-entries',  // Payment Entries
     ] },
     { section: 'expenses', items: [
-      '/expenses/analytics',        // Analytics (Expense Analytics)
-      '/expenses/bills',            // Expense Bills
+      '/expenses/workspace',        // Expense Workspace
+      '/expenses/entries',          // Expense Entries
     ] },
     { section: 'freight_wage', items: [
       '/freight/bills',             // Freight Bills

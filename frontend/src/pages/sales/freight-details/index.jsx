@@ -207,7 +207,7 @@ export default function FreightDetailsList() {
         />
 
         <div className="hidden sm:block bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-          <DataTable columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10} totalRecords={filteredData.length}
+          <DataTable dense columns={visibleColumns} data={filteredData} isLoading={isLoading} page={page} pageSize={10} totalRecords={filteredData.length}
             onPageChange={setPage} onSort={() => {}} onSearch={setSearchTerm} searchPlaceholder="Search freight no, customer, lorry..."
             onRowClick={(row) => navigate(`/sales/freight-details/${row.id}`)}
             exportFileName="freight-details" emptyMessage="No freight details found" />
