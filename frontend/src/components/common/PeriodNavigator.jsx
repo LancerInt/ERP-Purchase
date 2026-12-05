@@ -18,7 +18,8 @@
  *      setAnchor={setAnchor} customFrom={from} customTo={to}
  *      setCustomFrom={setFrom} setCustomTo={setTo} />
  */
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { Calendar } from 'lucide-react';
 
 import CustomDatePicker from '@/components/ui/CustomDatePicker';
 import CustomSelect from '@/components/ui/CustomSelect';
@@ -158,47 +159,93 @@ export function usePeriodFilter(initial = 'all', init = {}) {
 export { CTRL_H };
 
 export function PeriodNavigator({ period, setPeriod, anchor, setAnchor, customFrom, customTo, setCustomFrom, setCustomTo, allowAll = false }) {
-  // Workspace-style preset buttons: compact, rounded, theme-coloured when active
-  // (same All/Today/Week/Month/FY/Custom behaviour as before — only the look
-  // changed to match the Purchase/Expense/Freight workspace top bar).
-  const presetCls = (on) => `px-2.5 ${CTRL_H} inline-flex items-center rounded-lg text-xs font-semibold border transition whitespace-nowrap ${on ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`;
+  // Workspace-style filter cluster: an FY button, a Month ▾ dropdown and a
+  // "More" popover (Today / Week / FY-half / Custom range). The underlying
+  // state is unchanged — period / anchor / customFrom / customTo — so every
+  // page's usePeriodFilter().range and .match keep working exactly as before;
+  // only the control's shape changed to match the Purchase/Expense/Freight
+  // workspace top bar the user asked us to mirror.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const rootRef = useRef(null);
+  useEffect(() => {
+    const onDown = (e) => { if (rootRef.current && !rootRef.current.contains(e.target)) setMoreOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const pill = (on) => `px-2.5 ${CTRL_H} inline-flex items-center gap-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${on ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`;
+
+  const fyToken = fyTokenFor(new Date());
+  const fyOn = period === 'fy';
+  const fyYear = fyStartYearOf(new Date());
+
+  const monthOn = period === 'month';
+  const monthVal = monthOn ? monthRangeOf(anchor).from : '';
+
+  // "More" collects the periods that don't earn a top-level pill: an All reset
+  // (list pages), Today, Week, the FY halves and a custom from–to range.
+  const moreActive = period === 'today' || period === 'week' || period === 'custom'
+    || (period === 'all' && allowAll);
+  const customLabel = period === 'custom' ? `${customFrom} — ${customTo}` : 'More';
+
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {[...(allowAll ? [{ v: 'all', l: 'All' }] : []),
-        { v: 'today', l: 'Today' }, { v: 'week', l: 'Week' }, { v: 'month', l: 'Month' }, { v: 'fy', l: 'FY' }, { v: 'custom', l: 'Custom' }].map((p) => (
-        <button key={p.v} type="button" onClick={() => { setPeriod(p.v); setAnchor(p.v === 'fy' ? fyTokenFor(new Date()) : todayISO()); }}
-          title={p.v === 'fy' ? 'Financial year (1 Apr – 31 Mar)' : undefined}
-          className={presetCls(period === p.v)}>{p.l}</button>
-      ))}
-      {period === 'today' && (
-        <CustomDatePicker value={anchor} onChange={e => setAnchor(e.target.value || todayISO())} max={todayISO()}
-          className={`border border-slate-300 rounded-lg px-2 text-xs bg-white max-w-[150px] ${CTRL_H}`} />
-      )}
-      {period === 'week' && (
-        <CustomSelect value={weekRangeOf(anchor).from} onChange={e => setAnchor(e.target.value)}
-          className={`border border-slate-300 rounded-lg px-2 text-xs bg-white max-w-[190px] ${CTRL_H}`} title="Select week">
-          {weekOptions().map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
-        </CustomSelect>
-      )}
-      {period === 'month' && (
-        <CustomSelect value={monthRangeOf(anchor).from} onChange={e => setAnchor(e.target.value)}
-          className={`border border-slate-300 rounded-lg px-2 text-xs bg-white max-w-[140px] ${CTRL_H}`} title="Select month">
-          {monthOptions().map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </CustomSelect>
-      )}
-      {period === 'fy' && (
-        <CustomSelect value={anchor} onChange={e => setAnchor(e.target.value)}
-          className={`border border-slate-300 rounded-lg px-2 text-xs bg-white max-w-[210px] ${CTRL_H}`} title="Select financial year / half">
-          {fyOptions().map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-        </CustomSelect>
-      )}
-      {period === 'custom' && (
-        <div className="flex items-center gap-1.5 text-xs">
-          <CustomDatePicker value={customFrom} onChange={e => setCustomFrom(e.target.value)} max={customTo}
-            className={`border border-slate-300 rounded px-2 text-xs ${CTRL_H}`} />
-          <span className="text-slate-400">to</span>
-          <CustomDatePicker value={customTo} onChange={e => setCustomTo(e.target.value)} min={customFrom} max={todayISO()}
-            className={`border border-slate-300 rounded px-2 text-xs ${CTRL_H}`} />
+    <div ref={rootRef} className="relative flex flex-wrap items-center gap-1.5">
+      {/* FY — the whole current financial year to date. */}
+      <button type="button" onClick={() => { setPeriod('fy'); setAnchor(fyToken); }}
+        title="Financial year (1 Apr – 31 Mar)" className={pill(fyOn)}>
+        {`FY ${fyLabel(fyYear)}`}
+      </button>
+
+      {/* Month ▾ — current or any recent month. */}
+      <select value={monthVal}
+        onChange={(e) => { if (e.target.value) { setPeriod('month'); setAnchor(e.target.value); } }}
+        title="Pick a month"
+        className={`${pill(monthOn)} cursor-pointer focus:outline-none`}>
+        {!monthOn && <option value="" disabled>Month</option>}
+        {monthOptions().map(m => <option key={m.value} value={m.value} className="text-slate-700 bg-white">{m.label}</option>)}
+      </select>
+
+      {/* More — Today / Week / FY halves / custom range. */}
+      <button type="button" onClick={() => setMoreOpen(o => !o)} className={pill(moreActive || moreOpen)}>
+        <Calendar size={12} /> {customLabel}
+      </button>
+      {moreOpen && (
+        <div className="absolute right-0 top-full mt-1 z-[61] bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[320px] max-w-[calc(100vw-24px)]">
+          <div className="flex flex-wrap gap-1 mb-3">
+            {allowAll && (
+              <button type="button" onClick={() => { setPeriod('all'); setMoreOpen(false); }}
+                className={`px-2 py-1 rounded text-[11px] font-medium border transition ${period === 'all' ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>All time</button>
+            )}
+            <button type="button" onClick={() => { setPeriod('today'); setAnchor(todayISO()); setMoreOpen(false); }}
+              className={`px-2 py-1 rounded text-[11px] font-medium border transition ${period === 'today' ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>Today</button>
+            <button type="button" onClick={() => { setPeriod('week'); setAnchor(todayISO()); setMoreOpen(false); }}
+              className={`px-2 py-1 rounded text-[11px] font-medium border transition ${period === 'week' ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>This week</button>
+          </div>
+
+          {period === 'week' && (
+            <CustomSelect value={weekRangeOf(anchor).from} onChange={e => setAnchor(e.target.value)}
+              className={`border border-slate-300 rounded-lg px-2 text-xs bg-white w-full mb-3 ${CTRL_H}`} title="Select week">
+              {weekOptions().map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
+            </CustomSelect>
+          )}
+
+          <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Financial year</div>
+          <CustomSelect value={fyOn ? anchor : ''} onChange={e => { if (e.target.value) { setPeriod('fy'); setAnchor(e.target.value); } }}
+            className={`border border-slate-300 rounded-lg px-2 text-xs bg-white w-full mb-3 ${CTRL_H}`} title="Select financial year / half">
+            {!fyOn && <option value="" disabled>Select FY / half…</option>}
+            {fyOptions().map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+          </CustomSelect>
+
+          <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Custom range</div>
+          <div className="flex items-center gap-1.5 text-xs">
+            <CustomDatePicker value={customFrom} onChange={e => { setCustomFrom(e.target.value); setPeriod('custom'); }} max={customTo}
+              className={`border border-slate-300 rounded px-2 text-xs flex-1 ${CTRL_H}`} />
+            <span className="text-slate-400">to</span>
+            <CustomDatePicker value={customTo} onChange={e => { setCustomTo(e.target.value); setPeriod('custom'); }} min={customFrom} max={todayISO()}
+              className={`border border-slate-300 rounded px-2 text-xs flex-1 ${CTRL_H}`} />
+          </div>
         </div>
       )}
     </div>
