@@ -5395,6 +5395,50 @@ class ExpensePayment(BaseModel):
         return f'{self.expense.entry_no} paid {self.amount} on {self.payment_date}'
 
 
+class ExpenseBudget(BaseModel):
+    """A planned spend ceiling for one expense ledger in one financial year.
+
+    The FY amount is the master; a month's budget defaults to fy_amount / 12
+    unless an override exists in `month_overrides` (a {"YYYY-MM": amount} map).
+    Budget vs Actual compares this against the summed ExpenseEntry.amount for
+    the ledger in the period. One row per (company, ledger_name, fy_start_year).
+    """
+    company = models.ForeignKey('core.Company', on_delete=models.CASCADE, related_name='expense_budgets')
+    ledger_name = models.CharField(max_length=200, db_index=True)
+    group_type = models.CharField(max_length=10, choices=ExpenseEntry.GROUP_CHOICES, blank=True, default='')
+    # Financial year identified by its starting calendar year (FY 2026-27 -> 2026).
+    fy_start_year = models.PositiveIntegerField(db_index=True)
+    fy_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0'),
+                                    validators=[MinValueValidator(Decimal('0'))])
+    # Optional per-month overrides: {"2026-04": "50000.00", ...}. Missing months
+    # fall back to fy_amount / 12.
+    month_overrides = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'purchase_expense_budget'
+        ordering = ['ledger_name']
+        constraints = [
+            models.UniqueConstraint(fields=['company', 'ledger_name', 'fy_start_year'],
+                                    name='uq_expense_budget_company_ledger_fy'),
+        ]
+        indexes = [
+            models.Index(fields=['company', 'fy_start_year']),
+        ]
+
+    def month_budget(self, ym):
+        """Budget for a given 'YYYY-MM' string: override if set, else fy/12."""
+        ov = (self.month_overrides or {}).get(ym)
+        if ov is not None:
+            try:
+                return Decimal(str(ov))
+            except (TypeError, ValueError):
+                pass
+        return (self.fy_amount or Decimal('0')) / Decimal('12')
+
+    def __str__(self):
+        return f'Budget {self.ledger_name} FY{self.fy_start_year} = {self.fy_amount}'
+
+
 class TallyGroupsCache(models.Model):
     """Last successfully-fetched Tally chart-of-accounts group hierarchy,
     per Tally company (see tally_purchase.fetch_groups).

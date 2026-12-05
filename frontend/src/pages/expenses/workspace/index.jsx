@@ -29,22 +29,27 @@ const fmtC = (v) => {
 const fyWindow = () => {
   const d = new Date();
   const y = d.getMonth() + 1 >= 4 ? d.getFullYear() : d.getFullYear() - 1;
-  return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `FY ${y}-${String((y + 1) % 100).padStart(2, '0')}` };
+  return { from: `${y}-04-01`, to: `${y + 1}-03-31`, startYear: y, label: `FY ${y}-${String((y + 1) % 100).padStart(2, '0')}` };
 };
 
-// Grouped sub-nav (dropdowns), like the Purchase Workspace.
+// Grouped sub-nav (dropdowns), mirroring the Purchase Workspace's four groups:
+// Analytics · Payables · Ledgers (the expense analogue of Vendors) · Accounts.
 const NAV_GROUPS = [
-  { title: 'Analytics', items: [
+  { title: 'Expense Analytics', items: [
     { id: 'by_cat', label: 'By Category' },
-    { id: 'top_spend', label: 'Top Spend' },
-    { id: 'by_ledger', label: 'By Ledger' },
     { id: 'monthly', label: 'Monthly Trend' },
+    { id: 'budget', label: 'Budget vs Actual' },
   ] },
   { title: 'Payables', items: [
     { id: 'payables', label: 'Outstanding' },
+    { id: 'due', label: 'Due & Overdue' },
     { id: 'payments', label: 'Payments' },
   ] },
-  { title: 'Entries', items: [
+  { title: 'Ledgers', items: [
+    { id: 'by_ledger', label: 'By Ledger' },
+    { id: 'top_spend', label: 'Top Spend' },
+  ] },
+  { title: 'Accounts', items: [
     { id: 'register', label: 'Register' },
     { id: 'entries', label: 'All Entries' },
   ] },
@@ -103,23 +108,29 @@ export default function ExpenseWorkspace() {
   }, [company, fy.from, fy.to]);
   useEffect(load, [load]);
 
-  // Per-section insight data (payables / by-ledger / monthly / top-spend / payments).
+  // Per-section insight data (payables / by-ledger / monthly / top-spend /
+  // payments / due / budget-vs-actual).
   const SECTION_EP = {
     top_spend: 'top-spend', by_ledger: 'by-ledger', monthly: 'monthly',
-    payables: 'payables', payments: 'payments-list',
+    payables: 'payables', payments: 'payments-list', due: 'due',
+    budget: 'budget-vs-actual',
   };
   const [secData, setSecData] = useState(null);
   const [secLoading, setSecLoading] = useState(false);
+  const [secReload, setSecReload] = useState(0);  // bump to refetch after edits
   useEffect(() => {
     const ep = SECTION_EP[section];
     if (!ep) { setSecData(null); return; }
     setSecLoading(true);
-    const p = new URLSearchParams({ from: fy.from, to: fy.to });
+    const p = new URLSearchParams();
     if (company) p.set('company', company);
+    // Budget vs Actual is FY-scoped (not date-range); others take from/to.
+    if (section === 'budget') p.set('fy_start_year', String(fy.startYear));
+    else { p.set('from', fy.from); p.set('to', fy.to); }
     apiClient.get(`/api/purchase/expense-entries/${ep}/?${p.toString()}`)
       .then((r) => setSecData(r.data)).catch(() => setSecData(null))
       .finally(() => setSecLoading(false));
-  }, [section, company, fy.from, fy.to]);
+  }, [section, company, fy.from, fy.to, fy.startYear, secReload]);
 
   // ERP-only tree: {DIRECT,INDIRECT} -> {subs:{[sub]:{sub,value,count}}, value}.
   const merged = useMemo(() => {
@@ -289,6 +300,11 @@ export default function ExpenseWorkspace() {
             <Payables data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
           ) : section === 'payments' ? (
             <Payments data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
+          ) : section === 'due' ? (
+            <DueOverdue data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
+          ) : section === 'budget' ? (
+            <BudgetVsActual data={secData} company={company} fy={fy}
+              onSaved={() => setSecReload((n) => n + 1)} companyName={coName} />
           ) : null}
         </div>
       </div>
@@ -832,6 +848,132 @@ function Payments({ data, onOpen, companyName, period }) {
       </div>
       <Table cols={cols} data={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.expense_id)}
         initialSort={{ key: 'payment_date', dir: 'desc' }} filename="payments" title="Expense Payments" companyName={companyName} period={period} />
+    </>
+  );
+}
+
+/* Due & Overdue — unpaid expenses bucketed by derived due date (expense + term). */
+function DueBadge({ bucket }) {
+  const map = {
+    OVERDUE: 'bg-rose-50 text-rose-700 border-rose-200',
+    DUE: 'bg-amber-50 text-amber-700 border-amber-200',
+    UPCOMING: 'bg-slate-50 text-slate-500 border-slate-200',
+  };
+  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${map[bucket] || ''}`}>{bucket}</span>;
+}
+function DueOverdue({ data, onOpen, companyName, period }) {
+  if (!data) return <Empty msg="Nothing due — all expenses are settled." />;
+  const rows = (data.rows || []).map((r) => ({ ...r, __sort: { entry_no: r.entry_no, ledger_name: r.ledger_name, due_date: r.due_date, outstanding: r.outstanding, days: r.days } }));
+  const cols = [
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="font-semibold text-slate-800">{r.ledger_name}</span> },
+    { field: 'entry_no', header: 'Entry', cell: (r) => <span className="text-slate-600">{r.entry_no}</span> },
+    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
+    { field: 'due_date', header: 'Due Date', cell: (r) => <span className="text-slate-600">{r.due_date}</span> },
+    { field: 'days', header: 'Days', align: 'right', cell: (r) => (
+      <span className={`text-[11px] font-semibold ${r.days < 0 ? 'text-rose-600' : r.bucket === 'DUE' ? 'text-amber-600' : 'text-slate-500'}`}>
+        {r.days < 0 ? `${-r.days}d late` : r.days === 0 ? 'today' : `in ${r.days}d`}
+      </span>
+    ), exportVal: (r) => r.days },
+    { field: 'bucket', header: 'Status', sortable: false, cell: (r) => <DueBadge bucket={r.bucket} />, exportVal: (r) => r.bucket },
+    { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className="text-rose-600">{fmt(r.outstanding)}</span>, exportVal: (r) => r.outstanding },
+    { field: 'attachment', header: 'Attachment', sortable: false, exportVal: (r) => (r.attachment ? 'yes' : ''), cell: (r) => <AttachmentCell has={!!r.attachment} onView={() => onOpen(r.id)} /> },
+  ];
+  if (!rows.length) return <Empty msg="Nothing due or overdue — all expenses are settled." />;
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        {kpiTile('Total Due (incl. overdue)', fmt(data.total_due_week), 'border-l-[3px] border-l-amber-500')}
+        {kpiTile('Already Overdue', fmt(data.overdue_total), 'border-l-[3px] border-l-rose-500')}
+        {kpiTile('Due This Week', fmt(data.week_total), 'border-l-[3px] border-l-primary-500')}
+        {kpiTile('Ledgers Affected', String(data.vendors_affected))}
+      </div>
+      <p className="text-[11px] text-slate-400 mb-2">Due date = expense date + {data.term} days (payment term).</p>
+      <Table cols={cols} data={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.id)}
+        filename="due-overdue" title="Expenses Due or Overdue" companyName={companyName} period={period} />
+    </>
+  );
+}
+
+/* Budget vs Actual — planned FY (or month) ceiling per ledger vs actual spend. */
+function BudgetVsActual({ data, company, fy, onSaved, companyName }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({});     // ledger_name -> amount string
+  const [saving, setSaving] = useState(false);
+
+  if (!data) return <Empty msg="No expense data for this period." />;
+  const rows = (data.rows || []).map((r) => ({ ...r, __sort: { ledger_name: r.ledger_name, budget: r.budget, actual: r.actual, variance: r.variance, pct_used: r.pct_used ?? -1 } }));
+
+  const startEdit = () => {
+    const d = {};
+    rows.forEach((r) => { d[r.ledger_name] = r.has_budget ? String(r.budget) : ''; });
+    setDraft(d); setEditing(true);
+  };
+  const saveAll = async () => {
+    setSaving(true);
+    try {
+      const changed = rows.filter((r) => {
+        const v = (draft[r.ledger_name] ?? '').trim();
+        return v !== '' && Number(v) !== r.budget;
+      });
+      for (const r of changed) {
+        await apiClient.post('/api/purchase/expense-entries/budgets/', {
+          company, ledger_name: r.ledger_name, group_type: r.group_type,
+          fy_start_year: fy.startYear, fy_amount: Number(draft[r.ledger_name]),
+        });
+      }
+      toast.success(changed.length ? `Saved ${changed.length} budget${changed.length > 1 ? 's' : ''}` : 'No changes');
+      setEditing(false);
+      onSaved && onSaved();
+    } catch (e) {
+      toast.error(getApiErrorMessage(e) || 'Could not save budgets');
+    } finally { setSaving(false); }
+  };
+
+  const cols = [
+    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="font-semibold text-slate-800">{r.ledger_name}</span> },
+    { field: 'group_type', header: 'Group', cell: (r) => r.group_type ? <GroupPill g={r.group_type} /> : <span className="text-slate-300">—</span>, exportVal: (r) => r.group_type },
+    { field: 'budget', header: 'Budget', align: 'right', sortable: !editing, cell: (r) => editing
+      ? <input type="number" min="0" step="1000" value={draft[r.ledger_name] ?? ''} onClick={(e) => e.stopPropagation()}
+          onChange={(e) => setDraft((d) => ({ ...d, [r.ledger_name]: e.target.value }))}
+          placeholder="0" className="w-28 px-2 py-1 text-right rounded border border-slate-200 text-[12px] focus:outline-none focus:ring-2 focus:ring-primary-500" />
+      : (r.has_budget ? <span className="tabular-nums">{fmt(r.budget)}</span> : <span className="text-slate-300">not set</span>), exportVal: (r) => r.budget },
+    { field: 'actual', header: 'Actual', align: 'right', cell: (r) => <span className="tabular-nums font-semibold text-slate-800">{fmt(r.actual)}</span>, exportVal: (r) => r.actual },
+    { field: 'pct_used', header: 'Used', align: 'right', cell: (r) => {
+      if (r.pct_used == null) return <span className="text-slate-300">—</span>;
+      const pct = Math.min(r.pct_used, 100);
+      return (
+        <div className="flex items-center gap-2 justify-end">
+          <div className="h-1.5 w-16 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full rounded-full ${r.over ? 'bg-rose-500' : r.pct_used > 80 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} /></div>
+          <span className={`text-[11px] font-semibold tabular-nums ${r.over ? 'text-rose-600' : 'text-slate-500'}`}>{r.pct_used}%</span>
+        </div>
+      );
+    }, exportVal: (r) => r.pct_used },
+    { field: 'variance', header: 'Variance', align: 'right', cell: (r) => r.has_budget
+      ? <span className={`tabular-nums font-semibold ${r.variance < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{r.variance < 0 ? `(${fmt(-r.variance)})` : fmt(r.variance)}</span>
+      : <span className="text-slate-300">—</span>, exportVal: (r) => r.variance },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        {kpiTile('Total budget', fmt(data.total_budget), 'border-l-[3px] border-l-primary-500')}
+        {kpiTile('Total actual', fmt(data.total_actual), 'border-l-[3px] border-l-slate-400')}
+        {kpiTile('Variance', fmt(data.total_variance), `border-l-[3px] ${data.total_variance < 0 ? 'border-l-rose-500' : 'border-l-emerald-500'}`)}
+      </div>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-[11px] text-slate-400">{fy.label} budget per ledger vs actual spend. Over-budget rows flagged red.</p>
+        {editing ? (
+          <div className="flex items-center gap-2">
+            <button onClick={() => setEditing(false)} className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-[12px] font-semibold hover:bg-slate-50">Cancel</button>
+            <button onClick={saveAll} disabled={saving} className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-[12px] font-semibold hover:bg-primary-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save budgets'}</button>
+          </div>
+        ) : (
+          <button onClick={startEdit} className="px-3 py-1.5 rounded-lg bg-primary-50 text-primary-700 text-[12px] font-semibold hover:bg-primary-100">Set budgets</button>
+        )}
+      </div>
+      {!rows.length ? <Empty msg="No ledgers yet — add expenses first." /> : (
+        <Table cols={cols} data={rows} rowKey={(r) => r.ledger_name} initialSort={{ key: 'actual', dir: 'desc' }}
+          filename={editing ? undefined : 'budget-vs-actual'} title="Budget vs Actual" companyName={companyName} period={fy.label} />
+      )}
     </>
   );
 }
