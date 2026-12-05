@@ -45,6 +45,23 @@ class StockTransferDCSerializer(serializers.ModelSerializer):
     def get_total_qty(self, obj):
         return float(sum((line.quantity or 0) for line in obj.lines.all()))
 
+    dispatch_photo_by_name = serializers.SerializerMethodField()
+    arrival_photo_by_name = serializers.SerializerMethodField()
+    manual_verified_by_name = serializers.SerializerMethodField()
+    source_request_no = serializers.CharField(source='source_request.request_no', read_only=True, default='')
+
+    def get_dispatch_photo_by_name(self, obj):
+        u = obj.dispatch_photo_by
+        return u.user.get_full_name() if u and u.user else ''
+
+    def get_arrival_photo_by_name(self, obj):
+        u = obj.arrival_photo_by
+        return u.user.get_full_name() if u and u.user else ''
+
+    def get_manual_verified_by_name(self, obj):
+        u = obj.manual_verified_by
+        return u.user.get_full_name() if u and u.user else ''
+
     class Meta:
         model = StockTransferDC
         fields = [
@@ -55,8 +72,22 @@ class StockTransferDCSerializer(serializers.ModelSerializer):
             'dispatch_date', 'transporter', 'transporter_name', 'freight_terms',
             'loading_wages', 'freight_amount', 'vehicle_no', 'remarks',
             'status', 'status_display', 'total_qty', 'lines', 'created_at', 'updated_at',
+            'source_request', 'source_request_no',
+            'dispatch_photo', 'dispatch_photo_at', 'dispatch_photo_by', 'dispatch_photo_by_name',
+            'arrival_photo', 'arrival_photo_at', 'arrival_photo_by', 'arrival_photo_by_name',
+            'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at',
+            'manual_verify_status', 'manual_verified_by', 'manual_verified_by_name',
+            'manual_verified_at', 'manual_verify_remarks',
         ]
-        read_only_fields = ['id', 'transfer_no', 'created_date', 'created_at', 'updated_at']
+        read_only_fields = [
+            'id', 'transfer_no', 'created_date', 'created_at', 'updated_at',
+            'source_request', 'source_request_no',
+            'dispatch_photo', 'dispatch_photo_at', 'dispatch_photo_by', 'dispatch_photo_by_name',
+            'arrival_photo', 'arrival_photo_at', 'arrival_photo_by', 'arrival_photo_by_name',
+            'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at',
+            'manual_verify_status', 'manual_verified_by', 'manual_verified_by_name',
+            'manual_verified_at', 'manual_verify_remarks',
+        ]
         extra_kwargs = {
             'transfer_date': {'required': False, 'allow_null': True},
             'dispatch_date': {'required': False},
@@ -144,6 +175,23 @@ class WarehouseShiftingSerializer(serializers.ModelSerializer):
     def get_total_qty(self, obj):
         return float(sum((p.quantity or 0) for p in obj.products.all()))
 
+    dispatch_photo_by_name = serializers.SerializerMethodField()
+    arrival_photo_by_name = serializers.SerializerMethodField()
+    manual_verified_by_name = serializers.SerializerMethodField()
+    source_request_no = serializers.CharField(source='source_request.request_no', read_only=True, default='')
+
+    def get_dispatch_photo_by_name(self, obj):
+        u = obj.dispatch_photo_by
+        return u.user.get_full_name() if u and u.user else ''
+
+    def get_arrival_photo_by_name(self, obj):
+        u = obj.arrival_photo_by
+        return u.user.get_full_name() if u and u.user else ''
+
+    def get_manual_verified_by_name(self, obj):
+        u = obj.manual_verified_by
+        return u.user.get_full_name() if u and u.user else ''
+
     class Meta:
         model = WarehouseShifting
         fields = [
@@ -151,8 +199,22 @@ class WarehouseShiftingSerializer(serializers.ModelSerializer):
             'from_godown', 'from_godown_name', 'to_godown', 'to_godown_name',
             'reason_code', 'reason_display', 'other_reason', 'status', 'status_display',
             'in_transit_flag', 'total_qty', 'products', 'created_at', 'updated_at',
+            'source_request', 'source_request_no',
+            'dispatch_photo', 'dispatch_photo_at', 'dispatch_photo_by', 'dispatch_photo_by_name',
+            'arrival_photo', 'arrival_photo_at', 'arrival_photo_by', 'arrival_photo_by_name',
+            'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at',
+            'manual_verify_status', 'manual_verified_by', 'manual_verified_by_name',
+            'manual_verified_at', 'manual_verify_remarks',
         ]
-        read_only_fields = ['id', 'shifting_no', 'request_date', 'created_at', 'updated_at']
+        read_only_fields = [
+            'id', 'shifting_no', 'request_date', 'created_at', 'updated_at',
+            'source_request', 'source_request_no',
+            'dispatch_photo', 'dispatch_photo_at', 'dispatch_photo_by', 'dispatch_photo_by_name',
+            'arrival_photo', 'arrival_photo_at', 'arrival_photo_by', 'arrival_photo_by_name',
+            'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at',
+            'manual_verify_status', 'manual_verified_by', 'manual_verified_by_name',
+            'manual_verified_at', 'manual_verify_remarks',
+        ]
         extra_kwargs = {
             'other_reason': {'required': False, 'allow_blank': True},
             'status': {'required': False, 'allow_blank': True},

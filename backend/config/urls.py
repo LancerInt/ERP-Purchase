@@ -143,7 +143,7 @@ router.register(r'inventory/movement-requests', StockMovementRequestViewSet, bas
 
 urlpatterns = [
     path('healthz/', health),
-    path('admin/', admin.site.urls),
+    path('django-admin/', admin.site.urls),
 
     # Authentication
     path('api/token/', MessagefulTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -243,3 +243,32 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+
+# SPA catch-all: serve frontend index.html for all non-API routes in production
+_spa_html = None
+
+
+def _spa_fallback(request, path=None):
+    import logging
+    global _spa_html
+    logger = logging.getLogger('django')
+    try:
+        if _spa_html is None:
+            index = settings.FRONTEND_DIR / 'index.html'
+            if index.exists():
+                _spa_html = index.read_bytes()
+                logger.info('SPA index.html loaded from %s (%d bytes)', index, len(_spa_html))
+            else:
+                logger.error('SPA index.html NOT FOUND at %s', index)
+                from django.http import HttpResponseNotFound
+                return HttpResponseNotFound('index.html not found')
+        from django.http import HttpResponse
+        return HttpResponse(_spa_html, content_type='text/html')
+    except Exception:
+        logger.exception('SPA fallback error for path: %s', path)
+        raise
+
+
+if not settings.DEBUG:
+    urlpatterns += [path('<path:path>', _spa_fallback), path('', _spa_fallback)]
