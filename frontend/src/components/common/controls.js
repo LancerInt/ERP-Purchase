@@ -53,7 +53,7 @@ export const CTRL_EXPORT = `${BASE} px-3 bg-emerald-600 text-white hover:bg-emer
 export const CTRL_SEG = `${CTRL_H} flex rounded-lg border border-slate-300 overflow-hidden`;
 export const CTRL_SEG_ITEM = (active, first = false) =>
   `px-2.5 text-xs font-medium transition ${first ? '' : 'border-l border-slate-200'} ${
-    active ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+    active ? 'bg-primary-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
   }`;
 
 /**

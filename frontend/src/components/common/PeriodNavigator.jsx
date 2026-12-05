@@ -158,16 +158,18 @@ export function usePeriodFilter(initial = 'all', init = {}) {
 export { CTRL_H };
 
 export function PeriodNavigator({ period, setPeriod, anchor, setAnchor, customFrom, customTo, setCustomFrom, setCustomTo, allowAll = false }) {
+  // Workspace-style preset buttons: compact, rounded, theme-coloured when active
+  // (same All/Today/Week/Month/FY/Custom behaviour as before — only the look
+  // changed to match the Purchase/Expense/Freight workspace top bar).
+  const presetCls = (on) => `px-2.5 ${CTRL_H} inline-flex items-center rounded-lg text-xs font-semibold border transition whitespace-nowrap ${on ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className={`flex rounded-lg border border-slate-300 overflow-hidden ${CTRL_H}`}>
-        {[...(allowAll ? [{ v: 'all', l: 'All' }] : []),
-          { v: 'today', l: 'Today' }, { v: 'week', l: 'Week' }, { v: 'month', l: 'Month' }, { v: 'fy', l: 'FY' }, { v: 'custom', l: 'Custom' }].map((p, i) => (
-          <button key={p.v} type="button" onClick={() => { setPeriod(p.v); setAnchor(p.v === 'fy' ? fyTokenFor(new Date()) : todayISO()); }}
-            title={p.v === 'fy' ? 'Financial year (1 Apr – 31 Mar)' : undefined}
-            className={`px-2.5 text-xs ${i > 0 ? 'border-l border-slate-200' : ''} ${period === p.v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}>{p.l}</button>
-        ))}
-      </div>
+    <div className="flex flex-wrap items-center gap-1.5">
+      {[...(allowAll ? [{ v: 'all', l: 'All' }] : []),
+        { v: 'today', l: 'Today' }, { v: 'week', l: 'Week' }, { v: 'month', l: 'Month' }, { v: 'fy', l: 'FY' }, { v: 'custom', l: 'Custom' }].map((p) => (
+        <button key={p.v} type="button" onClick={() => { setPeriod(p.v); setAnchor(p.v === 'fy' ? fyTokenFor(new Date()) : todayISO()); }}
+          title={p.v === 'fy' ? 'Financial year (1 Apr – 31 Mar)' : undefined}
+          className={presetCls(period === p.v)}>{p.l}</button>
+      ))}
       {period === 'today' && (
         <CustomDatePicker value={anchor} onChange={e => setAnchor(e.target.value || todayISO())} max={todayISO()}
           className={`border border-slate-300 rounded-lg px-2 text-xs bg-white max-w-[150px] ${CTRL_H}`} />
