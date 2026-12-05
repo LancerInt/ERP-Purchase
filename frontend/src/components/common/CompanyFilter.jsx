@@ -39,20 +39,25 @@ export default function CompanyFilter({ className = '', onDark = false }) {
   const active = (companies || []).find((c) => String(c.id) === String(company || ''));
   const label = active ? shortName(active) : 'All Companies';
   const initials = active ? initialsOf(shortName(active)) : 'AC';
-
-  // Button colours invert on a dark/teal band so the switcher stays legible.
-  const btnCls = onDark
-    ? 'bg-white/10 text-white border-white/40 hover:bg-white/20'
-    : 'bg-white text-slate-800 border-slate-200 hover:border-primary-300';
+  // Subtitle mirrors the workspace header: the GSTIN when a company is picked,
+  // otherwise a plain "All companies" caption.
+  const subtitle = active ? (active.gstin ? `GSTIN: ${active.gstin}` : shortName(active)) : 'All companies';
 
   return (
     <div ref={rootRef} className={`relative inline-flex ${className}`}>
+      {/* Workspace-style switcher: a larger gradient avatar, the company name
+          bold on top and a small subtitle below — no bordered pill. */}
       <button type="button" onClick={() => setOpen((o) => !o)}
         title="Company — applies across every page"
-        className={`flex items-center gap-2 rounded-lg border px-2 py-1 transition ${btnCls}`}>
-        <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[11px] flex-shrink-0">{initials}</span>
-        <span className={`text-[13px] font-bold truncate max-w-[160px] ${onDark ? 'text-white' : 'text-slate-900'}`}>{label}</span>
-        <ChevronDown size={13} className={`transition-transform ${onDark ? 'text-white/80' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
+        className={`flex items-center gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 transition ${onDark ? 'hover:bg-white/10' : 'hover:bg-primary-50/70'}`}>
+        <span className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</span>
+        <span className="min-w-0 text-left">
+          <span className={`flex items-center gap-1 text-sm font-bold truncate ${onDark ? 'text-white' : 'text-slate-900'}`}>
+            {label}
+            <ChevronDown size={13} className={`flex-shrink-0 transition-transform ${onDark ? 'text-white/80' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
+          </span>
+          <span className={`block text-[10px] truncate ${onDark ? 'text-white/70' : 'text-slate-400'}`}>{subtitle}</span>
+        </span>
       </button>
       {open && (
         <>
