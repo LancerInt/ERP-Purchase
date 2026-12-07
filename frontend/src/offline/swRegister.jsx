@@ -13,6 +13,12 @@ import toast from 'react-hot-toast';
 import { RefreshCw } from 'lucide-react';
 
 const UPDATE_TOAST_ID = 'sw-update-ready';
+export const OFFLINE_READY_MESSAGE = 'Offline copy saved. This device can now open the ERP without internet.';
+
+/** Fired once, the first time the worker has finished precaching the app. */
+export function showOfflineReadyToast() {
+  toast.success(OFFLINE_READY_MESSAGE, { id: 'sw-offline-ready', duration: 8000 });
+}
 
 export function showUpdateToast(apply) {
   toast(
@@ -43,7 +49,9 @@ export function registerServiceWorker({ onFlushRequest } = {}) {
       updateSW = registerSW({
         immediate: true,
         onNeedRefresh() { showUpdateToast(() => { if (updateSW) updateSW(true); }); },
-        onOfflineReady() { /* the shell is cached; nothing to announce */ },
+        // Tell the user the download finished — until this shows, going
+        // offline still gives the browser's "no internet" page.
+        onOfflineReady() { showOfflineReadyToast(); },
         onRegisterError() { /* unsupported context — the app works online as before */ },
       });
     })
