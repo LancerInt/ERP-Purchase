@@ -255,7 +255,7 @@ class WarehouseAdmin(admin.ModelAdmin):
         ('Location', {
             'fields': (
                 'address', 'city', 'state', 'country', 'pincode',
-                'geo_latitude', 'geo_longitude', 'time_zone'
+                'geo_latitude', 'geo_longitude', 'geo_fence_radius_km', 'time_zone'
             )
         }),
         ('Configuration', {

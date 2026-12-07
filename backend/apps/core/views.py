@@ -155,6 +155,7 @@ class WarehouseViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
         ('Time Zone',         'time_zone'),
         ('Geo Latitude',      'geo_latitude'),
         ('Geo Longitude',     'geo_longitude'),
+        ('Geo Fence Radius (km)', 'geo_fence_radius_km'),
         ('Notes',             'notes'),
         ('Active Flag',       'active_flag'),
     ]
