@@ -165,9 +165,24 @@ export default function TopNav() {
         </div>
 
         <div className="flex-1" />
-        {/* Appearance switchers + logout (no sidebar in this mode) */}
+        {/* Appearance switchers + the logged-in user + logout (no sidebar in
+            this mode, so the user block the sidebar shows at its foot lives
+            here instead — same name + role, click to open the profile). */}
         <ThemeSwitcher />
         <NavLayoutSwitcher className="hidden sm:inline-flex" />
+        <button onClick={() => navigate('/profile')} title={`${user?.name || 'User'} — view profile`}
+          className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 shrink-0 max-w-[200px]">
+          <span className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 grid place-items-center text-white text-xs font-semibold shrink-0 shadow-sm">
+            {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
+          </span>
+          <span className="hidden md:block min-w-0 text-left">
+            <span className="block text-[13px] font-semibold text-slate-800 truncate leading-tight">{user?.name || user?.username || 'User'}</span>
+            <span className="block text-[11px] text-slate-400 truncate leading-tight">
+              {(typeof role === 'string' ? role : role?.name)
+                || (isSuperuser ? 'Superuser' : isAdmin ? 'Administrator' : 'Member')}
+            </span>
+          </span>
+        </button>
         <button onClick={() => { dispatch(signOut()); navigate('/login'); }} title="Logout"
           className="w-9 h-9 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 shrink-0">
           <LogOut size={18} strokeWidth={1.6} />
