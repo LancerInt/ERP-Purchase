@@ -15,15 +15,16 @@ const TONES = {
 
 export default function OutboxBadge({ compact = false, className = '' }) {
   const navigate = useNavigate();
-  const { online, pending = 0, failed = 0, conflicts = 0, syncing } = useSelector((s) => s.offline || {});
+  const { online, reason, pending = 0, failed = 0, conflicts = 0, syncing } = useSelector((s) => s.offline || {});
   const problems = failed + conflicts;
   if (online && !pending && !problems && !syncing) return null;
 
   let tone; let Icon; let text; let title;
   if (!online) {
+    const word = reason === 'slow' ? 'Slow link' : 'Offline';
     tone = 'amber'; Icon = CloudOff;
-    text = pending ? `Offline · ${pending}` : 'Offline';
-    title = pending ? `Offline — ${pending} change(s) waiting to sync` : 'Offline — working from data saved on this device';
+    text = pending ? `${word} · ${pending}` : word;
+    title = pending ? `${word} — ${pending} change(s) waiting to sync` : `${word} — working from data saved on this device`;
   } else if (problems) {
     tone = 'red'; Icon = AlertTriangle;
     text = `${problems} to review`;

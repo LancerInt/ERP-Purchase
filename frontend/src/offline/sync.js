@@ -24,10 +24,38 @@ import {
 import { invalidateCached } from './readCache.js';
 
 const RETRY_INTERVAL_MS = 60 * 1000;
+// After a failed pass (server error / timeout / network gone) the automatic
+// retries back off: 1, 2, 4, 8 … minutes, capped. "Sync now" and the browser's
+// `online` event ignore the back-off. Without this a dead-slow link kept the
+// bar flipping between "Syncing…" and "waiting" for ever.
+export const BACKOFF_BASE_MS = 60 * 1000;
+export const BACKOFF_MAX_MS = 15 * 60 * 1000;
 
 let flushing = false;
 let loopTimer = null;
+let consecutiveFailures = 0;
+let nextRetryAt = 0;
 const syncListeners = new Set();
+
+export function getRetryState() {
+  return { consecutiveFailures, nextRetryAt };
+}
+
+function noteOutcome(result) {
+  if (result.stoppedBy === 'server' || result.stoppedBy === 'offline') {
+    consecutiveFailures += 1;
+    nextRetryAt = Date.now() + Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * (2 ** (consecutiveFailures - 1)));
+  } else {
+    consecutiveFailures = 0;
+    nextRetryAt = 0;
+  }
+}
+
+export function _resetSyncForTests() {
+  flushing = false;
+  consecutiveFailures = 0;
+  nextRetryAt = 0;
+}
 
 /** Subscribe to `{ item, response }` for every row that lands (toasts). */
 export function onSynced(fn) {
@@ -127,6 +155,7 @@ export async function flushOutbox() {
     }
   } finally {
     flushing = false;
+    noteOutcome({ sent, stoppedBy });
     await refreshOutboxCounts();
     dispatch({
       type: 'offline/syncFinished',
@@ -136,9 +165,13 @@ export async function flushOutbox() {
   return { sent, stoppedBy };
 }
 
-/** Flush if anything is waiting and we are online. Safe to call often. */
-export async function flushIfPending() {
+/**
+ * Flush if anything is waiting, we are online and no back-off is pending.
+ * Safe to call often. `ignoreBackoff` is for the browser's `online` event.
+ */
+export async function flushIfPending({ ignoreBackoff = false } = {}) {
   if (browserOffline()) return null;
+  if (!ignoreBackoff && Date.now() < nextRetryAt) return null;
   const counts = await outboxCounts();
   if (counts.pending === 0) return null;
   return flushOutbox();
@@ -153,7 +186,11 @@ export function startSyncLoop() {
   if (loopTimer) return () => {};
   recoverStuckSending().then(refreshOutboxCounts).then(() => flushIfPending()).catch(() => {});
   const unsubscribe = onOutboxChange(() => { refreshOutboxCounts().catch(() => {}); });
-  const onOnline = () => { flushIfPending().catch(() => {}); };
+  const onOnline = () => {
+    consecutiveFailures = 0;
+    nextRetryAt = 0;
+    flushIfPending({ ignoreBackoff: true }).catch(() => {});
+  };
   window.addEventListener('online', onOnline);
   loopTimer = setInterval(() => { flushIfPending().catch(() => {}); }, RETRY_INTERVAL_MS);
   return () => {

@@ -125,9 +125,11 @@ function nextCreatedAt() {
   return lastCreatedAt;
 }
 
-export async function enqueue({ method, url, data, headers, label, kind, clientId = null, meta = {} }) {
+export async function enqueue({ id = null, method, url, data, headers, label, kind, clientId = null, meta = {} }) {
   const item = {
-    id: newClientId(),
+    // The row id is also the Idempotency-Key — the live attempt (if any)
+    // already sent this same key, so the replay can never double the record.
+    id: id || newClientId(),
     userKey: currentUserKey(),
     method: String(method || 'POST').toUpperCase(),
     url,

@@ -6,7 +6,7 @@
 import axios from 'axios';
 import { authGet, authSetAccess, authSetRefresh, authClear } from './authStorage.js';
 import { offlineRequestHook, handleNetworkFailure, recordSuccess } from '../offline/apiOffline.js';
-import { isNetworkError, OFFLINE_WRITE_MESSAGE } from '../offline/netState.js';
+import { isNetworkError, isTimeoutError, OFFLINE_WRITE_MESSAGE } from '../offline/netState.js';
 
 // In dev, use empty baseURL so requests go through Vite proxy (avoids CORS)
 // In production, use the configured API URL (empty = same origin when bundled)
@@ -83,9 +83,10 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     const store = getStore();
 
-    // No HTTP answer at all (network gone, server unreachable): serve the GET
-    // from the read cache, queue a marked write, or fail fast as ERR_OFFLINE.
-    if (isNetworkError(error)) {
+    // No HTTP answer at all (network gone, server unreachable, or a link too
+    // slow to answer in time): serve the GET from the read cache, queue a
+    // marked write, or fail fast as ERR_OFFLINE.
+    if (isNetworkError(error) || isTimeoutError(error)) {
       return handleNetworkFailure(error, store);
     }
 

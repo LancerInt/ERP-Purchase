@@ -35,6 +35,17 @@ export function isNetworkError(error) {
   return false;
 }
 
+/**
+ * True when the request was sent but no answer arrived in time. On a very
+ * slow link (a few KB/s) this is what "offline" looks like to the user, so
+ * reads fall back to the saved copy and queue-able writes are queued — their
+ * Idempotency-Key makes that safe even if the slow attempt did land.
+ */
+export function isTimeoutError(error) {
+  if (!error || error.response) return false;
+  return error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+}
+
 export function isApiUrl(url) {
   return typeof url === 'string' && (url.startsWith('/api/') || /^https?:\/\/[^/]+\/api\//.test(url));
 }
@@ -65,4 +76,5 @@ export function makeOfflineError(config, message, extra = {}) {
 }
 
 export const OFFLINE_READ_MESSAGE = "You're offline and this data isn't saved on this device yet.";
+export const SLOW_READ_MESSAGE = "The connection is too slow and this data isn't saved on this device yet.";
 export const OFFLINE_WRITE_MESSAGE = "You're offline. This action needs an internet connection.";

@@ -15,8 +15,8 @@
  * handler does the same work when a request was tried and the network failed.
  */
 import {
-  browserOffline, currentUserKey, isApiUrl, requestUrl, makeOfflineError,
-  OFFLINE_CODE, OFFLINE_READ_MESSAGE, OFFLINE_WRITE_MESSAGE,
+  browserOffline, currentUserKey, isApiUrl, requestUrl, makeOfflineError, isTimeoutError,
+  OFFLINE_CODE, OFFLINE_READ_MESSAGE, SLOW_READ_MESSAGE, OFFLINE_WRITE_MESSAGE,
 } from './netState.js';
 import { cacheKey, getCached, putCached } from './readCache.js';
 import { enqueue, isWriteMethod, newClientId } from './outbox.js';
@@ -95,38 +95,63 @@ function bodyObject(data) {
   return typeof data === 'object' ? data : null;
 }
 
+// ── queue-able writes get their identity BEFORE the live attempt ─────────
+// The outbox row id doubles as the Idempotency-Key, and a create carries its
+// client-made `id`, on the very first (live) attempt — not only on replays.
+// So when a slow attempt times out after reaching the server, the queued
+// replay sends the same key and the same body, and the server answers with
+// what it already did instead of creating the record twice.
+function setHeader(config, name, value) {
+  if (config.headers && typeof config.headers.set === 'function') config.headers.set(name, value);
+  else config.headers = { ...(config.headers || {}), [name]: value };
+}
+
+export function prepareQueueableWrite(config) {
+  if (!isQueueableWrite(config)) return config;
+  if (!config._offlineId) config._offlineId = newClientId();
+  setHeader(config, 'Idempotency-Key', config._offlineId);
+  const opts = config.offline || {};
+  if (String(config.method || 'POST').toUpperCase() === 'POST' && opts.clientId !== false) {
+    const obj = bodyObject(config.data);
+    if (obj) {
+      if (obj.id) {
+        config._offlineClientId = obj.id;
+      } else {
+        // A client-made id lets later queued requests (add a line, upload a
+        // file) point at this record before the server has ever seen it.
+        config._offlineClientId = config._offlineClientId || opts.clientId || newClientId();
+        config.data = { ...obj, id: config._offlineClientId };
+      }
+    }
+  }
+  return config;
+}
+
 // ── the three offline outcomes ───────────────────────────────────────────
-export async function answerFromCache(config, store) {
+export async function answerFromCache(config, store, missMessage = OFFLINE_READ_MESSAGE) {
   const key = cacheKey(currentUserKey(), requestUrl(config));
   const entry = await getCached(key);
   if (entry) {
     noteCacheServed(store, entry.savedAt);
     return cachedResponse(entry, config);
   }
-  throw makeOfflineError(config, OFFLINE_READ_MESSAGE);
+  throw makeOfflineError(config, missMessage);
 }
 
-export async function queueRequest(config, store) {
+export async function queueRequest(config, store, reason) {
+  prepareQueueableWrite(config);
   const opts = config.offline || {};
   const method = String(config.method || 'POST').toUpperCase();
-  let data = config.data;
-  let clientId = opts.clientId || null;
-  const obj = bodyObject(data);
-  if (method === 'POST' && obj && opts.clientId !== false) {
-    // A client-made id lets later queued requests (add a line, upload a file)
-    // point at this record before the server has ever seen it.
-    clientId = obj.id || clientId || newClientId();
-    data = { ...obj, id: clientId };
-  } else if (obj) {
-    data = obj;
-  }
+  const obj = bodyObject(config.data);
+  const data = obj || config.data;
   const item = await enqueue({
+    id: config._offlineId,
     method, url: config.url, data, headers: config.headers,
-    label: opts.label, kind: opts.kind, clientId,
+    label: opts.label, kind: opts.kind, clientId: config._offlineClientId || null,
     meta: { invalidate: opts.invalidate || null },
   });
-  noteOffline(store, browserOffline() ? 'browser' : 'server');
-  return queuedResponse(item, bodyObject(data), config);
+  noteOffline(store, reason || (browserOffline() ? 'browser' : 'server'));
+  return queuedResponse(item, obj, config);
 }
 
 export function rejectOffline(config) {
@@ -142,12 +167,15 @@ export function rejectOffline(config) {
  */
 export function offlineRequestHook(config, store) {
   if (!config || config._outboxReplay || config.offline === false) return config;
+  // Online or not, a queue-able write carries its Idempotency-Key + client id
+  // from the first attempt (see prepareQueueableWrite).
+  prepareQueueableWrite(config);
   if (!browserOffline()) return config;
   if (isCacheableGet(config)) {
     noteOffline(store, 'browser');
     config.adapter = (cfg) => answerFromCache(cfg, store);
   } else if (isQueueableWrite(config)) {
-    config.adapter = (cfg) => queueRequest(cfg, store);
+    config.adapter = (cfg) => queueRequest(cfg, store, 'browser');
   } else if (isWriteMethod(config.method) && isApiUrl(config.url)) {
     noteOffline(store, 'browser');
     config.adapter = (cfg) => rejectOffline(cfg);
@@ -155,7 +183,12 @@ export function offlineRequestHook(config, store) {
   return config;
 }
 
-/** Response interceptor step for a real network failure (no HTTP answer). */
+/**
+ * Response interceptor step when no HTTP answer arrived: the network is gone
+ * (ERR_NETWORK) or too slow to answer in time (timeout). Reads fall back to
+ * the saved copy, queue-able writes are queued; anything else keeps failing
+ * as before — a slow approval must not paint the app offline or get queued.
+ */
 export async function handleNetworkFailure(error, store) {
   const config = error?.config || {};
   // Already decided by one of the offline adapters above — nothing to add.
@@ -164,14 +197,17 @@ export async function handleNetworkFailure(error, store) {
     error.isOffline = true;
     throw error;
   }
+  const timeout = isTimeoutError(error);
+  const reason = browserOffline() ? 'browser' : (timeout ? 'slow' : 'server');
   if (isCacheableGet(config)) {
-    noteOffline(store, browserOffline() ? 'browser' : 'server');
-    return answerFromCache(config, store);
+    noteOffline(store, reason);
+    return answerFromCache(config, store, timeout ? SLOW_READ_MESSAGE : OFFLINE_READ_MESSAGE);
   }
   if (isQueueableWrite(config)) {
-    return queueRequest(config, store);
+    return queueRequest(config, store, reason);
   }
-  if (isApiUrl(config.url)) noteOffline(store, browserOffline() ? 'browser' : 'server');
+  if (timeout) throw error;              // slow, not offline: the caller's own error handling applies
+  if (isApiUrl(config.url)) noteOffline(store, reason);
   error.isOffline = true;
   throw error;
 }

@@ -5,7 +5,10 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import apiClient, { setStore } from '../utils/api.js';
-import { flushOutbox, resourcePrefix, refreshOutboxCounts } from './sync.js';
+import {
+  flushOutbox, flushIfPending, resourcePrefix, refreshOutboxCounts, getRetryState, _resetSyncForTests,
+  BACKOFF_BASE_MS,
+} from './sync.js';
 import { listOutbox } from './outbox.js';
 import { cacheKey, getCached, putCached } from './readCache.js';
 import {
@@ -39,6 +42,29 @@ beforeEach(() => {
   setStore(store);
   adapter = vi.fn();
   apiClient.defaults.adapter = adapter;
+  _resetSyncForTests();
+});
+
+describe('back-off after a failed pass', () => {
+  it('waits longer after each server failure, and "Sync now" ignores the wait', async () => {
+    await queueThree();
+    adapter.mockImplementation(async (config) => { throw httpError(config, 503, { error: 'cold start' }); });
+    expect((await flushOutbox()).stoppedBy).toBe('server');
+    const s1 = getRetryState();
+    expect(s1.consecutiveFailures).toBe(1);
+    expect(s1.nextRetryAt).toBeGreaterThan(Date.now() + BACKOFF_BASE_MS - 2000);
+    // The automatic pass respects the wait…
+    expect(await flushIfPending()).toBeNull();
+    expect(adapter).toHaveBeenCalledTimes(1);
+    // …the manual one does not, and the wait doubles after a second failure.
+    expect((await flushOutbox()).stoppedBy).toBe('server');
+    expect(getRetryState().consecutiveFailures).toBe(2);
+    expect(getRetryState().nextRetryAt).toBeGreaterThan(Date.now() + 2 * BACKOFF_BASE_MS - 2000);
+    // A success clears it.
+    adapter.mockImplementation(async (config) => okResponse(config, {}));
+    expect((await flushIfPending({ ignoreBackoff: true })).sent).toBe(3);
+    expect(getRetryState()).toEqual({ consecutiveFailures: 0, nextRetryAt: 0 });
+  });
 });
 
 describe('flushOutbox', () => {

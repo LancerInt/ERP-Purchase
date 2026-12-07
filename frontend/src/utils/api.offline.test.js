@@ -13,9 +13,9 @@ import apiClient, { setStore, getErrorMessage } from './api.js';
 import { getApiErrorMessage } from './formHelpers.js';
 import { cacheKey, getCached, putCached } from '../offline/readCache.js';
 import { listOutbox } from '../offline/outbox.js';
-import { OFFLINE_READ_MESSAGE } from '../offline/netState.js';
+import { OFFLINE_READ_MESSAGE, SLOW_READ_MESSAGE } from '../offline/netState.js';
 import {
-  freshIndexedDb, setOnLine, fakeStore, networkError, httpError, okResponse, signInAs,
+  freshIndexedDb, setOnLine, fakeStore, networkError, timeoutError, httpError, okResponse, signInAs,
 } from '../test/offlineUtils.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -156,6 +156,63 @@ describe('writes while offline', () => {
     expect(row.body.parts[1].filename).toBe('bill.pdf');
     expect(new TextDecoder().decode(row.body.parts[1].bytes)).toBe('%PDF-1.4 hello');
     expect(row.headers['Content-Type']).toBeUndefined();
+  });
+});
+
+describe('a link too slow to answer (timeouts)', () => {
+  it('serves a GET from the cache and reports the connection as slow', async () => {
+    const url = '/api/purchase/stock/?as_of=2026-10-31&company=C1';
+    await putCached({ key: cacheKey('arul@lancers.in', url), userKey: 'arul@lancers.in', url, data: { items: [{ warehouse_id: 'W1', warehouse: 'TVP' }] }, savedAt: 777 });
+    adapter.mockImplementation(async (config) => { throw timeoutError(config); });
+    const res = await apiClient.get(url);
+    expect(res.fromCache).toBe(true);
+    expect(res.data.items[0].warehouse).toBe('TVP');
+    expect(store.dispatch).toHaveBeenCalledWith({ type: 'offline/setOnline', payload: expect.objectContaining({ online: false, reason: 'slow' }) });
+  });
+
+  it('says so plainly when a GET times out and nothing is saved yet', async () => {
+    adapter.mockImplementation(async (config) => { throw timeoutError(config); });
+    const err = await apiClient.get('/api/purchase/orders/').catch((e) => e);
+    expect(err.isOffline).toBe(true);
+    expect(getApiErrorMessage(err)).toBe(SLOW_READ_MESSAGE);
+  });
+
+  it('sends the Idempotency-Key and client id on the LIVE attempt, and a timeout queues the same request', async () => {
+    let seenKey; let seenBody;
+    adapter.mockImplementation(async (config) => {
+      seenKey = config.headers.get('Idempotency-Key');
+      seenBody = JSON.parse(config.data);
+      throw timeoutError(config);
+    });
+    const res = await apiClient.post('/api/inventory/movement-requests/', { movement_type: 'SHIFTING' },
+      { offline: { queue: true, label: 'Stock Movement Request' } });
+    expect(seenKey).toMatch(UUID_RE);
+    expect(seenBody.id).toMatch(UUID_RE);
+    expect(res.status).toBe(202);
+    const [row] = await listOutbox();
+    expect(row.id).toBe(seenKey);                 // replay will reuse the very same key…
+    expect(row.body.value).toEqual(seenBody);     // …and the very same body (server fingerprint matches)
+    expect(row.clientId).toBe(seenBody.id);
+    expect(res.data.id).toBe(seenBody.id);
+  });
+
+  it('does not queue or mark offline an unmarked write that times out (approvals)', async () => {
+    adapter.mockImplementation(async (config) => { throw timeoutError(config); });
+    const err = await apiClient.post('/api/purchase/requests/abc/approve/', {}).catch((e) => e);
+    expect(err.code).toBe('ECONNABORTED');
+    expect(err.isOffline).toBeUndefined();
+    expect(await listOutbox()).toEqual([]);
+    expect(store.dispatch).not.toHaveBeenCalledWith({ type: 'offline/setOnline', payload: expect.objectContaining({ online: false }) });
+  });
+
+  it('a live queueable create that succeeds is not queued and still carried the key', async () => {
+    let seenKey;
+    adapter.mockImplementation(async (config) => { seenKey = config.headers.get('Idempotency-Key'); return okResponse(config, { id: 'srv', request_no: 'SMR-2026-00001' }, 201); });
+    const res = await apiClient.post('/api/inventory/movement-requests/', { movement_type: 'SHIFTING' },
+      { offline: { queue: true, label: 'Stock Movement Request' } });
+    expect(res.status).toBe(201);
+    expect(seenKey).toMatch(UUID_RE);
+    expect(await listOutbox()).toEqual([]);
   });
 });
 

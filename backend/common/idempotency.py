@@ -56,8 +56,14 @@ def _authenticate(request):
 
 
 def request_fingerprint(request):
-    """sha256 of method + path + body (or, for multipart uploads whose body
-    may exceed the in-memory limit, method + path + content-length + type)."""
+    """sha256 of method + path + body.
+
+    Multipart uploads are fingerprinted by method + path only: the browser
+    mints a new boundary on every attempt (so the raw body and even its
+    length differ between a timed-out first try and its replay), and the
+    body may exceed the in-memory limit anyway. The key itself is a random
+    UUID per logical request, so this is still a guard against accidental
+    key reuse, just a coarser one for file uploads."""
     h = hashlib.sha256()
     h.update(request.method.encode())
     h.update(b'\n')
@@ -65,9 +71,7 @@ def request_fingerprint(request):
     h.update(b'\n')
     ctype = request.META.get('CONTENT_TYPE', '') or ''
     if ctype.startswith('multipart/'):
-        h.update(ctype.encode())
-        h.update(b'\n')
-        h.update(str(request.META.get('CONTENT_LENGTH', '')).encode())
+        h.update(b'multipart')
     else:
         try:
             h.update(request.body)

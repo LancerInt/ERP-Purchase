@@ -30,6 +30,10 @@ export function networkError(config) {
   return new AxiosError('Network Error', 'ERR_NETWORK', config, null, undefined);
 }
 
+export function timeoutError(config) {
+  return new AxiosError('timeout of 30000ms exceeded', 'ECONNABORTED', config, null, undefined);
+}
+
 export function httpError(config, status, data = {}) {
   return new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, {},
     { status, data, headers: {}, config, statusText: '' });

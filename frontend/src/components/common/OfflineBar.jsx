@@ -26,7 +26,7 @@ export function formatSavedAt(ts) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function OfflineBar() {
-  const { online, cacheAsOf, pending = 0, failed = 0, conflicts = 0, syncing } = useSelector((s) => s.offline || {});
+  const { online, reason, cacheAsOf, pending = 0, failed = 0, conflicts = 0, syncing } = useSelector((s) => s.offline || {});
   const problems = failed + conflicts;
   if (online && !pending && !problems && !syncing) return null;
 
@@ -34,11 +34,14 @@ export default function OfflineBar() {
   const link = 'ml-auto shrink-0 font-semibold underline underline-offset-2 hover:no-underline';
 
   if (!online) {
+    // 'slow' = connected, but requests time out (a few KB/s): same experience
+    // as offline, said honestly.
+    const slow = reason === 'slow';
     return (
       <div role="status" className={`${base} bg-amber-50 text-amber-900 border-amber-200`}>
         <WifiOff size={15} className="shrink-0 text-amber-600" />
         <span className="min-w-0 truncate">
-          You&apos;re offline.
+          {slow ? 'Connection is too slow.' : "You're offline."}
           {cacheAsOf ? ` Showing data saved at ${formatSavedAt(cacheAsOf)}.` : ' Showing data saved on this device.'}
           {pending > 0 && ` ${plural(pending, 'change')} waiting to sync.`}
         </span>

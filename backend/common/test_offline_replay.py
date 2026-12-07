@@ -158,6 +158,30 @@ class IdempotencyKeyTests(_Base):
         self.assertEqual(StockMovementRequest.objects.count(), 1)
         self.assertEqual(r0.status_code, 201)
 
+    def test_multipart_replay_matches_despite_a_new_boundary(self):
+        """A file upload that timed out on a slow link is replayed with the
+        same key but a different multipart boundary — it must be recognised
+        as the same request, not rejected as a mismatch or uploaded twice."""
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from django.test.client import encode_multipart
+        row = self.post(self.payload()).json()
+        url = f'{MR_URL}{row["id"]}/upload-audio/'
+        key = str(uuid.uuid4())
+        with tempfile.TemporaryDirectory() as media:
+            with override_settings(MEDIA_ROOT=media):
+                attempts = []
+                for boundary in ('BoUnDaRyOne', 'BoUnDaRyTwo--longer'):
+                    body = encode_multipart(boundary, {'audio': SimpleUploadedFile('note.webm', b'RIFF....', content_type='audio/webm')})
+                    attempts.append(self.client.post(url, data=body, content_type=f'multipart/form-data; boundary={boundary}',
+                                                     HTTP_IDEMPOTENCY_KEY=key))
+        first, second = attempts
+        self.assertEqual(first.status_code, 200, first.content[:300])
+        self.assertEqual(second.status_code, 200, second.content[:300])
+        self.assertEqual(second['Idempotent-Replayed'], 'true')
+        self.assertEqual(second.json()['audio_note'], first.json()['audio_note'])
+
     def test_in_flight_record_is_409_still_processing(self):
         key = str(uuid.uuid4())
         self.post(self.payload(), key=key)
