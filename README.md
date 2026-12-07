@@ -71,6 +71,18 @@ turns them into bills. To enable it:
 
 Without a key the page loads and uploads files, but cannot extract invoice data.
 
+## Native push notifications (Web Push)
+"Get notified on this device" needs a VAPID key pair on the server; without it
+the app says "Push isn't configured on the server yet (missing VAPID key)".
+1. Generate the pair once: `python manage.py generate_vapid_keys --write-env`
+   (writes `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` to
+   `backend/.env` for local use and prints them).
+2. On Render, add the same three values as environment variables (the names
+   are listed in `render.yaml`) and redeploy.
+3. `python manage.py check_vapid` confirms the server is ready.
+Generating a new pair later invalidates existing device subscriptions: users
+tap "Turn off" then "Enable" again.
+
 ## Offline mode (PWA)
 The frontend is an installable, offline-capable PWA. The live site stays the
 only server; each browser/phone keeps its own offline copy.
