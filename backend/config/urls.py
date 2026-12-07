@@ -143,7 +143,7 @@ router.register(r'inventory/movement-requests', StockMovementRequestViewSet, bas
 
 urlpatterns = [
     path('healthz/', health),
-    path('admin/', admin.site.urls),
+    path('django-admin/', admin.site.urls),
 
     # Authentication
     path('api/token/', MessagefulTokenObtainPairView.as_view(), name='token_obtain_pair'),

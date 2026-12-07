@@ -16,6 +16,7 @@ import EditGate from '../../../components/common/EditGate.jsx';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import useAllProducts from '../components/useAllProducts.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
+import useGeoLocation from '../../../hooks/useGeoLocation.js';
 import ReceiptMismatchModal from './ReceiptMismatchModal';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
 
@@ -531,6 +532,7 @@ export default function CreateReceiptAdvice() {
   // same flag the receipt detail page gates its Debit Note button on.
   // Admins/super always pass via usePermissions' isAdmin/isSuperuser shortcut.
   const { canApplyDebit, canDirectReceipt, canCreate } = usePermissions();
+  const { getLocation } = useGeoLocation();
   const editable = canCreate('Receipt Advice');
   const canUseDebitNote = canApplyDebit('Receipt Advice');
   // "Direct Receipt" source toggle gate — admins grant this on the Receipt
@@ -2138,25 +2140,25 @@ export default function CreateReceiptAdvice() {
       const newId = res.data?.id;
       const attachOpts = { offline: { queue: true, label: 'Receipt attachment', kind: 'receipt-attachment' } };
 
+      let coords = null;
+      try { coords = await getLocation(); } catch { /* user already notified */ }
       if (pendingTransportAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingTransportAttachmentsRef.current, 'TRANSPORT', attachOpts);
+        await uploadPendingFiles('RECEIPT', newId, pendingTransportAttachmentsRef.current, 'TRANSPORT', coords, attachOpts);
       }
       if (pendingWeighmentAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingWeighmentAttachmentsRef.current, 'WEIGHMENT', attachOpts);
+        await uploadPendingFiles('RECEIPT', newId, pendingWeighmentAttachmentsRef.current, 'WEIGHMENT', coords, attachOpts);
       }
       if (pendingAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingAttachmentsRef.current, 'GENERAL', attachOpts);
+        await uploadPendingFiles('RECEIPT', newId, pendingAttachmentsRef.current, 'GENERAL', coords, attachOpts);
       }
-      // Upload damage proof attachments for damaged packing lines
       for (const pk of packingLines) {
         if (pk.condition === 'DAMAGED' && pk._damageFiles?.length > 0 && newId) {
-          await uploadPendingFiles('RECEIPT', newId, pk._damageFiles, 'DAMAGE_PROOF', attachOpts);
+          await uploadPendingFiles('RECEIPT', newId, pk._damageFiles, 'DAMAGE_PROOF', coords, attachOpts);
         }
       }
-      // Upload deviation proof attachments for qty-mismatched receipt lines
       for (const rl of receiptLines) {
         if (rl._deviationFiles?.length > 0 && newId) {
-          await uploadPendingFiles('RECEIPT', newId, rl._deviationFiles, 'DEVIATION_PROOF', attachOpts);
+          await uploadPendingFiles('RECEIPT', newId, rl._deviationFiles, 'DEVIATION_PROOF', coords, attachOpts);
         }
       }
 

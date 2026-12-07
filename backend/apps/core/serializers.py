@@ -181,7 +181,7 @@ class WarehouseSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'warehouse_code', 'company', 'company_name', 'name', 'warehouse_type',
             'address', 'city', 'state', 'country', 'pincode', 'geo_latitude',
-            'geo_longitude', 'time_zone', 'default_currency', 'active_flag', 'notes',
+            'geo_longitude', 'geo_fence_radius_km', 'time_zone', 'default_currency', 'active_flag', 'notes',
             'warehouse_coordinator_office', 'warehouse_hr_coordinator',
             'warehouse_managers_count', 'godowns_count',
             'is_active', 'created_at', 'updated_at'
@@ -194,8 +194,9 @@ class WarehouseSerializer(serializers.ModelSerializer):
             'state': {'required': False, 'allow_blank': True},
             'country': {'required': False, 'allow_blank': True},
             'pincode': {'required': False, 'allow_blank': True},
-            'geo_latitude': {'required': False},
-            'geo_longitude': {'required': False},
+            'geo_latitude': {'required': False, 'allow_null': True},
+            'geo_longitude': {'required': False, 'allow_null': True},
+            'geo_fence_radius_km': {'required': False, 'allow_null': True},
             'time_zone': {'required': False, 'allow_blank': True},
             'default_currency': {'required': False, 'allow_blank': True},
             'notes': {'required': False, 'allow_blank': True},
@@ -237,7 +238,7 @@ class WarehouseDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'warehouse_code', 'company', 'company_name', 'name', 'warehouse_type',
             'address', 'city', 'state', 'country', 'pincode', 'geo_latitude',
-            'geo_longitude', 'time_zone', 'default_currency', 'active_flag', 'notes',
+            'geo_longitude', 'geo_fence_radius_km', 'time_zone', 'default_currency', 'active_flag', 'notes',
             'warehouse_coordinator_office', 'warehouse_hr_coordinator',
             'godowns', 'warehouse_managers', 'warehouse_coordinators',
             'warehouse_supervisors', 'is_active', 'created_at', 'updated_at'
@@ -250,8 +251,9 @@ class WarehouseDetailSerializer(serializers.ModelSerializer):
             'state': {'required': False, 'allow_blank': True},
             'country': {'required': False, 'allow_blank': True},
             'pincode': {'required': False, 'allow_blank': True},
-            'geo_latitude': {'required': False},
-            'geo_longitude': {'required': False},
+            'geo_latitude': {'required': False, 'allow_null': True},
+            'geo_longitude': {'required': False, 'allow_null': True},
+            'geo_fence_radius_km': {'required': False, 'allow_null': True},
             'time_zone': {'required': False, 'allow_blank': True},
             'default_currency': {'required': False, 'allow_blank': True},
             'notes': {'required': False, 'allow_blank': True},

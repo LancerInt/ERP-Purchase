@@ -1,10 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 
 export default defineConfig({
   plugins: [
     react(),
+    // HTTPS in dev (self-signed): the browser only hands out geolocation —
+    // which the warehouse geo-fence needs — in a secure context.
+    basicSsl(),
     // Offline-capable PWA. The worker source is src/sw.js (our own code:
     // precache + SPA fallback + Web Push); the plugin injects the list of
     // every built asset into it so the whole app opens with no network.
@@ -51,6 +55,7 @@ export default defineConfig({
     },
   },
   server: {
+    host: true,
     port: 5273,
     // The project lives in a OneDrive-synced folder, where the OS file-watch
     // events Vite relies on for HMR fire unreliably — so edits silently fail

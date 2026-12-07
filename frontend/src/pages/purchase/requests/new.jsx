@@ -435,7 +435,8 @@ export default function CreatePurchaseRequest() {
       }
 
       if (pendingAttachments.length > 0) {
-        await uploadPendingFiles('PR', prId, pendingAttachmentsRef.current, 'GENERAL',
+        // No geo-fence coords for PR attachments (5th arg); offline queue options are the 6th.
+        await uploadPendingFiles('PR', prId, pendingAttachmentsRef.current, 'GENERAL', null,
           { offline: { queue: true, label: 'Purchase Request attachment', kind: 'purchase-request-attachment' } });
       }
 

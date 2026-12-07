@@ -250,3 +250,81 @@ class WarehouseScopedQuerysetMixin:
             )
             self.validate_warehouse_for_write(warehouse)
         super().perform_update(serializer)
+
+
+# ---------------------------------------------------------------------------
+# Geo-fence utilities
+# ---------------------------------------------------------------------------
+import math
+from rest_framework.response import Response
+from rest_framework import status as http_status
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    """Distance in km between two lat/lng points (Haversine formula)."""
+    R = 6371.0
+    lat1, lon1, lat2, lon2 = (math.radians(float(v)) for v in (lat1, lon1, lat2, lon2))
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def check_geo_fence(request, warehouse):
+    """Validate that the user is within the warehouse's geo-fence radius.
+
+    Returns (ok, response_or_none).  If *ok* is True the caller can
+    proceed; if False, *response* is a ready-made DRF Response to return.
+
+    The check is skipped (ok=True) when:
+    - warehouse is None
+    - warehouse has no geo-fence configured (radius is null/zero)
+    - warehouse has no lat/lng set
+    """
+    if warehouse is None:
+        return True, None
+
+    radius = warehouse.geo_fence_radius_km
+    if not radius:
+        return True, None
+
+    wh_lat = warehouse.geo_latitude
+    wh_lng = warehouse.geo_longitude
+    if wh_lat is None or wh_lng is None:
+        return True, None
+
+    user_lat = request.data.get('user_latitude') or request.query_params.get('user_latitude')
+    user_lng = request.data.get('user_longitude') or request.query_params.get('user_longitude')
+
+    if not user_lat or not user_lng:
+        return False, Response(
+            {'error': 'Location access is required for this action. Please enable GPS and try again.'},
+            status=http_status.HTTP_403_FORBIDDEN,
+        )
+
+    try:
+        user_lat = float(user_lat)
+        user_lng = float(user_lng)
+    except (ValueError, TypeError):
+        return False, Response(
+            {'error': 'Invalid location coordinates.'},
+            status=http_status.HTTP_400_BAD_REQUEST,
+        )
+
+    distance = haversine_km(wh_lat, wh_lng, user_lat, user_lng)
+
+    if distance > float(radius):
+        return False, Response(
+            {
+                'error': (
+                    f'You are {distance:.1f} km away from {warehouse.name}. '
+                    f'You must be within {float(radius):.1f} km to perform this action.'
+                ),
+                'distance_km': round(distance, 2),
+                'radius_km': float(radius),
+                'geo_fence_failed': True,
+            },
+            status=http_status.HTTP_403_FORBIDDEN,
+        )
+
+    return True, None
