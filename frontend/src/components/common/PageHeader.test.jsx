@@ -32,6 +32,11 @@ describe('PageHeader (header)', () => {
     expect(screen.getByText('Manage all purchase orders')).toBeInTheDocument();
   });
 
+  it('names the browser tab after the page', () => {
+    renderH({ title: 'Purchase Requests' });
+    expect(document.title).toBe('Purchase Requests · Lancer ERP');
+  });
+
   it('renders breadcrumb crumbs, with links for crumbs that have an href', () => {
     renderH({
       title: 'Orders (PO)',

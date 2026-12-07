@@ -14,8 +14,10 @@ import { loginUser, verifyMfa, verifyMfaWebAuthn } from '../store/slices/authSli
 import apiClient from '../utils/api.js';
 import { Eye, EyeOff, Fingerprint } from 'lucide-react';
 import { Button } from '../components/ui';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 export default function Login() {
+  useDocumentTitle('Sign in');
   const navigate = useNavigate();
   const dispatch = useDispatch();
   // Live validation: `onChange` re-runs each field's rules on every keystroke,

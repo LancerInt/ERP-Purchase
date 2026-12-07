@@ -3,6 +3,7 @@ import { Plus, Download, Filter, Settings2, Upload, Printer, ChevronLeft } from 
 import BackToModule from './BackToModule';
 import { Button } from '../ui';
 import CompanyFilter from './CompanyFilter';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 
 export default function PageHeader({
   title,
@@ -18,6 +19,9 @@ export default function PageHeader({
   // chips and active states app-wide. band={true} opts a page into the banner.
   band = false,
 }) {
+  // Browser tab reads "<page> · Lancer ERP" — every page with a header.
+  useDocumentTitle(title);
+
   // ── Teal band header (SS Biochem house style) ──────────────────────────
   // One consistent banner across every page: breadcrumb + back + title/subtitle
   // on the left, company filter + page actions on the right, on a teal gradient.

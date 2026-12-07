@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Bell, BellRing, BellOff, CheckCheck, ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '../../components/layout/MainLayout';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 import { confirm } from '../../components/common/confirm';
 import apiClient from '../../utils/api.js';
 import { timeAgo } from '../../utils/timeAgo.js';
@@ -36,6 +37,7 @@ function iosNeedsInstall() {
 }
 
 export default function NotificationsPage() {
+  useDocumentTitle('Notifications');
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
