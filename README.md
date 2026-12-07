@@ -71,6 +71,42 @@ turns them into bills. To enable it:
 
 Without a key the page loads and uploads files, but cannot extract invoice data.
 
+## Offline mode (PWA)
+The frontend is an installable, offline-capable PWA. The live site stays the
+only server; each browser/phone keeps its own offline copy.
+
+- **Opens offline.** `src/sw.js` (built by vite-plugin-pwa) precaches the shell
+  and every page chunk. A new deploy waits and shows "A new version is ready →
+  Reload" instead of swapping bundles under the user.
+- **Reads offline.** Every successful GET is remembered per user in IndexedDB
+  (`src/offline/readCache.js`); when the network fails the same GET is answered
+  from there (`response.fromCache`), and the amber bar says "Showing data saved
+  at HH:MM". `src/offline/prefetch.js` quietly fetches masters, godowns and the
+  item catalogue with stock after sign-in / reconnect / every 30 min.
+- **Writes offline.** Forms that pass `offline: { queue: true, label }` to the
+  API client are stored in the outbox (`src/offline/outbox.js`) and replayed in
+  order when back online (`src/offline/sync.js`), each with
+  `Idempotency-Key: <row id>` so a retry can never create a duplicate. Creates
+  carry a client UUID `id`, so queued follow-ups (lines, files) already point at
+  the record; the server assigns the document number on arrival ("number
+  pending" until then). Offline-capable today: Stock Movement Request,
+  Purchase Request, Receipt Advice (GRN), Scan Inbox upload. Any other write
+  offline fails fast with "needs an internet connection" (approvals stay
+  online-only). The **Outbox** page (`/outbox`, badge in the nav) lists waiting,
+  rejected and conflicted changes with Retry / Discard.
+- **Server side** (`backend/common/`): `idempotency.py` middleware (stored
+  replay for 7 days, 422 on key reuse with a different body),
+  `client_id.py` (accept client UUID on create, 409 if it exists),
+  `concurrency.py` (`X-If-Updated-At` → 409 when the row changed meanwhile).
+- **Session.** "Remember me" defaults on; a token refresh that cannot reach the
+  server no longer logs the user out (refresh token lasts 7 days).
+- **Limits.** Each device holds its own copy: another user's offline entries
+  appear only after both sync. Stock figures offline are as of the last sync.
+  First visit must be online. iPhone: add to the home screen so Safari keeps
+  the stored data.
+- **Tests.** `npm test` (offline modules, API client, prefetch, plus a full
+  `vite build` check of `dist/sw.js`), `manage.py test common.test_offline_replay`.
+
 ## Notes
 - Backend DB: `backend/db.sqlite3` (created by `setup.bat`). Delete it and
   re-run `migrate` + `setup_admin` to reset.

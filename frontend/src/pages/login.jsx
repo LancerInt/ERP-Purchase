@@ -23,7 +23,9 @@ export default function Login() {
   // rather than only after they press Sign In. Note the password's *correctness*
   // can't be checked client-side — only the server knows it — so a wrong
   // password is still reported after submit.
-  const { register, handleSubmit, formState: { errors } } = useForm({ mode: 'onChange' });
+  // "Remember me" defaults ON: offline mode keeps working between launches
+  // only when the session lives in localStorage (see utils/authStorage.js).
+  const { register, handleSubmit, formState: { errors } } = useForm({ mode: 'onChange', defaultValues: { remember: true } });
 
   const isAuthenticated = useSelector((state) => !!state.auth.token);
   const isLoading = useSelector((state) => state.auth.isLoading);

@@ -15,6 +15,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { signOut } from '../../store/slices/authSlice.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import NavLayoutSwitcher from '../common/NavLayoutSwitcher.jsx';
+import OutboxBadge from '../common/OutboxBadge.jsx';
 
 // Resolve the sections/items the current user may see — mirrors Sidebar.
 function useVisibleSections() {
@@ -172,6 +173,8 @@ export default function TopNav() {
         {/* Appearance switchers + the logged-in user + logout (no sidebar in
             this mode, so the user block the sidebar shows at its foot lives
             here instead — same name + role, click to open the profile). */}
+        {/* Offline / outbox state — hidden when online with nothing waiting. */}
+        <OutboxBadge />
         <ThemeSwitcher />
         <NavLayoutSwitcher className="hidden sm:inline-flex" />
         <button onClick={() => navigate('/profile')} title={`${user?.name || 'User'} — view profile`}

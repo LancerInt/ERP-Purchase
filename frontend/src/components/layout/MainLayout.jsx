@@ -10,6 +10,7 @@ import { fetchNotifications } from '../../store/slices/notificationSlice.js';
 import { checkMfaSetupRequired, signOut } from '../../store/slices/authSlice.js';
 import useIdleTimeout from '../../hooks/useIdleTimeout.js';
 import IdleWarningDialog from './IdleWarningDialog.jsx';
+import OfflineBar from '../common/OfflineBar.jsx';
 
 export default function MainLayout({ children, breadcrumbs = [] }) {
   const dispatch = useDispatch();
@@ -138,6 +139,10 @@ export default function MainLayout({ children, breadcrumbs = [] }) {
             customer names, etc.) from forcing the whole viewport to
             scroll sideways on phones; vertical scroll is unaffected. */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0">
+          {/* Offline / sync status — one bar on every page, nothing when
+              online with an empty outbox. */}
+          <OfflineBar />
+
           {/* Slim breadcrumb row (sm+). The Tally sync indicator moved to the
               sidebar ("Tally sync" button), so this only renders when a page
               actually passes breadcrumbs — no empty bar otherwise. */}
