@@ -79,3 +79,36 @@ class BaseModel(models.Model):
         """Restore soft-deleted record."""
         self.is_active = True
         self.save(update_fields=['is_active', 'updated_at'])
+
+
+class IdempotencyRecord(models.Model):
+    """The stored answer to one (user, Idempotency-Key) write.
+
+    The offline outbox replays a request with the same key until it gets an
+    answer. If the first attempt reached us but its answer never reached the
+    device, the retry is served THIS stored response instead of creating a
+    second record. See common.idempotency.IdempotencyMiddleware.
+
+    status_code is NULL while the first attempt is still being processed.
+    Rows are purged after IDEMPOTENCY_RETENTION (7 days).
+    """
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='idempotency_records',
+    )
+    key = models.CharField(max_length=128)
+    method = models.CharField(max_length=10)
+    path = models.CharField(max_length=512)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField(null=True, blank=True)
+    response_body = models.TextField(blank=True, default='')
+    content_type = models.CharField(max_length=120, blank=True, default='application/json')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'common_idempotency_record'
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'key'], name='uniq_idempotency_user_key'),
+        ]
+
+    def __str__(self):
+        return f'{self.method} {self.path} [{self.key[:8]}…] → {self.status_code}'

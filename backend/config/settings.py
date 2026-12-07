@@ -78,6 +78,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Offline PWA replays: a write re-sent with the same Idempotency-Key gets
+    # its stored answer back instead of creating a second record.
+    'common.idempotency.IdempotencyMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

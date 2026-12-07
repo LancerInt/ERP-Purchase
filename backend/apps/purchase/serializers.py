@@ -8,6 +8,7 @@ from django.db import transaction
 
 from sales.field_permissions import FieldPermissionMixin
 from common.serializer_cache import ctx_store, lookup_map, root_objects
+from common.client_id import ClientIdMixin
 
 from .models import (
     PurchaseRequest, PRLine, PRApprovalTrail,
@@ -343,7 +344,9 @@ class PRApprovalTrailSerializer(serializers.ModelSerializer):
         return str(obj.actor)
 
 
-class PurchaseRequestSerializer(FieldPermissionMixin, serializers.ModelSerializer):
+class PurchaseRequestSerializer(ClientIdMixin, FieldPermissionMixin, serializers.ModelSerializer):
+    # ClientIdMixin: a PR raised offline arrives with its own UUID `id`, so the
+    # queued add-line / attachment requests behind it already point at it.
     """Serializer for purchase requests with nested lines."""
     field_permission_module = 'Purchase Request'
 
@@ -2464,7 +2467,8 @@ class TransferPhotoSerializer(serializers.ModelSerializer):
         return (u.get_full_name() or u.username) if u else ''
 
 
-class ReceiptAdviceSerializer(FieldPermissionMixin, serializers.ModelSerializer):
+class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.ModelSerializer):
+    # ClientIdMixin: a GRN entered offline arrives with its own UUID `id`.
     """Serializer for receipt advices."""
     field_permission_module = 'Receipt Advice'
 

@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 from rbac.permissions import HasModulePermission, check_permission
 from core.mixins import WarehouseScopedQuerysetMixin
+from common.concurrency import StaleUpdateCheckMixin
 from .scoping import user_allowed_requirement_types, scope_by_requirement_type
 from rbac.models import AuditLog, UserRoleAssignment
 from notifications.services import notify_user, notify_approvers, notify_users
@@ -176,8 +177,12 @@ def _pr_changes(before, after):
     return changes
 
 
-class PurchaseRequestViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
-    """ViewSet for Purchase Requests."""
+class PurchaseRequestViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+    """ViewSet for Purchase Requests.
+
+    StaleUpdateCheckMixin: an edit replayed from the offline outbox carries
+    X-If-Updated-At and gets 409 if the PR changed meanwhile.
+    """
 
     warehouse_field = 'warehouse'
     queryset = PurchaseRequest.objects.all()
@@ -3761,7 +3766,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         return Response(list(summary))
 
 
-class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+    # StaleUpdateCheckMixin: offline-replayed edits carry X-If-Updated-At → 409 when stale.
     """ViewSet for Receipt Advices."""
 
     warehouse_field = 'warehouse'

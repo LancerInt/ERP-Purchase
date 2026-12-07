@@ -1,5 +1,6 @@
 from django.db import transaction
 from rest_framework import serializers
+from common.client_id import ClientIdMixin
 from .models import (
     StockDeclaration,
     StockTransferDC, TransferLine,
@@ -217,7 +218,8 @@ class StockMovementRequestLineSerializer(serializers.ModelSerializer):
         }
 
 
-class StockMovementRequestSerializer(serializers.ModelSerializer):
+class StockMovementRequestSerializer(ClientIdMixin, serializers.ModelSerializer):
+    # ClientIdMixin: a request raised offline arrives with its own UUID `id`.
     products = StockMovementRequestLineSerializer(many=True, required=False)
     company_name = serializers.CharField(source='company.legal_name', read_only=True, default='')
     from_warehouse_name = serializers.CharField(source='from_warehouse.name', read_only=True, default='')
