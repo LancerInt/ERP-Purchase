@@ -8,7 +8,7 @@
  */
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { LayoutGrid, ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { LayoutGrid, ChevronDown, ChevronLeft, ChevronRight, LogOut, Bell } from 'lucide-react';
 import { NAV_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import usePermissions from '../../hooks/usePermissions.js';
 import { useDispatch, useSelector } from 'react-redux';
@@ -51,6 +51,9 @@ export default function TopNav() {
   // Sidebar's user block reads. usePermissions() carries role/flags only (no
   // `user`), so reading it from there left the name as a permanent "User".
   const user = useSelector((state) => state.auth?.user);
+  // Unread bell count — the same store slice the Sidebar's pinned bell and the
+  // mobile bottom nav read (MainLayout keeps it polled).
+  const unreadCount = useSelector((state) => state.notifications?.unreadCount ?? 0);
   const { isAdmin, isSuperuser, role } = usePermissions();
   const sections = useVisibleSections();
 
@@ -173,6 +176,24 @@ export default function TopNav() {
         {/* Appearance switchers + the logged-in user + logout (no sidebar in
             this mode, so the user block the sidebar shows at its foot lives
             here instead — same name + role, click to open the profile). */}
+        {/* Notifications bell — the Sidebar pins it at the top of its rail; in
+            this layout it lives in the right cluster, so it is on every page
+            here too. Red badge = unread count, like the Sidebar's. */}
+        <button
+          type="button"
+          onClick={() => navigate('/notifications')}
+          title={unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications'}
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          className={`relative w-9 h-9 grid place-items-center rounded-lg shrink-0 transition
+            ${isActivePath('/notifications') ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+        >
+          <Bell size={18} strokeWidth={isActivePath('/notifications') ? 2 : 1.6} />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9.5px] font-bold text-white bg-red-500 rounded-full">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </button>
         {/* Offline / outbox state — hidden when online with nothing waiting. */}
         <OutboxBadge />
         <ThemeSwitcher />
