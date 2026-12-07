@@ -1,8 +1,32 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Offline-capable PWA. The worker source is src/sw.js (our own code:
+    // precache + SPA fallback + Web Push); the plugin injects the list of
+    // every built asset into it so the whole app opens with no network.
+    // The app registers it itself (src/offline/swRegister.jsx) and shows an
+    // "Update ready" prompt instead of swapping bundles under the user.
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      registerType: 'prompt',
+      injectRegister: false,
+      // Keep the hand-written public/manifest.webmanifest + its <link>.
+      manifest: false,
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}'],
+        globIgnores: ['**/bank-sw.js', '**/sw.js'],
+        // The spreadsheet and chart chunks are large; never silently skip them.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
   build: {
     rollupOptions: {
       output: {
