@@ -10,9 +10,11 @@ import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { confirm } from '@/components/common/confirm';
+import useGeoLocation from '../../../hooks/useGeoLocation.js';
 
 const fmtDate = (v) => v ? formatDate(v) : '-';
 const fmtDateTime = (v) => v ? new Date(v).toLocaleString('en-IN') : '-';
+const mediaUrl = (u) => { if (!u) return ''; try { return new URL(u).pathname; } catch { return u; } };
 const fmtAmt = (v) => formatCurrency(v);
 const fmtQty = (v) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
@@ -30,6 +32,9 @@ export default function StockTransferDCDetail() {
   const [manualRemarks, setManualRemarks] = useState('');
   const sendFileRef = useRef(null);
   const receiveFileRef = useRef(null);
+  const { getLocation } = useGeoLocation();
+  const [locStatus, setLocStatus] = useState('checking');
+  const [userCoords, setUserCoords] = useState(null);
 
   const reload = () => {
     return apiClient.get(`/api/inventory/transfers/${id}/`).then((res) => setTransfer(res.data));
@@ -41,6 +46,13 @@ export default function StockTransferDCDetail() {
       .catch((err) => { if (err.response?.status !== 404) toast.error(getApiErrorMessage(err)); })
       .finally(() => setIsLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!transfer || (transfer.status !== 'APPROVED' && transfer.status !== 'SENT')) return;
+    getLocation()
+      .then((c) => { setUserCoords(c); setLocStatus('granted'); })
+      .catch(() => setLocStatus('denied'));
+  }, [transfer?.status]);
 
   const callAction = async (path, confirmText, successText) => {
     if (confirmText && !(await confirm({ message: confirmText, isDangerous: true }))) return;
@@ -62,8 +74,10 @@ export default function StockTransferDCDetail() {
     if (!(await confirm({ message: `Send ${transfer.transfer_no}? This will mark the transfer as dispatched from ${transfer.from_warehouse_name}.`, isDangerous: true }))) return;
     setIsWorking(true);
     try {
+      const coords = userCoords || await getLocation().catch(() => null);
       const fd = new FormData();
       fd.append('photo', file);
+      if (coords) { fd.append('user_latitude', coords.user_latitude); fd.append('user_longitude', coords.user_longitude); }
       await apiClient.post(`/api/inventory/transfers/${id}/send/`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Transfer sent');
       setSendPhotoPreview(null);
@@ -81,8 +95,10 @@ export default function StockTransferDCDetail() {
     if (!(await confirm({ message: `Receive ${transfer.transfer_no}? This will mark the transfer as received at ${transfer.to_warehouse_name}.`, isDangerous: true }))) return;
     setIsWorking(true);
     try {
+      const coords = userCoords || await getLocation().catch(() => null);
       const fd = new FormData();
       fd.append('photo', file);
+      if (coords) { fd.append('user_latitude', coords.user_latitude); fd.append('user_longitude', coords.user_longitude); }
       await apiClient.post(`/api/inventory/transfers/${id}/receive/`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Transfer received');
       setReceivePhotoPreview(null);
@@ -289,6 +305,21 @@ export default function StockTransferDCDetail() {
         )}
       </div>
 
+      {/* Location warning */}
+      {(transfer.status === 'APPROVED' || transfer.status === 'SENT') && locStatus === 'denied' && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 flex items-start gap-3">
+          <XCircle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-red-800">Location access is required</p>
+            <p className="text-sm text-red-600 mt-1">Please enable GPS and allow location access in your browser settings to take photos and dispatch/receive.</p>
+            <button onClick={() => { setLocStatus('checking'); getLocation().then((c) => { setUserCoords(c); setLocStatus('granted'); }).catch(() => setLocStatus('denied')); }} className="mt-2 px-3 py-1.5 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700">Retry Location</button>
+          </div>
+        </div>
+      )}
+      {(transfer.status === 'APPROVED' || transfer.status === 'SENT') && locStatus === 'checking' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 text-sm text-blue-700">Requesting your location...</div>
+      )}
+
       {/* Send — From Warehouse dispatches */}
       {transfer.status === 'APPROVED' && !isHidden('send') && (
         <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 mb-4">
@@ -303,8 +334,9 @@ export default function StockTransferDCDetail() {
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={locStatus !== 'granted'}
                 onChange={(e) => onFileSelect(e, setSendPhotoPreview)}
-                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50"
               />
               {sendPhotoPreview && (
                 <img src={sendPhotoPreview} alt="Dispatch preview" className="mt-3 rounded-lg border max-h-48 object-cover" />
@@ -312,7 +344,7 @@ export default function StockTransferDCDetail() {
             </div>
             <button
               onClick={handleSend}
-              disabled={isWorking || !sendPhotoPreview}
+              disabled={isWorking || !sendPhotoPreview || locStatus !== 'granted'}
               className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               <Send size={16} /> {isWorking ? 'Sending...' : 'Send'}
@@ -335,8 +367,9 @@ export default function StockTransferDCDetail() {
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={locStatus !== 'granted'}
                 onChange={(e) => onFileSelect(e, setReceivePhotoPreview)}
-                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 disabled:opacity-50"
               />
               {receivePhotoPreview && (
                 <img src={receivePhotoPreview} alt="Arrival preview" className="mt-3 rounded-lg border max-h-48 object-cover" />
@@ -344,7 +377,7 @@ export default function StockTransferDCDetail() {
             </div>
             <button
               onClick={handleReceive}
-              disabled={isWorking || !receivePhotoPreview}
+              disabled={isWorking || !receivePhotoPreview || locStatus !== 'granted'}
               className="flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               <PackageCheck size={16} /> {isWorking ? 'Receiving...' : 'Receive'}
@@ -363,14 +396,14 @@ export default function StockTransferDCDetail() {
             {transfer.dispatch_photo && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-slate-500 font-medium mb-2">Dispatch Photo</p>
-                <img src={transfer.dispatch_photo} alt="Dispatch" className="rounded-lg border max-h-64 object-cover w-full" />
+                <img src={mediaUrl(transfer.dispatch_photo)} alt="Dispatch" className="rounded-lg border max-h-64 object-cover w-full" />
                 <p className="text-xs text-slate-400 mt-1">By {transfer.dispatch_photo_by_name} at {fmtDateTime(transfer.dispatch_photo_at)}</p>
               </div>
             )}
             {transfer.arrival_photo && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-slate-500 font-medium mb-2">Arrival Photo</p>
-                <img src={transfer.arrival_photo} alt="Arrival" className="rounded-lg border max-h-64 object-cover w-full" />
+                <img src={mediaUrl(transfer.arrival_photo)} alt="Arrival" className="rounded-lg border max-h-64 object-cover w-full" />
                 <p className="text-xs text-slate-400 mt-1">By {transfer.arrival_photo_by_name} at {fmtDateTime(transfer.arrival_photo_at)}</p>
               </div>
             )}

@@ -10,9 +10,11 @@ import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import { confirm } from '@/components/common/confirm';
 import { formatDate } from '@/utils/formatters';
+import useGeoLocation from '../../../hooks/useGeoLocation.js';
 
 const fmtDate = (v) => v ? formatDate(v) : '-';
 const fmtDateTime = (v) => v ? new Date(v).toLocaleString('en-IN') : '-';
+const mediaUrl = (u) => { if (!u) return ''; try { return new URL(u).pathname; } catch { return u; } };
 const fmtQty = (v) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 const REASON_LABELS = {
@@ -36,6 +38,9 @@ export default function WarehouseShiftingDetail() {
   const [manualRemarks, setManualRemarks] = useState('');
   const sendFileRef = useRef(null);
   const receiveFileRef = useRef(null);
+  const { getLocation } = useGeoLocation();
+  const [locStatus, setLocStatus] = useState('checking');
+  const [userCoords, setUserCoords] = useState(null);
   const canApprove = can('Shifting', 'approve');
 
   const reload = () => apiClient.get(`/api/inventory/shifting/${id}/`).then((res) => setShifting(res.data));
@@ -46,6 +51,13 @@ export default function WarehouseShiftingDetail() {
       .catch((err) => { if (err.response?.status !== 404) toast.error(getApiErrorMessage(err)); })
       .finally(() => setIsLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!shifting || (shifting.status !== 'APPROVED' && shifting.status !== 'SENT')) return;
+    getLocation()
+      .then((c) => { setUserCoords(c); setLocStatus('granted'); })
+      .catch(() => setLocStatus('denied'));
+  }, [shifting?.status]);
 
   const handleApprove = async () => {
     if (!(await confirm({ message: `Approve ${shifting.shifting_no}? This will move stock OUT of ${shifting.from_godown_name} and IN to ${shifting.to_godown_name} within ${shifting.warehouse_name}.`, isDangerous: true }))) return;
@@ -76,8 +88,10 @@ export default function WarehouseShiftingDetail() {
     if (!(await confirm({ message: `Send ${shifting.shifting_no}? This will mark it as dispatched from ${shifting.from_godown_name}.`, isDangerous: true }))) return;
     setIsWorking(true);
     try {
+      const coords = userCoords || await getLocation().catch(() => null);
       const fd = new FormData();
       fd.append('photo', file);
+      if (coords) { fd.append('user_latitude', coords.user_latitude); fd.append('user_longitude', coords.user_longitude); }
       await apiClient.post(`/api/inventory/shifting/${id}/send/`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Shifting sent');
       setSendPhotoPreview(null);
@@ -95,8 +109,10 @@ export default function WarehouseShiftingDetail() {
     if (!(await confirm({ message: `Receive ${shifting.shifting_no}? This will mark it as received at ${shifting.to_godown_name}.`, isDangerous: true }))) return;
     setIsWorking(true);
     try {
+      const coords = userCoords || await getLocation().catch(() => null);
       const fd = new FormData();
       fd.append('photo', file);
+      if (coords) { fd.append('user_latitude', coords.user_latitude); fd.append('user_longitude', coords.user_longitude); }
       await apiClient.post(`/api/inventory/shifting/${id}/receive/`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Shifting received');
       setReceivePhotoPreview(null);
@@ -267,6 +283,21 @@ export default function WarehouseShiftingDetail() {
         )}
       </div>
 
+      {/* Location warning */}
+      {(shifting.status === 'APPROVED' || shifting.status === 'SENT') && locStatus === 'denied' && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 flex items-start gap-3">
+          <XCircle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-red-800">Location access is required</p>
+            <p className="text-sm text-red-600 mt-1">Please enable GPS and allow location access in your browser settings to take photos and dispatch/receive.</p>
+            <button onClick={() => { setLocStatus('checking'); getLocation().then((c) => { setUserCoords(c); setLocStatus('granted'); }).catch(() => setLocStatus('denied')); }} className="mt-2 px-3 py-1.5 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700">Retry Location</button>
+          </div>
+        </div>
+      )}
+      {(shifting.status === 'APPROVED' || shifting.status === 'SENT') && locStatus === 'checking' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 text-sm text-blue-700">Requesting your location...</div>
+      )}
+
       {/* Send — From Godown dispatches */}
       {shifting.status === 'APPROVED' && !isHidden('send') && (
         <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 mb-4">
@@ -281,8 +312,9 @@ export default function WarehouseShiftingDetail() {
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={locStatus !== 'granted'}
                 onChange={(e) => onFileSelect(e, setSendPhotoPreview)}
-                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50"
               />
               {sendPhotoPreview && (
                 <img src={sendPhotoPreview} alt="Dispatch preview" className="mt-3 rounded-lg border max-h-48 object-cover" />
@@ -290,7 +322,7 @@ export default function WarehouseShiftingDetail() {
             </div>
             <button
               onClick={handleSend}
-              disabled={isWorking || !sendPhotoPreview}
+              disabled={isWorking || !sendPhotoPreview || locStatus !== 'granted'}
               className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               <Send size={16} /> {isWorking ? 'Sending...' : 'Send'}
@@ -313,8 +345,9 @@ export default function WarehouseShiftingDetail() {
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={locStatus !== 'granted'}
                 onChange={(e) => onFileSelect(e, setReceivePhotoPreview)}
-                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                className="block text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 disabled:opacity-50"
               />
               {receivePhotoPreview && (
                 <img src={receivePhotoPreview} alt="Arrival preview" className="mt-3 rounded-lg border max-h-48 object-cover" />
@@ -322,7 +355,7 @@ export default function WarehouseShiftingDetail() {
             </div>
             <button
               onClick={handleReceive}
-              disabled={isWorking || !receivePhotoPreview}
+              disabled={isWorking || !receivePhotoPreview || locStatus !== 'granted'}
               className="flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               <PackageCheck size={16} /> {isWorking ? 'Receiving...' : 'Receive'}
@@ -341,14 +374,14 @@ export default function WarehouseShiftingDetail() {
             {shifting.dispatch_photo && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-slate-500 font-medium mb-2">Dispatch Photo</p>
-                <img src={shifting.dispatch_photo} alt="Dispatch" className="rounded-lg border max-h-64 object-cover w-full" />
+                <img src={mediaUrl(shifting.dispatch_photo)} alt="Dispatch" className="rounded-lg border max-h-64 object-cover w-full" />
                 <p className="text-xs text-slate-400 mt-1">By {shifting.dispatch_photo_by_name} at {fmtDateTime(shifting.dispatch_photo_at)}</p>
               </div>
             )}
             {shifting.arrival_photo && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-slate-500 font-medium mb-2">Arrival Photo</p>
-                <img src={shifting.arrival_photo} alt="Arrival" className="rounded-lg border max-h-64 object-cover w-full" />
+                <img src={mediaUrl(shifting.arrival_photo)} alt="Arrival" className="rounded-lg border max-h-64 object-cover w-full" />
                 <p className="text-xs text-slate-400 mt-1">By {shifting.arrival_photo_by_name} at {fmtDateTime(shifting.arrival_photo_at)}</p>
               </div>
             )}

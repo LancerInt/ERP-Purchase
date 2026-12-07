@@ -9,7 +9,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
-from core.mixins import WarehouseScopedQuerysetMixin
+from core.mixins import WarehouseScopedQuerysetMixin, check_geo_fence
 from rbac.permissions import HasModulePermission
 from .models import (
     StockDeclaration, OpeningStock,
@@ -250,6 +250,9 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
         if t.from_warehouse_id not in user_wh:
             return Response({'error': 'Only the From warehouse can send this transfer.'},
                             status=status.HTTP_403_FORBIDDEN)
+        ok, resp = check_geo_fence(request, t.from_warehouse)
+        if not ok:
+            return resp
         photo = request.FILES.get('photo')
         if not photo:
             return Response({'error': 'Dispatch photo is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -274,6 +277,9 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
         if t.to_warehouse_id not in user_wh:
             return Response({'error': 'Only the To warehouse can receive this transfer.'},
                             status=status.HTTP_403_FORBIDDEN)
+        ok, resp = check_geo_fence(request, t.to_warehouse)
+        if not ok:
+            return resp
         photo = request.FILES.get('photo')
         if not photo:
             return Response({'error': 'Arrival photo is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -394,6 +400,9 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
         if s.status != 'APPROVED':
             return Response({'error': f'Only APPROVED shiftings can be sent (current: {s.get_status_display()}).'},
                             status=status.HTTP_400_BAD_REQUEST)
+        ok, resp = check_geo_fence(request, s.warehouse)
+        if not ok:
+            return resp
         photo = request.FILES.get('photo')
         if not photo:
             return Response({'error': 'Dispatch photo is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -414,6 +423,9 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
         if s.status != 'SENT':
             return Response({'error': f'Only SENT shiftings can be received (current: {s.get_status_display()}).'},
                             status=status.HTTP_400_BAD_REQUEST)
+        ok, resp = check_geo_fence(request, s.warehouse)
+        if not ok:
+            return resp
         photo = request.FILES.get('photo')
         if not photo:
             return Response({'error': 'Arrival photo is required.'}, status=status.HTTP_400_BAD_REQUEST)

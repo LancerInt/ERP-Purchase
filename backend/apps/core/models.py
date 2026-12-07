@@ -302,6 +302,13 @@ class Warehouse(BaseModel):
         blank=True,
         help_text="Longitude coordinate"
     )
+    geo_fence_radius_km = models.DecimalField(
+        max_digits=7,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text="Geo-fence radius in kilometers for approve/reject actions"
+    )
     time_zone = models.CharField(
         max_length=50,
         default='Asia/Kolkata'

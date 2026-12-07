@@ -3,6 +3,7 @@ import { Paperclip, Upload, Trash2, FileText, Image, File, Loader2 } from 'lucid
 import apiClient from '../../../utils/api.js';
 import toast from 'react-hot-toast';
 import { confirm } from '@/components/common/confirm';
+import useGeoLocation from '../../../hooks/useGeoLocation.js';
 
 const FILE_ICONS = {
   pdf: FileText, jpg: Image, jpeg: Image, png: Image,
@@ -46,6 +47,17 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const inputRef = useRef(null);
+  const { getLocation } = useGeoLocation();
+  const needsGeo = module === 'RECEIPT';
+  const [locStatus, setLocStatus] = useState(needsGeo ? 'checking' : 'granted');
+  const [geoCoords, setGeoCoords] = useState(null);
+
+  useEffect(() => {
+    if (!needsGeo) return;
+    getLocation()
+      .then((c) => { setGeoCoords(c); setLocStatus('granted'); })
+      .catch(() => setLocStatus('denied'));
+  }, [needsGeo]);
 
   // Absorb caller-supplied pending files (e.g. a recorded voice note) into the
   // pending list so they show here and upload with everything else on save.
@@ -113,6 +125,7 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
 
     setIsUploading(true);
     let uploaded = 0;
+    const coords = needsGeo ? (geoCoords || await getLocation().catch(() => null)) : null;
     for (const file of selected) {
       try {
         const fd = new FormData();
@@ -120,13 +133,18 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
         fd.append('module', module);
         fd.append('record_id', recordId);
         fd.append('category', category);
+        if (coords) {
+          fd.append('user_latitude', coords.user_latitude);
+          fd.append('user_longitude', coords.user_longitude);
+        }
         const res = await apiClient.post('/api/purchase/attachments/', fd, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         setFiles(prev => [res.data, ...prev]);
         uploaded++;
       } catch (err) {
-        toast.error(`Failed to upload ${file.name}`);
+        const msg = err.response?.data?.detail || err.response?.data?.error || `Failed to upload ${file.name}`;
+        toast.error(msg);
       }
     }
     if (uploaded > 0) toast.success(`${uploaded} file(s) uploaded`);
@@ -199,11 +217,12 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
               onChange={handleFileSelect}
               accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.doc,.xls,.csv"
               className="hidden"
+              disabled={needsGeo && locStatus !== 'granted'}
             />
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              disabled={isUploading}
+              disabled={isUploading || (needsGeo && locStatus !== 'granted')}
               className={`flex items-center gap-1.5 font-medium text-primary-700 bg-primary-50 rounded-lg hover:bg-primary-100 transition disabled:opacity-50 ${compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}
             >
               {isUploading ? <Loader2 size={compact ? 12 : 14} className="animate-spin" /> : <Upload size={compact ? 12 : 14} />}
@@ -212,6 +231,16 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
           </>
         )}
       </div>
+      {needsGeo && locStatus === 'denied' && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm">
+          <p className="text-red-800 font-medium">Location access required to upload attachments</p>
+          <p className="text-red-600 text-xs mt-1">Enable GPS and allow location access, then click retry.</p>
+          <button onClick={() => { setLocStatus('checking'); getLocation().then((c) => { setGeoCoords(c); setLocStatus('granted'); }).catch(() => setLocStatus('denied')); }} className="mt-1.5 px-2.5 py-1 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700">Retry</button>
+        </div>
+      )}
+      {needsGeo && locStatus === 'checking' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3 text-xs text-blue-700">Requesting your location...</div>
+      )}
 
       {/* Inline preview of the scanned bill — compare against the figures. */}
       {showPreview && preview && (
@@ -292,7 +321,7 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
  * Upload pending files for a newly created record.
  * Call this after saving the record and getting the ID.
  */
-export async function uploadPendingFiles(module, recordId, pendingFiles, category = 'GENERAL') {
+export async function uploadPendingFiles(module, recordId, pendingFiles, category = 'GENERAL', coords = null) {
   if (!pendingFiles || pendingFiles.length === 0) return 0;
   let uploaded = 0;
   const failed = [];
@@ -303,13 +332,17 @@ export async function uploadPendingFiles(module, recordId, pendingFiles, categor
       fd.append('module', module);
       fd.append('record_id', recordId);
       fd.append('category', category);
+      if (coords) {
+        fd.append('user_latitude', coords.user_latitude);
+        fd.append('user_longitude', coords.user_longitude);
+      }
       await apiClient.post('/api/purchase/attachments/', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       uploaded++;
     } catch (err) {
       console.error(`Failed to upload ${file.name}:`, err);
-      failed.push(file.name);
+      failed.push(err.response?.data?.detail || err.response?.data?.error || file.name);
     }
   }
   // Notify user of results

@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), basicSsl()],
   build: {
     rollupOptions: {
       output: {
@@ -27,6 +28,7 @@ export default defineConfig({
     },
   },
   server: {
+    host: true,
     port: 5273,
     // The project lives in a OneDrive-synced folder, where the OS file-watch
     // events Vite relies on for HMR fire unreliably — so edits silently fail

@@ -18,7 +18,7 @@ from django.utils.dateparse import parse_date
 logger = logging.getLogger(__name__)
 
 from rbac.permissions import HasModulePermission, check_permission
-from core.mixins import WarehouseScopedQuerysetMixin
+from core.mixins import WarehouseScopedQuerysetMixin, check_geo_fence
 from .scoping import user_allowed_requirement_types, scope_by_requirement_type
 from rbac.models import AuditLog, UserRoleAssignment
 from notifications.services import notify_user, notify_approvers, notify_users
@@ -9092,6 +9092,15 @@ class PurchaseAttachmentViewSet(viewsets.ModelViewSet):
         module = self.request.data.get('module')
         record_id = self.request.data.get('record_id')
         self._check_pr_editable(module, record_id, self.request.data.get('category'))
+        if module == 'RECEIPT' and record_id:
+            try:
+                receipt = ReceiptAdvice.objects.select_related('warehouse').get(pk=record_id)
+                ok, resp = check_geo_fence(self.request, receipt.warehouse)
+                if not ok:
+                    from rest_framework.exceptions import PermissionDenied
+                    raise PermissionDenied(resp.data.get('error', 'Geo-fence check failed'))
+            except ReceiptAdvice.DoesNotExist:
+                pass
         # Skip duplicate: same module, record, file_name, file_size
         if module and record_id and PurchaseAttachment.objects.filter(
             module=module, record_id=record_id,
