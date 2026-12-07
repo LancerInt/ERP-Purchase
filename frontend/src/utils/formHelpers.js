@@ -192,6 +192,10 @@ export function validateRequired(data, requiredFields) {
 export function getApiErrorMessage(error) {
   const errData = error.response?.data;
 
+  // Offline mode: the API client raises ERR_OFFLINE with a plain-language
+  // message ("You're offline…") — surface that rather than "Network error".
+  if (error?.isOffline) return error.message || "You're offline. This action needs an internet connection.";
+
   if (!errData) {
     if (error.response?.status === 401) return 'Please login again.';
     if (error.response?.status === 403) return 'Permission denied.';

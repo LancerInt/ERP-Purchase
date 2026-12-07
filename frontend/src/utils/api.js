@@ -5,6 +5,8 @@
 
 import axios from 'axios';
 import { authGet, authSetAccess, authSetRefresh, authClear } from './authStorage.js';
+import { offlineRequestHook, handleNetworkFailure, recordSuccess } from '../offline/apiOffline.js';
+import { isNetworkError, OFFLINE_WRITE_MESSAGE } from '../offline/netState.js';
 
 // In dev, use empty baseURL so requests go through Vite proxy (avoids CORS)
 // In production, use the configured API URL
@@ -16,6 +18,8 @@ const API_BASE_URL = import.meta.env.PROD
 let _store = null;
 export const setStore = (store) => { _store = store; };
 const getStore = () => _store;
+// For modules that must not import the store (circular): offline/sync.js.
+export const getApiStore = () => _store;
 
 // Create axios instance
 const apiClient = axios.create({
@@ -43,7 +47,10 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    return config;
+    // Offline mode: when the browser already knows there is no network, GETs
+    // are answered from the read cache and marked writes go to the outbox —
+    // without any network attempt (see offline/apiOffline.js).
+    return offlineRequestHook(config, getStore());
   },
   (error) => Promise.reject(error)
 );
@@ -67,10 +74,20 @@ const processQueue = (error, token = null) => {
 };
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Remember every live GET for offline use, and mark the app back online.
+    recordSuccess(response, getStore());
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const store = getStore();
+
+    // No HTTP answer at all (network gone, server unreachable): serve the GET
+    // from the read cache, queue a marked write, or fail fast as ERR_OFFLINE.
+    if (isNetworkError(error)) {
+      return handleNetworkFailure(error, store);
+    }
 
     // A 401 FROM THE LOGIN CALL ITSELF means bad credentials, never a stale
     // access token - refreshing can't fix a wrong password, so this must
@@ -138,7 +155,15 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (err) {
         processQueue(err, null);
-        // Clear both storages and let auth state handle redirect
+        // The refresh never reached the server (offline / unreachable): that is
+        // NOT a rejected session. Keep the tokens — the refresh token is good
+        // for 7 days — so the app stays usable offline and renews on reconnect.
+        if (!err?.response) {
+          err.isOffline = true;
+          return Promise.reject(err);
+        }
+        // The server refused the refresh: clear both storages and let auth
+        // state handle the redirect.
         authClear();
         store.dispatch({ type: 'auth/logout' });
         return Promise.reject(err);
@@ -154,6 +179,10 @@ apiClient.interceptors.response.use(
  */
 export const getErrorMessage = (error) => {
   if (!error) return 'An unknown error occurred';
+
+  // Offline mode (see offline/apiOffline.js): say so plainly instead of
+  // "Network error", and tell the user whether the action needs internet.
+  if (error.isOffline) return error.message || OFFLINE_WRITE_MESSAGE;
 
   if (error.response) {
     const { status, data } = error.response;
