@@ -11,7 +11,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { LayoutGrid, ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { NAV_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import usePermissions from '../../hooks/usePermissions.js';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { signOut } from '../../store/slices/authSlice.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import NavLayoutSwitcher from '../common/NavLayoutSwitcher.jsx';
@@ -46,7 +46,11 @@ export default function TopNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const { user, isAdmin, isSuperuser, role } = usePermissions();
+  // The logged-in user comes from the auth store — the SAME source the
+  // Sidebar's user block reads. usePermissions() carries role/flags only (no
+  // `user`), so reading it from there left the name as a permanent "User".
+  const user = useSelector((state) => state.auth?.user);
+  const { isAdmin, isSuperuser, role } = usePermissions();
   const sections = useVisibleSections();
 
   const isActivePath = (path) => path && (location.pathname === path || location.pathname.startsWith(path + '/'));
