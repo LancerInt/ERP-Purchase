@@ -344,7 +344,15 @@ export default function ScanInbox() {
       const res = await apiClient.post('/api/purchase/scan/upload/', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 600000, // vision reads each doc — allow up to 10 min
+        // Offline-capable: the files wait on this device and upload when the
+        // network is back; the AI read happens then (it runs on the server).
+        offline: { queue: true, label: scanKind === 'FREIGHT' ? 'Freight bill scan' : 'Invoice scan', kind: 'scan-upload', clientId: false },
       });
+      if (res.offlineQueued) {
+        setFiles([]);
+        toast.success(`${files.length} file(s) saved on this device. They upload and get read when you're back online.`, { duration: 7000 });
+        return;
+      }
       setBatch(res.data);
       setFiles([]);
       if (res.data?.batch?.id) setSearchParams({ batch: res.data.batch.id });  // persist in URL

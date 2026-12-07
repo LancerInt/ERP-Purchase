@@ -292,9 +292,10 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
  * Upload pending files for a newly created record.
  * Call this after saving the record and getting the ID.
  */
-export async function uploadPendingFiles(module, recordId, pendingFiles, category = 'GENERAL') {
+export async function uploadPendingFiles(module, recordId, pendingFiles, category = 'GENERAL', options = {}) {
   if (!pendingFiles || pendingFiles.length === 0) return 0;
   let uploaded = 0;
+  let queued = 0;
   const failed = [];
   for (const file of pendingFiles) {
     try {
@@ -303,10 +304,14 @@ export async function uploadPendingFiles(module, recordId, pendingFiles, categor
       fd.append('module', module);
       fd.append('record_id', recordId);
       fd.append('category', category);
-      await apiClient.post('/api/purchase/attachments/', fd, {
+      const res = await apiClient.post('/api/purchase/attachments/', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        // Offline-capable forms pass { offline: { queue: true, label } } so a
+        // file picked while offline waits in the outbox with its record.
+        ...(options.offline ? { offline: { ...options.offline, clientId: false } } : {}),
       });
-      uploaded++;
+      if (res?.offlineQueued) queued++;
+      else uploaded++;
     } catch (err) {
       console.error(`Failed to upload ${file.name}:`, err);
       failed.push(file.name);
@@ -315,6 +320,7 @@ export async function uploadPendingFiles(module, recordId, pendingFiles, categor
   // Notify user of results
   const toast = (await import('react-hot-toast')).default;
   if (uploaded > 0) toast.success(`${uploaded} file(s) uploaded`);
+  if (queued > 0) toast(`${queued} file(s) saved on this device — they upload when you're back online.`, { icon: '📴' });
   if (failed.length > 0) toast.error(`Failed to upload: ${failed.join(', ')}`);
-  return uploaded;
+  return uploaded + queued;
 }
