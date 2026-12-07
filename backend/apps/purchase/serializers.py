@@ -219,165 +219,34 @@ class PRLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
         return f"{s.service_code} — {s.name}" if getattr(s, 'service_code', None) else s.name
 
     def get_current_stock(self, obj):
-        """Live on-hand balance for this line's product at the PR's
-        warehouse (+ godown when the PR specifies one), summed across all
-        batches, from the InventoryLedger. Returned as a string so React
-        renders the precision unchanged; None when not applicable."""
+        """On-hand for this line's product at the PR's warehouse (+ godown when
+        the PR names one) — the SAME formula as the Stock page (opening +
+        receipts + receipt-less bills − issues) via stock_calc.on_hand_by_product,
+        so the PR page's Available Stock equals what Stock shows. String so
+        React renders the precision unchanged; None when not applicable."""
         product_id = getattr(obj, 'product_service_id', None)
         pr = getattr(obj, 'purchase_request', None)
         warehouse_id = getattr(pr, 'warehouse_id', None) if pr else None
         if not (product_id and warehouse_id):
             return None
         godown_id = getattr(pr, 'godown_id', None)
-
-        # This was one aggregate per LINE - 369 of them on one page of purchase
-        # requests, the single heaviest thing on the endpoint. _page_stock_maps
-        # asks for every pair on the page at once. A pair with no ledger rows is
-        # simply absent from the map, which lands on the same answer the old
-        # aggregate gave for an empty set: Sum() returns None, None or 0 gives
-        # Decimal('0'), and str() of that is '0'.
-        # This standalone derives stock (nothing posts to InventoryLedger):
-        # on-hand = OpeningStock + (ledger in-out) - StockIssue, matching the
-        # Stock page and the PR create form's Available Stock. The opening/issue
-        # adjustment is computed once per page (see _opening_issue_adj).
-        adj = self._opening_issue_adj().get((warehouse_id, product_id), Decimal('0'))
-
-        maps = self._page_stock_maps()
-        m = maps['wpg'] if godown_id else maps['wp']
-        if m is not None:
-            key = ((warehouse_id, product_id, godown_id) if godown_id
-                   else (warehouse_id, product_id))
-            got_in, got_out = m.get(key, (None, None))
-            return str((got_in or Decimal('0')) - (got_out or Decimal('0')) + adj)
-
         try:
-            from django.db.models import Sum
-            from inventory.models import InventoryLedger
-            qs = InventoryLedger.objects.filter(
-                warehouse_id=warehouse_id, product_id=product_id, is_active=True,
-            )
-            if godown_id:
-                qs = qs.filter(godown_id=godown_id)
-            agg = qs.aggregate(in_total=Sum('quantity_in'), out_total=Sum('quantity_out'))
-            return str((agg['in_total'] or Decimal('0')) - (agg['out_total'] or Decimal('0')) + adj)
-        except Exception:
+            m = self._location_stock(warehouse_id, godown_id)
+            return str(m.get(str(product_id), Decimal('0')))
+        except Exception:       # noqa: BLE001 - never break the page
             return None
 
-    def _opening_issue_adj(self):
-        """{(warehouse_id, product_id): OpeningStock - StockIssue} for the pairs
-        this page asks about, cached on the serializer context. Added on top of
-        ledger movement so derived stock (no ledger postings) still shows real
-        opening quantities. Keyed by (warehouse, product) only — opening stock
-        and issues in this standalone are not godown-scoped."""
-        store = ctx_store(self, '_pr_open_issue')
-        if 'built' in store:
-            return store['adj']
-        store['built'] = True
-        adj = {}
-        store['adj'] = adj
-        try:
-            from django.db.models import Sum
-            from inventory.models import OpeningStock
-            for r in (OpeningStock.objects.filter(is_active=True)
-                      .values('warehouse_id', 'product_id')
-                      .annotate(q=Sum('quantity'))):
-                adj[(r['warehouse_id'], r['product_id'])] = (r['q'] or Decimal('0'))
-        except Exception:
-            pass
-        try:
-            from django.db.models import Sum
-            from inventory.models import StockIssue
-            for r in (StockIssue.objects
-                      .values('warehouse_id', 'product_id')
-                      .annotate(q=Sum('quantity'))):
-                key = (r['warehouse_id'], r['product_id'])
-                adj[key] = adj.get(key, Decimal('0')) - (r['q'] or Decimal('0'))
-        except Exception:
-            pass
-        return adj
-
-    def _page_stock_maps(self):
-        """On-hand in/out totals for every pair this page will ask about, in at
-        most TWO queries. {'wp': ..., 'wpg': ...}; either may be None, and the
-        caller then runs the per-line aggregate it ran before.
-
-        Two maps because the question itself differs per PR. A PR that names a
-        godown wants that godown only. A PR that names none wants every godown
-        summed - and that total includes ledger rows carrying no godown at all,
-        so it cannot be added up from the per-godown map. They are kept apart
-        rather than derived from one another.
-
-        The queries widen the filters to all the warehouses, products (and
-        godowns) on the page, so they may group a few pairs nobody asked for.
-        That costs a little scanning and changes no answer: the rows are grouped
-        by the same keys the old aggregate filtered to, and only the keys asked
-        for are ever read back out.
-        """
-        store = ctx_store(self, '_pr_stock')
-        if 'built' in store:
-            return store
-        store['built'] = True
-        store['wp'] = None
-        store['wpg'] = None
-
-        prs = root_objects(self)
-        # Only a page of PURCHASE REQUESTS can answer this. PRLineSerializer is
-        # also used on its own for a single line (see the PR viewset's add-line
-        # and update-line actions), and a PRLine carries no warehouse - without
-        # this guard the gather below would find nothing, hand back an EMPTY map
-        # rather than no map, and report every stock figure as 0.
-        if not prs or not all(isinstance(pr, PurchaseRequest) for pr in prs):
-            return store
-
-        want_wp, want_wpg = set(), set()
-        try:
-            for pr in prs:
-                warehouse_id = getattr(pr, 'warehouse_id', None)
-                if not warehouse_id:
-                    continue
-                godown_id = getattr(pr, 'godown_id', None)
-                for ln in pr.lines.all():
-                    product_id = getattr(ln, 'product_service_id', None)
-                    if not product_id:
-                        continue
-                    if godown_id:
-                        want_wpg.add((warehouse_id, product_id, godown_id))
-                    else:
-                        want_wp.add((warehouse_id, product_id))
-        except Exception:       # noqa: BLE001 - fall back, never break the page
-            return store
-
-        from django.db.models import Sum
-        from inventory.models import InventoryLedger
-        base = InventoryLedger.objects.filter(is_active=True)
-        try:
-            wp = {}
-            if want_wp:
-                rows = (base.filter(
-                    warehouse_id__in={w for w, _ in want_wp},
-                    product_id__in={p for _, p in want_wp},
-                ).values('warehouse_id', 'product_id')
-                 .annotate(i=Sum('quantity_in'), o=Sum('quantity_out')))
-                for r in rows:
-                    wp[(r['warehouse_id'], r['product_id'])] = (r['i'], r['o'])
-            store['wp'] = wp
-
-            wpg = {}
-            if want_wpg:
-                rows = (base.filter(
-                    warehouse_id__in={w for w, _, _ in want_wpg},
-                    product_id__in={p for _, p, _ in want_wpg},
-                    godown_id__in={g for _, _, g in want_wpg},
-                ).values('warehouse_id', 'product_id', 'godown_id')
-                 .annotate(i=Sum('quantity_in'), o=Sum('quantity_out')))
-                for r in rows:
-                    wpg[(r['warehouse_id'], r['product_id'],
-                         r['godown_id'])] = (r['i'], r['o'])
-            store['wpg'] = wpg
-        except Exception:       # noqa: BLE001 - fall back, never break the page
-            store['wp'] = None
-            store['wpg'] = None
-        return store
+    def _location_stock(self, warehouse_id, godown_id):
+        """{str(product_id): on-hand} for one (warehouse, godown), computed ONCE
+        per page and cached on the serializer context — a page of purchase
+        requests shares a handful of locations, so this stays at a few grouped
+        queries per location instead of one aggregate per line."""
+        from .stock_calc import on_hand_by_product
+        store = ctx_store(self, '_pr_location_stock')
+        key = (warehouse_id, godown_id or None)
+        if key not in store:
+            store[key] = on_hand_by_product(warehouse_id, None, godown_id or None)
+        return store[key]
 
     def _ordered_total(self, obj):
         """Sum of quantity_ordered across this line's active-PO PO lines.
