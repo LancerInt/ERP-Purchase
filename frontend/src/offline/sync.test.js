@@ -63,7 +63,7 @@ describe('back-off after a failed pass', () => {
     // A success clears it.
     adapter.mockImplementation(async (config) => okResponse(config, {}));
     expect((await flushIfPending({ ignoreBackoff: true })).sent).toBe(3);
-    expect(getRetryState()).toEqual({ consecutiveFailures: 0, nextRetryAt: 0 });
+    expect(getRetryState()).toMatchObject({ consecutiveFailures: 0, nextRetryAt: 0 });
   });
 });
 
@@ -133,6 +133,23 @@ describe('flushOutbox', () => {
     expect(result).toEqual({ sent: 1, stoppedBy: 'offline' });
     const rows = await listOutbox();
     expect(rows.map((r) => [r.label, r.status])).toEqual([['Voice note', 'waiting'], ['Edit', 'waiting']]);
+    // The row that got no answer says so; the untried one does not.
+    expect(rows[0].lastError).toMatch(/No answer from the server/);
+    expect(rows[1].lastError).toBeNull();
+    // A network stop backs off like a server stop, and an automatic pass
+    // never runs back-to-back with the previous one.
+    expect(getRetryState().consecutiveFailures).toBe(1);
+    expect(await flushIfPending()).toBeNull();
+    expect(adapter).toHaveBeenCalledTimes(2);
+  });
+
+  it('never runs two automatic passes back-to-back, even after a success', async () => {
+    await queueThree();
+    adapter.mockImplementation(async (config) => okResponse(config, {}));
+    expect((await flushIfPending({ ignoreBackoff: true })).sent).toBe(3);
+    await queueThree();
+    expect(await flushIfPending()).toBeNull();                       // within MIN_AUTO_GAP_MS of the last pass
+    expect((await flushIfPending({ ignoreBackoff: true })).sent).toBe(3);   // manual / online event: immediate
   });
 
   it('stops on 401 so the session can be renewed first', async () => {

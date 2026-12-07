@@ -104,13 +104,16 @@ export function pickReplayHeaders(headers) {
 }
 
 // ── change notifications (badge counts, Outbox page) ─────────────────────
+// Listeners get the kind of change: 'enqueue' | 'update' | 'remove'. Only
+// 'enqueue' may trigger work (Background Sync registration) — reacting to
+// 'update' would loop, since every sync pass itself updates rows.
 const listeners = new Set();
 export function onOutboxChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-function notify() {
-  listeners.forEach((fn) => { try { fn(); } catch { /* listener error must not break the queue */ } });
+function notify(type) {
+  listeners.forEach((fn) => { try { fn(type); } catch { /* listener error must not break the queue */ } });
 }
 
 // ── CRUD ─────────────────────────────────────────────────────────────────
@@ -146,7 +149,7 @@ export async function enqueue({ id = null, method, url, data, headers, label, ki
     meta,
   };
   await dbPut(STORES.outbox, item);
-  notify();
+  notify('enqueue');
   return item;
 }
 
@@ -174,13 +177,13 @@ export async function outboxCounts(userKey = currentUserKey()) {
 
 export async function updateOutboxItem(item) {
   await dbPut(STORES.outbox, item);
-  notify();
+  notify('update');
   return item;
 }
 
 export async function removeOutboxItem(id) {
   const ok = await dbDelete(STORES.outbox, id);
-  notify();
+  notify('remove');
   return ok;
 }
 
@@ -207,6 +210,6 @@ export async function recoverStuckSending(userKey = currentUserKey()) {
       n += 1;
     }
   }
-  if (n) notify();
+  if (n) notify('update');
   return n;
 }

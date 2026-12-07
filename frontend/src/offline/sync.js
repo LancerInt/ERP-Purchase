@@ -31,14 +31,20 @@ const RETRY_INTERVAL_MS = 60 * 1000;
 export const BACKOFF_BASE_MS = 60 * 1000;
 export const BACKOFF_MAX_MS = 15 * 60 * 1000;
 
+// Automatic passes never run back-to-back: whatever wakes them (the minute
+// timer, a Background Sync message, a page), a new pass starts at least this
+// long after the previous one ended.
+export const MIN_AUTO_GAP_MS = 5000;
+
 let flushing = false;
 let loopTimer = null;
 let consecutiveFailures = 0;
 let nextRetryAt = 0;
+let lastPassEndedAt = 0;
 const syncListeners = new Set();
 
 export function getRetryState() {
-  return { consecutiveFailures, nextRetryAt };
+  return { consecutiveFailures, nextRetryAt, lastPassEndedAt };
 }
 
 function noteOutcome(result) {
@@ -55,6 +61,7 @@ export function _resetSyncForTests() {
   flushing = false;
   consecutiveFailures = 0;
   nextRetryAt = 0;
+  lastPassEndedAt = 0;
 }
 
 /** Subscribe to `{ item, response }` for every row that lands (toasts). */
@@ -122,6 +129,8 @@ export async function flushOutbox() {
         const status = err?.response?.status;
         if (isNetworkError(err)) {
           item.status = OUTBOX_STATUS.waiting;
+          item.lastStatus = null;
+          item.lastError = 'No answer from the server on the last attempt (network). Will retry.';
           await updateOutboxItem(item);
           stoppedBy = 'offline';
           break;
@@ -155,6 +164,7 @@ export async function flushOutbox() {
     }
   } finally {
     flushing = false;
+    lastPassEndedAt = Date.now();
     noteOutcome({ sent, stoppedBy });
     await refreshOutboxCounts();
     dispatch({
@@ -171,7 +181,7 @@ export async function flushOutbox() {
  */
 export async function flushIfPending({ ignoreBackoff = false } = {}) {
   if (browserOffline()) return null;
-  if (!ignoreBackoff && Date.now() < nextRetryAt) return null;
+  if (!ignoreBackoff && (Date.now() < nextRetryAt || Date.now() - lastPassEndedAt < MIN_AUTO_GAP_MS)) return null;
   const counts = await outboxCounts();
   if (counts.pending === 0) return null;
   return flushOutbox();

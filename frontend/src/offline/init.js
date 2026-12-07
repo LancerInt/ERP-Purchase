@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import store from '../store/index.js';
 import { setOnline } from '../store/slices/offlineSlice.js';
 import { startSyncLoop, flushIfPending, onSynced } from './sync.js';
-import { onOutboxChange, outboxCounts } from './outbox.js';
+import { onOutboxChange } from './outbox.js';
 import { registerServiceWorker, requestBackgroundSync } from './swRegister.jsx';
 import { startPrefetch } from './prefetch.js';
 import { pruneCache } from './readCache.js';
@@ -37,9 +37,10 @@ export function initOffline() {
 
   startSyncLoop();
   onSynced(({ item, response }) => toast.success(syncedMessage(item, response), { duration: 6000 }));
-  onOutboxChange(() => {
-    outboxCounts().then((c) => { if (c.pending > 0) requestBackgroundSync(); }).catch(() => {});
-  });
+  // Arm Background Sync only when something NEW is queued. Reacting to every
+  // change looped: a sync pass updates the rows it tries, which re-armed the
+  // sync, which woke the pass again — hundreds of attempts a minute.
+  onOutboxChange((type) => { if (type === 'enqueue') requestBackgroundSync(); });
 
   registerServiceWorker({ onFlushRequest: () => flushIfPending().catch(() => {}) });
   startPrefetch(store);

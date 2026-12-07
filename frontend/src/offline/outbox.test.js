@@ -4,7 +4,7 @@ import { freshIndexedDb, signInAs } from '../test/offlineUtils.js';
 import {
   serializeBody, deserializeBody, pickReplayHeaders, enqueue, listOutbox, outboxCounts,
   retryOutboxItem, discardOutboxItem, updateOutboxItem, recoverStuckSending, newClientId,
-  blobToArrayBuffer,
+  blobToArrayBuffer, onOutboxChange,
 } from './outbox.js';
 
 beforeEach(() => {
@@ -81,6 +81,18 @@ describe('queue operations', () => {
     await updateOutboxItem(a);
     expect(await recoverStuckSending()).toBe(1);
     expect((await listOutbox())[0].status).toBe('waiting');
+  });
+
+  it('tells listeners WHAT changed, so only a new row can arm Background Sync', async () => {
+    const seen = [];
+    const off = onOutboxChange((type) => seen.push(type));
+    const a = await enqueue({ method: 'POST', url: '/api/a/', data: {}, label: 'A' });
+    a.status = 'sending';
+    await updateOutboxItem(a);
+    await discardOutboxItem(a.id);
+    off();
+    await enqueue({ method: 'POST', url: '/api/b/', data: {}, label: 'B' });
+    expect(seen).toEqual(['enqueue', 'update', 'remove']);
   });
 
   it('makes v4 UUIDs', () => {
