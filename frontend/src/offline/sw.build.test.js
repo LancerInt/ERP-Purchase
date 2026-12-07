@@ -45,6 +45,8 @@ describe('production build: offline service worker', () => {
     expect(sw).toContain('SKIP_WAITING');          // update handshake (prompt mode)
     expect(sw).toContain('notificationclick');     // Web Push kept
     expect(sw).toContain('lancer-outbox');         // background sync tag
+    expect(sw).toContain('Offline copy not ready yet');   // fallback page when the shell is missing
+    expect(sw).toContain('lancer-offline-meta');   // first-install takeover flag
     // API denylisted from the shell route — the regex literal survives
     // minification as /^\/api\//, i.e. the escaped form.
     expect(sw.includes('\\/api\\/') || sw.includes('/api/')).toBe(true);

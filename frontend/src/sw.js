@@ -29,9 +29,61 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-// SPA navigations → the precached shell. API, media and Django admin never.
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), {
-  denylist: [/^\/api\//, /^\/media\//, /^\/admin\//, /^\/static\//],
+// ── First offline-capable worker takes over at once ─────────────────────
+// A device that enabled push earlier still has the OLD push-only worker
+// (no fetch handler) in control. In 'prompt' mode the new worker would sit
+// in "waiting" until every tab of the old one closes — on Android that can
+// be never, so the phone keeps showing the browser's offline page. There is
+// nothing to protect in that old worker, so the first offline-capable build
+// activates immediately; from then on a flag in a tiny cache makes every
+// later build wait for the "Reload" prompt as designed.
+const META_CACHE = 'lancer-offline-meta';
+const SHELL_FLAG = '/__lancer_offline_shell__';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(META_CACHE);
+      if (!(await cache.match(SHELL_FLAG))) await self.skipWaiting();
+    } catch (_e) { /* no Cache API → behave like an ordinary update */ }
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(META_CACHE);
+      await cache.put(SHELL_FLAG, new Response('1'));
+    } catch (_e) { /* ignore */ }
+  })());
+});
+
+// ── SPA navigations → the precached shell. API, media and Django admin never.
+// If the shell cannot be served (the first download never finished and the
+// network is gone too) answer with a plain page that says what to do, rather
+// than the browser's generic "You're offline".
+const OFFLINE_NOT_READY_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lancer ERP</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;
+font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;text-align:center}
+h1{font-size:20px;margin:0 0 8px}p{color:#475569;max-width:28rem;line-height:1.5;margin:0 auto}
+button{margin-top:18px;padding:10px 18px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:600;font-size:14px}</style>
+</head><body><div><h1>Offline copy not ready yet</h1>
+<p>Open the ERP once while you have internet and wait for the message “Offline copy saved”. After that it opens without internet.</p>
+<button onclick="location.reload()">Try again</button></div></body></html>`;
+
+const shellHandler = createHandlerBoundToURL('index.html');
+registerRoute(new NavigationRoute(async (params) => {
+  try {
+    return await shellHandler(params);
+  } catch (_e) {
+    return new Response(OFFLINE_NOT_READY_HTML, {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
+}, {
+  denylist: [/^\/api\//, /^\/media\//, /^\/admin\//, /^\/django-admin\//, /^\/static\//],
 }));
 
 // Same-origin uploaded media: cache-first, bounded.
