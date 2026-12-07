@@ -75,6 +75,15 @@ describe('first install vs later updates', () => {
   });
 });
 
+describe('precache', () => {
+  it('serves icon links that carry a cache-busting ?v= from the precache', async () => {
+    const { precacheAndRoute } = await import('workbox-precaching');
+    const [, options] = precacheAndRoute.mock.calls.at(-1);
+    expect(options.ignoreURLParametersMatching.some((re) => re.test('v'))).toBe(true);
+    expect(options.ignoreURLParametersMatching.some((re) => re.test('page'))).toBe(false);   // real query strings still matter
+  });
+});
+
 describe('navigations', () => {
   it('serves the precached shell and never touches API / media / admin paths', async () => {
     const res = await captured.navRoute.handler({});

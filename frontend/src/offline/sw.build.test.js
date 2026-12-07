@@ -58,5 +58,7 @@ describe('production build: offline service worker', () => {
     expect(fs.existsSync(path.join(outDir, 'bank-sw.js'))).toBe(true);
     const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(html).toContain('rel="manifest"');
+    expect(html).toContain('/favicon.svg?v=');   // icon cache-buster survives the build
+    expect(fs.existsSync(path.join(outDir, 'favicon.svg'))).toBe(true);
   });
 });

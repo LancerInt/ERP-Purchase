@@ -23,7 +23,11 @@ import { clientsClaim } from 'workbox-core';
 
 clientsClaim();
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST || []);
+// `?v=…` on icon links only busts the browser's favicon cache — serve the
+// precached file for it (online and offline) instead of falling through.
+precacheAndRoute(self.__WB_MANIFEST || [], {
+  ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
+});
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();

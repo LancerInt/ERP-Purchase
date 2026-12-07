@@ -2,14 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- `?v=` busts the browser's per-site favicon cache when the mark changes;
+         the service worker ignores that parameter when serving the file. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=teal" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- PWA: installable to the home screen, launches standalone (no
          browser chrome). Icons are the Lancer "L" mark in the brand teal
          (favicon.svg + the PNGs in /public share one geometry). -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=teal" />
     <meta name="theme-color" content="#1d6b5c" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

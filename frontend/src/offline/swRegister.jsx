@@ -38,6 +38,36 @@ export function showUpdateToast(apply) {
   );
 }
 
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;   // hourly while a tab stays open
+export const UPDATE_CHECK_MIN_GAP_MS = 5 * 60 * 1000;     // and on return to the tab, at most every 5 min
+
+/**
+ * Browsers only look for a new worker on navigation, so a tab left open all
+ * day never learned about a deploy and never showed the Reload prompt. Ask
+ * for an update check hourly and whenever the user comes back to the tab.
+ */
+export function watchForUpdates(registration, { intervalMs = UPDATE_CHECK_INTERVAL_MS, minGapMs = UPDATE_CHECK_MIN_GAP_MS } = {}) {
+  if (!registration || typeof registration.update !== 'function') return () => {};
+  let last = Date.now();
+  const check = () => {
+    last = Date.now();
+    try { Promise.resolve(registration.update()).catch(() => {}); } catch { /* ignore */ }
+  };
+  const timer = setInterval(check, intervalMs);
+  const onReturn = () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - last < minGapMs) return;
+    check();
+  };
+  document.addEventListener('visibilitychange', onReturn);
+  window.addEventListener('focus', onReturn);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', onReturn);
+    window.removeEventListener('focus', onReturn);
+  };
+}
+
 export function registerServiceWorker({ onFlushRequest } = {}) {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
@@ -52,6 +82,7 @@ export function registerServiceWorker({ onFlushRequest } = {}) {
         // Tell the user the download finished — until this shows, going
         // offline still gives the browser's "no internet" page.
         onOfflineReady() { showOfflineReadyToast(); },
+        onRegisteredSW(_swUrl, registration) { watchForUpdates(registration); },
         onRegisterError() { /* unsupported context — the app works online as before */ },
       });
     })

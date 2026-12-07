@@ -17,7 +17,7 @@ vi.mock('react-hot-toast', () => {
 });
 
 import toast from 'react-hot-toast';
-import { registerServiceWorker, OFFLINE_READY_MESSAGE } from './swRegister.jsx';
+import { registerServiceWorker, watchForUpdates, OFFLINE_READY_MESSAGE } from './swRegister.jsx';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,6 +43,31 @@ describe('registerServiceWorker', () => {
     await new Promise((r) => setTimeout(r, 0));
     captured.onNeedRefresh();
     expect(toast).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ id: 'sw-update-ready', duration: Infinity }));
+  });
+
+  it('checks for a new build hourly and when the user returns to the tab', async () => {
+    registerServiceWorker();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(typeof captured.onRegisteredSW).toBe('function');
+
+    vi.useFakeTimers();
+    try {
+      const registration = { update: vi.fn(() => Promise.resolve()) };
+      const stop = watchForUpdates(registration, { intervalMs: 1000, minGapMs: 500 });
+      vi.advanceTimersByTime(1000);
+      expect(registration.update).toHaveBeenCalledTimes(1);          // the hourly check
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(registration.update).toHaveBeenCalledTimes(1);          // too soon after the last check
+      vi.advanceTimersByTime(600);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(registration.update).toHaveBeenCalledTimes(2);          // back to the tab → check
+      stop();
+      vi.advanceTimersByTime(5000);
+      expect(registration.update).toHaveBeenCalledTimes(2);          // stopped
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('relays the worker\'s FLUSH_OUTBOX message to the app', () => {
