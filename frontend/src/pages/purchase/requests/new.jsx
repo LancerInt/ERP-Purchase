@@ -589,22 +589,20 @@ export default function CreatePurchaseRequest() {
               </CustomSelect>
             </div>
             {!isHidden('justification') && (
-            <div className={floatWrap}>
-              {/* flex-wrap: on a phone the language picker + mic + attach
-                  drop under the label instead of pushing Attach off-screen. */}
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-[2px]">
-                <label className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">Justification</label>
-                <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
+            <div className={`${floatWrap} col-span-2 lg:col-span-2 xl:col-span-3`}>
+              <label className={floatLabel}>Justification</label>
+              <div className="w-full flex items-center border border-slate-300 rounded-[6px] bg-white focus-within:ring-1 focus-within:ring-primary-500 focus-within:border-primary-500">
+                <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="flex-1 min-w-0 pt-[14px] pb-[3px] px-[7px] text-[11.5px] bg-transparent outline-none border-none" style={{ boxShadow: 'none' }} />
+                <div className="flex items-center gap-1 pr-[6px] shrink-0">
                   {!isReadOnly('justification') && (
                     <VoiceDictation compact onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
                   )}
-                  <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 px-1.5 py-[3px] text-[9px] font-semibold text-primary-600 border border-primary-300 rounded-[4px] hover:bg-primary-50 uppercase tracking-wide whitespace-nowrap shrink-0">
+                  <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 px-1.5 py-[2px] text-[9px] font-semibold text-primary-600 border border-primary-300 rounded-[4px] hover:bg-primary-50 uppercase tracking-wide whitespace-nowrap">
                     <Paperclip size={9} />
                     {pendingAttachments.length > 0 ? `${pendingAttachments.length}` : 'Attach'}
                   </button>
                 </div>
               </div>
-              <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="w-full border border-slate-300 rounded-[6px] px-[7px] py-[6px] text-[11.5px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white" />
             </div>
             )}
           </div>
