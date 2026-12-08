@@ -12,6 +12,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from common.concurrency import StaleUpdateCheckMixin
 from core.mixins import WarehouseScopedQuerysetMixin, check_geo_fence
 from rbac.permissions import HasModulePermission
+from .stock_service import post_transfer_stock, post_shifting_stock
 from .models import (
     StockDeclaration, OpeningStock,
     StockTransferDC, TransferLine,
@@ -340,6 +341,8 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
             t.status = 'CLOSED'
             fields.append('status')
         t.save(update_fields=fields)
+        if action_val == 'APPROVED':
+            post_transfer_stock(t)
         return Response(self.get_serializer(t).data)
 
     @action(detail=True, methods=['post'])
@@ -351,6 +354,7 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
                             status=status.HTTP_400_BAD_REQUEST)
         t.status = 'COMPLETED'
         t.save(update_fields=['status', 'updated_at'])
+        post_transfer_stock(t)
         return Response(self.get_serializer(t).data)
 
     @action(detail=True, methods=['post'])
@@ -486,6 +490,8 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
             s.status = 'CLOSED'
             fields.append('status')
         s.save(update_fields=fields)
+        if action_val == 'APPROVED':
+            post_shifting_stock(s)
         return Response(self.get_serializer(s).data)
 
 
