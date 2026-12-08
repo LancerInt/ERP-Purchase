@@ -152,14 +152,42 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Frontend is deployed separately on Vercel — no longer served from here
 WHITENOISE_ROOT = None
 STATICFILES_DIRS = []
-STORAGES = {
-    "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-    },
-}
+
+# --- Cloudflare R2 file storage (S3-compatible) ---
+_R2_ACCOUNT_ID = os.environ.get('R2_ACCOUNT_ID', '')
+_R2_ACCESS_KEY = os.environ.get('R2_ACCESS_KEY_ID', '')
+_R2_SECRET_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '')
+_R2_BUCKET = os.environ.get('R2_BUCKET_NAME', 'erp-purchase-files')
+
+if _R2_ACCESS_KEY and _R2_SECRET_KEY:
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+            "OPTIONS": {
+                "access_key": _R2_ACCESS_KEY,
+                "secret_key": _R2_SECRET_KEY,
+                "bucket_name": _R2_BUCKET,
+                "endpoint_url": f"https://{_R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
+                "default_acl": None,
+                "querystring_auth": True,
+                "file_overwrite": False,
+                "location": "",
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    MEDIA_URL = f"https://{_R2_ACCOUNT_ID}.r2.cloudflarestorage.com/{_R2_BUCKET}/"
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

@@ -4142,6 +4142,44 @@ class VendorCreditLine(BaseModel):
         return f"{self.credit.credit_no} - {item}"
 
 
+def _attachment_upload_path(instance, filename):
+    """Organize attachments: Module/DocNumber/filename.
+
+    e.g. PO/PO-TVP-26-27-0001/invoice.pdf
+         Receipt/RA-TVP-001/weighment.jpg
+    """
+    module = instance.module or 'misc'
+    record_id = instance.record_id
+    doc_no = 'unknown'
+
+    _model_map = {
+        'PR': ('PurchaseRequest', 'pr_no'),
+        'PO': ('PurchaseOrder', 'po_no'),
+        'RECEIPT': ('ReceiptAdvice', 'receipt_advice_no'),
+        'BILL': ('VendorBill', 'bill_no'),
+        'PAYMENT': ('PaymentMade', 'payment_no'),
+        'CREDIT': ('VendorCredit', 'credit_no'),
+        'RFQ': ('RFQHeader', 'rfq_no'),
+        'QUOTE': ('QuoteResponse', 'quote_ref_no'),
+        'REJECTION': ('MaterialRejection', 'rejection_no'),
+        'FREIGHT': ('FreightAdviceInbound', 'freight_no'),
+    }
+
+    if record_id and module in _model_map:
+        model_name, no_field = _model_map[module]
+        try:
+            Model = globals().get(model_name)
+            if Model:
+                row = Model.objects.filter(pk=record_id).values(no_field).first()
+                if row:
+                    doc_no = row.get(no_field, 'unknown') or 'unknown'
+        except Exception:
+            pass
+
+    safe_doc = str(doc_no).replace('/', '-')
+    return f'{module}/{safe_doc}/{filename}'
+
+
 class PurchaseAttachment(BaseModel):
     """File attachments for any purchase module document."""
 
@@ -4181,7 +4219,7 @@ class PurchaseAttachment(BaseModel):
     module = models.CharField(max_length=20, choices=MODULE_CHOICES, db_index=True)
     record_id = models.UUIDField(db_index=True, help_text="ID of the related record")
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='GENERAL', db_index=True)
-    file = models.FileField(upload_to='purchase/attachments/%Y/%m/')
+    file = models.FileField(upload_to=_attachment_upload_path)
     file_name = models.CharField(max_length=255)
     file_size = models.PositiveIntegerField(default=0, help_text="File size in bytes")
     file_type = models.CharField(max_length=100, blank=True, default='')
