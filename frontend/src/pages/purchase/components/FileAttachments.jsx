@@ -190,10 +190,13 @@ export default function FileAttachments({ module, recordId, category = 'GENERAL'
     }
   };
 
-  const allFiles = [
+  const allFilesRaw = [
     ...files.map(f => ({ ...f, source: 'server' })),
     ...pendingFiles.map((f, i) => ({ id: `pending-${i}`, file_name: f.name, file_size: f.size, source: 'pending', rawFile: f })),
   ];
+  const allFiles = showPreview && preview
+    ? allFilesRaw.filter(f => f.file_name !== preview.name)
+    : allFilesRaw;
 
   return (
     <div className={`bg-white rounded-lg border border-slate-200 ${compact ? 'p-2' : 'p-3.5 sm:p-5'} ${className || (compact ? '' : 'mt-4 sm:mt-6')}`}>
