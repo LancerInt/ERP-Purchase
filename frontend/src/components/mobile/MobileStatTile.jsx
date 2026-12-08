@@ -12,7 +12,7 @@ import { TrendingUp, TrendingDown } from 'lucide-react';
  * you need three across on tablets.
  */
 const VARIANT_STYLES = {
-  blue:    { grad: 'from-blue-500 to-blue-700',       icon: 'bg-white/15' },
+  blue:    { grad: 'from-primary-500 to-primary-700',  icon: 'bg-white/15' },
   emerald: { grad: 'from-emerald-500 to-emerald-700', icon: 'bg-white/15' },
   amber:   { grad: 'from-amber-500 to-orange-600',    icon: 'bg-white/15' },
   rose:    { grad: 'from-rose-500 to-rose-700',       icon: 'bg-white/15' },
