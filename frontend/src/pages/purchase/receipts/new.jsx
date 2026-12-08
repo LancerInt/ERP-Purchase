@@ -1934,17 +1934,6 @@ export default function CreateReceiptAdvice() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Weighment is the ONE mandatory part of a Purchase receipt — the Warehouse
-    // Coordinator can otherwise just upload photos.
-    {
-      const hasWeight = (weighmentDetails || []).some(w =>
-        [w.first_weight, w.second_weight, w.tare_weight].some(v => parseFloat(v) > 0));
-      const hasWeighmentPhoto = (pendingWeighmentAttachmentsRef.current || []).length > 0;
-      if (!hasWeight && !hasWeighmentPhoto) {
-        toast.error('Weighment is required — enter a weight or upload a weighment slip photo.');
-        return;
-      }
-    }
 
     // Validate quantities only on lines the operator actually filled; a
     // photo-only receipt (no typed lines) is allowed.

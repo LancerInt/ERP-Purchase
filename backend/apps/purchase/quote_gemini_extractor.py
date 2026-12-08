@@ -963,14 +963,8 @@ def extract_quote(file_bytes: bytes, filename: str) -> Dict[str, Any]:
     """
     mime = _guess_mime(filename)
 
-    # Locked to gemini-2.5-flash. Env vars cannot downgrade the model.
-    # If someone needs to override (e.g. testing on a key without Flash
-    # access), they can set GEMINI_QUOTE_PRIMARY_MODEL — but we ignore
-    # the generic GEMINI_PRIMARY_MODEL so local .env files set for the
-    # cheaper receipt/weighment extractors don't accidentally affect
-    # Quote extraction.
     model_name = (
-        os.environ.get('GEMINI_QUOTE_PRIMARY_MODEL') or 'gemini-2.5-flash'
+        os.environ.get('GEMINI_QUOTE_PRIMARY_MODEL') or 'gemini-2.5-flash-lite'
     ).strip()
 
     attempts: List[Dict[str, Any]] = []

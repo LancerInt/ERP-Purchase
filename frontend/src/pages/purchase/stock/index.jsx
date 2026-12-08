@@ -4,7 +4,7 @@
 // compact header, period filter and global company filter.
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Pencil, X, MinusCircle } from 'lucide-react';
+import { Pencil, X, MinusCircle, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
@@ -39,6 +39,7 @@ export default function Stock() {
   const [loading, setLoading] = useState(true);
   const [edit, setEdit] = useState(null);     // opening-stock editor
   const [issue, setIssue] = useState(null);   // issue / used editor
+  const [reorder, setReorder] = useState(null); // reorder level editor
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +98,20 @@ export default function Stock() {
     }
   };
 
+  const saveReorder = async (e) => {
+    e.preventDefault();
+    try {
+      await apiClient.post('/api/purchase/stock/', {
+        action: 'reorder', product: reorder.product_id, quantity: reorder.level || '',
+      });
+      toast.success('Reorder level saved.');
+      setReorder(null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Could not save reorder level.');
+    }
+  };
+
   const saveIssue = async (e) => {
     e.preventDefault();
     try {
@@ -135,7 +150,18 @@ export default function Stock() {
     { key: 'used', label: 'Used', sortable: true, align: 'right',
       render: (v) => Number(v) ? <span className="text-rose-600">{fmtQty(v)}</span> : '—' },
     { key: 'on_hand', label: 'On Hand', sortable: true, align: 'right',
-      render: (v) => <span className="font-semibold text-indigo-700">{fmtQty(v)}</span> },
+      render: (v, row) => {
+        const s = row.stock_status;
+        const cls = s === 'negative' ? 'font-semibold text-red-700' : s === 'low' ? 'font-semibold text-amber-600' : 'font-semibold text-indigo-700';
+        return (
+          <span className={`flex items-center justify-end gap-1 ${cls}`}>
+            {(s === 'negative' || s === 'low') && <AlertTriangle size={13} />}
+            {fmtQty(v)}
+          </span>
+        );
+      } },
+    { key: 'reorder_level', label: 'Reorder Level', sortable: true, align: 'right',
+      render: (v) => v ? fmtQty(v) : '—' },
     { key: 'is_used', label: 'Usage', sortable: true, align: 'center',
       render: (v) => v
         ? <span className="inline-block text-[10px] font-semibold rounded px-1.5 py-0.5 border bg-emerald-50 text-emerald-700 border-emerald-200">Used</span>
@@ -147,6 +173,9 @@ export default function Stock() {
           <button title="Record stock used / issued"
             onClick={(e) => { e.stopPropagation(); setIssue({ product_id: row.product_id, product: row.product, uom: row.uom, qty: '', date: asOf || todayISO(), note: '' }); }}
             className="text-slate-400 hover:text-rose-600"><MinusCircle size={14} /></button>
+          <button title="Set reorder level"
+            onClick={(e) => { e.stopPropagation(); setReorder({ product_id: row.product_id, product: row.product, level: row.reorder_level || '' }); }}
+            className={`hover:text-amber-600 ${row.reorder_level ? 'text-amber-500' : 'text-slate-400'}`}><AlertTriangle size={14} /></button>
           <button title="Set opening stock"
             onClick={(e) => { e.stopPropagation(); setEdit({ product_id: row.product_id, product: row.product, uom: row.uom, qty: row.opening || '', date: asOf || todayISO() }); }}
             className="text-slate-400 hover:text-indigo-600"><Pencil size={14} /></button>
@@ -259,6 +288,25 @@ export default function Stock() {
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setIssue(null)} className="px-3 h-9 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
               <button type="submit" className="px-4 h-9 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700">Record usage</button>
+            </div>
+          </form>
+        </div>
+      )}
+      {reorder && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setReorder(null)}>
+          <form onClick={(e) => e.stopPropagation()} onSubmit={saveReorder} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-slate-800">Reorder Level</h3>
+              <button type="button" onClick={() => setReorder(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <p className="text-sm text-slate-500 mb-2">{reorder.product}</p>
+            <p className="text-xs text-slate-400 mb-4">Set the minimum stock level. You'll get alerts when on-hand drops below this.</p>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Reorder level (minimum qty)</label>
+            <input type="number" step="any" min="0" value={reorder.level} onChange={(e) => setReorder({ ...reorder, level: e.target.value })}
+              className="w-full h-10 px-3 mb-4 rounded-lg border border-slate-300 text-sm" placeholder="0 (no alert)" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setReorder(null)} className="px-3 h-9 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
+              <button type="submit" className="px-4 h-9 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Save</button>
             </div>
           </form>
         </div>

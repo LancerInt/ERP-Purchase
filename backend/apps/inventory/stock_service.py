@@ -3,6 +3,7 @@ Shifting are closed or completed."""
 from datetime import date
 from django.db import transaction as db_transaction
 from .models import InventoryLedger
+from .stock_alerts import check_low_stock
 
 
 def post_transfer_stock(transfer):
@@ -47,6 +48,11 @@ def post_transfer_stock(transfer):
     if entries:
         with db_transaction.atomic():
             InventoryLedger.objects.bulk_create(entries)
+        seen = set()
+        for line in transfer.lines.all():
+            if line.product_id not in seen:
+                seen.add(line.product_id)
+                check_low_stock(line.product_id, transfer.from_warehouse_id)
 
 
 def post_shifting_stock(shifting):
@@ -90,3 +96,8 @@ def post_shifting_stock(shifting):
     if entries:
         with db_transaction.atomic():
             InventoryLedger.objects.bulk_create(entries)
+        seen = set()
+        for sp in shifting.products.all():
+            if sp.product_id not in seen:
+                seen.add(sp.product_id)
+                check_low_stock(sp.product_id, shifting.warehouse_id)

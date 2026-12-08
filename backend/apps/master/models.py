@@ -189,6 +189,10 @@ class Product(BaseModel):
         limit_choices_to={'template_type': 'QC_REPORT'}
     )
     uom = models.CharField(max_length=10, choices=UOM_CHOICES)
+    reorder_level = models.DecimalField(
+        max_digits=15, decimal_places=3, null=True, blank=True,
+        help_text="Minimum stock level. Alerts are sent when on-hand drops below this."
+    )
     # HSN/SAC code — optional; filled from Tally's stock-item master when a product
     # is created from the Reconcile flow, else left blank.
     hsn_code = models.CharField(max_length=20, blank=True, default='', db_index=True)
