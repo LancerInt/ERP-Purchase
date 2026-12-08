@@ -3,7 +3,7 @@ import CustomSelect from "@/components/ui/CustomSelect";
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Plus, Trash2, Paperclip } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import apiClient from '../../../utils/api.js';
@@ -441,6 +441,10 @@ export default function CreatePurchaseRequest() {
           { offline: { queue: true, label: 'Purchase Request attachment', kind: 'purchase-request-attachment' } });
       }
 
+      if (voiceAudioFiles.length > 0) {
+        await uploadPendingFiles('PR', prId, voiceAudioFiles, 'VOICE_NOTE');
+      }
+
       if (queued) {
         // The detail page cannot load a record the server has not seen yet —
         // land on the list; the Outbox badge shows it waiting.
@@ -595,12 +599,8 @@ export default function CreatePurchaseRequest() {
                 <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="flex-1 min-w-0 pt-[14px] pb-[3px] px-[7px] text-[11.5px] bg-transparent outline-none border-none" style={{ boxShadow: 'none' }} />
                 <div className="flex items-center gap-1 pr-[6px] shrink-0">
                   {!isReadOnly('justification') && (
-                    <VoiceDictation compact onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
+                    <VoiceDictation compact hideLangPicker onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
                   )}
-                  <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 px-1.5 py-[2px] text-[9px] font-semibold text-primary-600 border border-primary-300 rounded-[4px] hover:bg-primary-50 uppercase tracking-wide whitespace-nowrap">
-                    <Paperclip size={9} />
-                    {pendingAttachments.length > 0 ? `${pendingAttachments.length}` : 'Attach'}
-                  </button>
                 </div>
               </div>
             </div>

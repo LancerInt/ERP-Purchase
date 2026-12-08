@@ -17,7 +17,7 @@ const LANGUAGES = [
   { code: 'pa-IN', label: 'ਪੰਜਾਬੀ', name: 'Punjabi' },
 ];
 
-export default function VoiceDictation({ onText, onAudio, disabled = false, compact = false }) {
+export default function VoiceDictation({ onText, onAudio, disabled = false, compact = false, hideLangPicker = false }) {
   const [lang, setLang] = useState('en-IN');
   const [state, setState] = useState('idle');
   const recognitionRef = useRef(null);
@@ -129,6 +129,7 @@ export default function VoiceDictation({ onText, onAudio, disabled = false, comp
 
   return (
     <div className={`inline-flex items-center ${compact ? 'gap-0.5' : 'gap-1'}`}>
+      {!hideLangPicker && (
       <CustomSelect
         value={lang}
         onChange={(e) => setLang(e.target.value)}
@@ -140,6 +141,7 @@ export default function VoiceDictation({ onText, onAudio, disabled = false, comp
       >
         {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
       </CustomSelect>
+      )}
       <button
         type="button"
         onClick={toggle}
