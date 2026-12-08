@@ -51,29 +51,70 @@ from .selectors import (
 from .quote_parser import QuoteParser
 
 
-def _convert_image_to_pdf(att):
-    """Convert image attachment (jpg/png/webp) to PDF in-place using Pillow."""
+def _compress_and_convert(att):
+    """Compress image/PDF attachments before storing.
+
+    Images: resize to max 1200px wide, compress JPEG quality, convert to PDF.
+    PDFs: re-render pages at reduced quality to shrink file size.
+    Target: keep each file well under 500KB.
+    """
     ext = (att.file_name or '').rsplit('.', 1)[-1].lower()
-    if ext not in ('jpg', 'jpeg', 'png', 'webp'):
-        return
-    try:
-        from PIL import Image as PILImage
-        from io import BytesIO
-        from django.core.files.base import ContentFile
-        att.file.seek(0)
-        img = PILImage.open(att.file)
-        if img.mode in ('RGBA', 'P', 'LA'):
-            img = img.convert('RGB')
-        buf = BytesIO()
-        img.save(buf, format='PDF')
-        pdf_name = att.file_name.rsplit('.', 1)[0] + '.pdf'
-        att.file.save(pdf_name, ContentFile(buf.getvalue()), save=False)
-        att.file_name = pdf_name
-        att.file_size = buf.tell()
-        att.file_type = 'application/pdf'
-        att.save(update_fields=['file', 'file_name', 'file_size', 'file_type'])
-    except Exception:
-        pass
+
+    if ext in ('jpg', 'jpeg', 'png', 'webp'):
+        try:
+            from PIL import Image as PILImage
+            from io import BytesIO
+            from django.core.files.base import ContentFile
+            att.file.seek(0)
+            img = PILImage.open(att.file)
+            if img.mode in ('RGBA', 'P', 'LA'):
+                img = img.convert('RGB')
+            max_w = 1200
+            if img.width > max_w:
+                ratio = max_w / img.width
+                img = img.resize((max_w, int(img.height * ratio)), PILImage.LANCZOS)
+            buf = BytesIO()
+            img.save(buf, format='PDF', resolution=72.0)
+            pdf_name = att.file_name.rsplit('.', 1)[0] + '.pdf'
+            att.file.save(pdf_name, ContentFile(buf.getvalue()), save=False)
+            att.file_name = pdf_name
+            att.file_size = buf.tell()
+            att.file_type = 'application/pdf'
+            att.save(update_fields=['file', 'file_name', 'file_size', 'file_type'])
+        except Exception:
+            pass
+
+    elif ext == 'pdf':
+        try:
+            import fitz
+            from io import BytesIO
+            from django.core.files.base import ContentFile
+            att.file.seek(0)
+            doc = fitz.open(stream=att.file.read(), filetype='pdf')
+            if len(doc) == 0:
+                doc.close()
+                return
+            new_doc = fitz.open()
+            for page in doc:
+                pix = page.get_pixmap(dpi=120)
+                img_doc = fitz.open()
+                img_page = img_doc.new_page(width=pix.width, height=pix.height)
+                img_page.insert_image(img_page.rect, pixmap=pix)
+                new_doc.insert_pdf(img_doc)
+                img_doc.close()
+            doc.close()
+            buf = BytesIO()
+            new_doc.save(buf, garbage=4, deflate=True)
+            new_doc.close()
+            compressed = buf.getvalue()
+            att.file.seek(0, 2)
+            original_size = att.file.tell()
+            if len(compressed) < original_size:
+                att.file.save(att.file_name, ContentFile(compressed), save=False)
+                att.file_size = len(compressed)
+                att.save(update_fields=['file', 'file_size'])
+        except Exception:
+            pass
 
 
 def get_user_role_name(user):
@@ -9124,7 +9165,7 @@ class PurchaseAttachmentViewSet(viewsets.ModelViewSet):
             file_type=f.content_type or '',
             uploaded_by=self.request.user,
         )
-        _convert_image_to_pdf(serializer.instance)
+        _compress_and_convert(serializer.instance)
 
     def perform_destroy(self, instance):
         self._check_pr_editable(instance.module, str(instance.record_id))

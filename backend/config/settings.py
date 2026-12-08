@@ -169,6 +169,7 @@ if _R2_ACCESS_KEY and _R2_SECRET_KEY:
                 "bucket_name": _R2_BUCKET,
                 "endpoint_url": f"https://{_R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
                 "default_acl": None,
+                "signature_version": "s3v4",
                 "querystring_auth": True,
                 "file_overwrite": False,
                 "location": "",
