@@ -3487,10 +3487,7 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
             )
             email.content_subtype = 'html'
             email.attach(f'{po.po_no}.pdf', pdf_buffer.read(), 'application/pdf')
-            try:
-                email.send(fail_silently=False)
-            except Exception:
-                pass  # No SMTP configured — mark as sent anyway for local testing
+            email.send(fail_silently=False)
 
             log.email_sent = True
             log.sent_at = timezone.now()

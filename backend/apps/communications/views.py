@@ -128,17 +128,39 @@ def send_rfq_emails(request):
             subject = subject.replace('{{' + key + '}}', str(val))
             body = body.replace('{{' + key + '}}', str(val))
 
+        recipient = vendor.contact_email
+        email_status = 'FAILED'
+        error_msg = ''
+        if recipient:
+            try:
+                from django.core.mail import send_mail as django_send_mail
+                from django.conf import settings as djsettings
+                django_send_mail(
+                    subject=subject,
+                    message='',
+                    from_email=djsettings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[recipient],
+                    html_message=body,
+                    fail_silently=False,
+                )
+                email_status = 'SENT'
+            except Exception as e:
+                error_msg = str(e)
+        else:
+            error_msg = 'No vendor email address'
+
         EmailLog.objects.create(
             rfq=rfq,
             template=template,
             vendor=vendor,
-            to_email=vendor.contact_email or 'no-email@example.com',
+            to_email=recipient or 'no-email@example.com',
             subject=subject,
             body_html=body,
-            status='SENT',
+            status=email_status,
             created_by=request.user,
         )
-        sent.append(vendor.vendor_name)
+        if email_status == 'SENT':
+            sent.append(vendor.vendor_name)
 
     return Response({
         'message': f'RFQ emails sent to {len(sent)} vendor(s)',
@@ -149,8 +171,10 @@ def send_rfq_emails(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def resolved_sender(request):
+    from django.conf import settings as djsettings
+    email = getattr(djsettings, 'DEFAULT_FROM_EMAIL', '') or ''
     return Response({
-        'email': 'purchase@company.com',
+        'email': email,
         'name': 'Purchase Department',
-        'is_configured': True,
+        'is_configured': bool(email and getattr(djsettings, 'EMAIL_HOST_PASSWORD', '')),
     })
