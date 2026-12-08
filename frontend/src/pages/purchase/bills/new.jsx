@@ -515,11 +515,14 @@ export default function CreateVendorBill() {
       />
       <div className="bg-white rounded-lg border border-slate-200 p-2.5 sm:p-3">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-2.5">
+          <EditGate canEdit={editable} className="space-y-2">
+          <div className="lg:grid lg:grid-cols-[1fr_260px] lg:gap-3">
+          {/* ── LEFT COLUMN ── */}
+          <div className="space-y-2 min-w-0">
           {/* Bill Details */}
           <div>
-            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Bill Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-2.5 gap-y-1.5">
+            <h3 className="text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b">Bill Details</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-x-2 gap-y-1">
               {!isHidden('receipt_advice') && (
               <div>
                 <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
@@ -594,15 +597,15 @@ export default function CreateVendorBill() {
             }
             if (!message) return null;
             return (
-              <div className="bg-amber-50 border-l-3 border-amber-400 px-2.5 py-1.5 rounded-r-lg">
-                <p className="text-xs font-semibold text-amber-800">{message}</p>
+              <div className="bg-amber-50 border-l-2 border-amber-400 px-2 py-1 rounded-r">
+                <p className="text-[11px] font-medium text-amber-800">{message}</p>
               </div>
             );
           })()}
 
           {/* Line Items */}
           <div>
-            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Line Items</h3>
+            <h3 className="text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b">Line Items</h3>
             <div className="overflow-x-auto ios-scroll">
               <table className="w-full text-xs">
                 <thead>
@@ -719,40 +722,42 @@ export default function CreateVendorBill() {
             remarks={chargesRemarks}
             onChange={({ charges, remarks }) => { setAdditionalCharges(charges); setChargesRemarks(remarks); }}
           />
+          </div>{/* end LEFT COLUMN */}
 
+          {/* ── RIGHT COLUMN (sticky summary sidebar) ── */}
+          <div className="mt-2 lg:mt-0">
+            <div className="lg:sticky lg:top-2 space-y-2">
           {/* Summary */}
-          <div>
+          <div className="bg-slate-50/80 border border-slate-200 rounded-lg p-2.5">
             <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Summary</h3>
-            <div className="max-w-xs ml-auto space-y-1 text-xs">
+            <div className="space-y-1 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-600">Subtotal:</span>
+                <span className="text-slate-500">Subtotal</span>
                 <span className="font-medium tabular-nums">{'\u20B9'}{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-red-600">
-                <span>Discount:</span>
+                <span>Discount</span>
                 <span className="tabular-nums">-{'\u20B9'}{totalDiscount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Tax:</span>
+                <span className="text-slate-500">Tax</span>
                 <span className="tabular-nums">{'\u20B9'}{totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
               {chargesTotal > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Additional Charges:</span>
+                  <span className="text-slate-500">Charges</span>
                   <span className="tabular-nums">{'\u20B9'}{chargesTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
-              <div className="flex justify-between pt-1.5 border-t border-slate-300 text-sm font-bold">
-                <span>Total:</span>
+              <div className="flex justify-between pt-1.5 border-t border-slate-300 font-bold text-sm">
+                <span>Total</span>
                 <span className="tabular-nums">{'\u20B9'}{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
           </div>
 
-          {/* Notes & Attachments — single row */}
-          <div>
-            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Notes & Attachments</h3>
-            <div className="grid grid-cols-3 gap-2.5">
+          {/* Notes & Attachments — stacked in sidebar */}
+          <div className="space-y-1.5">
               {!isHidden('terms_and_conditions') && (
               <div>
                 <label className={labelClass}>Terms & Conditions</label>
@@ -769,11 +774,11 @@ export default function CreateVendorBill() {
                 <label className={labelClass}>Attachments</label>
                 <FileAttachments module="BILL" recordId={null} compact onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
                 {receiptAttachments.length > 0 && (
-                  <div className="mt-1.5 space-y-1">
+                  <div className="mt-1 space-y-0.5">
                     <p className="text-[10px] font-semibold text-blue-700">From Receipt ({receiptAttachments.length})</p>
                     {receiptAttachments.map(f => (
-                      <div key={f.id} className="flex items-center gap-1.5 text-[10px]">
-                        <FileText size={11} className="text-blue-600 shrink-0" />
+                      <div key={f.id} className="flex items-center gap-1 text-[10px]">
+                        <FileText size={10} className="text-blue-600 shrink-0" />
                         <span className="truncate text-slate-700" title={f.file_name}>{f.file_name}</span>
                         <a href={f.file} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline shrink-0">View</a>
                       </div>
@@ -781,15 +786,18 @@ export default function CreateVendorBill() {
                   </div>
                 )}
               </div>
-            </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2.5 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">
+          {/* Action buttons */}
+          <div className="flex flex-col gap-1.5 pt-2 border-t">
+            <button type="submit" disabled={isLoading} className="w-full px-4 py-2 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Save Bill'}
             </button>
+            <button type="button" onClick={() => navigate(-1)} className="w-full px-4 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           </div>
+            </div>
+          </div>{/* end RIGHT COLUMN */}
+          </div>{/* end 2-col grid */}
           </EditGate>
         </form>
       </div>
