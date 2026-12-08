@@ -594,8 +594,10 @@ export default function PurchaseRequestList() {
             return map[s] || { label: s, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
           },
           fields: (row) => [
-            { label: 'Priority',  value: row.priority },
-            { label: 'RFQ',       value: row.linked_rfq_no || (row.allow_rfq_skip ? 'Skip allowed' : null) },
+            { label: 'Priority',    value: row.priority },
+            { label: 'Type',        value: row.requirement_type_display || row.requirement_type },
+            { label: 'Products',    value: Array.isArray(row.product_names) ? row.product_names.join(', ') : row.product_names },
+            { label: 'Required by', value: row.required_by_date ? formatDate(row.required_by_date) : null },
           ],
           actions: (row) => [
             { icon: Eye, label: 'View', cls: 'text-blue-700 hover:bg-blue-50', onClick: () => navigate(`/purchase/requests/${row.id}`) },

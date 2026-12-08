@@ -28,7 +28,7 @@ export default function MobileFAB({
   ariaLabel,
 }) {
   const gradients = {
-    primary: 'from-blue-500 to-blue-700 shadow-blue-500/30',
+    primary: 'from-primary-500 to-primary-700 shadow-primary-500/30',
     success: 'from-emerald-500 to-emerald-700 shadow-emerald-500/30',
     danger:  'from-red-500 to-red-700 shadow-red-500/30',
   };

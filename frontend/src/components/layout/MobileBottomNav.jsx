@@ -175,7 +175,7 @@ export default function MobileBottomNav() {
               )}
             </button>
             <button onClick={() => go('/profile')} className="p-0.5 rounded-full active:opacity-80" aria-label="Profile">
-              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white text-xs font-semibold flex items-center justify-center shadow-sm">
+              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-white text-xs font-semibold flex items-center justify-center shadow-sm">
                 {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
               </span>
             </button>

@@ -114,7 +114,7 @@ export default function ProfilePage() {
 
       <div className="space-y-4 sm:space-y-6 max-w-3xl">
         {/* Identity card — gradient banner with avatar + name + email + role pill */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 text-white">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-br from-primary-600 via-primary-700 to-primary-800 text-white">
           {/* Decorative blobs for depth */}
           <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/10" aria-hidden="true" />
           <div className="absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-white/5" aria-hidden="true" />

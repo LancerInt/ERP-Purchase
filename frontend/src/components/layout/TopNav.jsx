@@ -228,17 +228,17 @@ export default function TopNav() {
         <div className="absolute left-3 top-full mt-1 w-[640px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 bg-white shadow-2xl p-4 z-40">
           <h3 className="font-bold text-slate-800 text-sm font-[Space_Grotesk]">All modules</h3>
           <p className="text-[12px] text-slate-500 mb-3">Pick a module — its pages fill the top nav.</p>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
             {sections.map((s) => {
               const Ic = s.groupIcon;
               const on = s.id === activeSection?.id;
               const first = sectionLanding(s);
               return (
                 <button key={s.id} onClick={() => go(first)}
-                  className={`rounded-xl border p-4 text-center transition ${on ? 'border-primary-500 bg-primary-50' : 'border-slate-200 hover:border-primary-300 hover:shadow-md'}`}>
-                  <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary-700 grid place-items-center mx-auto mb-2">{Ic && <Ic size={20} />}</div>
-                  <div className="text-[13px] font-semibold text-slate-800">{s.label}</div>
-                  <div className="text-[10.5px] text-slate-400 truncate">{s.items.length} page{s.items.length !== 1 ? 's' : ''}</div>
+                  className={`rounded-xl border p-3 text-center transition ${on ? 'border-primary-500 bg-primary-50' : 'border-slate-200 hover:border-primary-300 hover:shadow-md'}`}>
+                  <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary-700 grid place-items-center mx-auto mb-1.5">{Ic && <Ic size={18} />}</div>
+                  <div className="text-[12px] font-semibold text-slate-800 leading-tight">{s.label}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{s.items.length} page{s.items.length !== 1 ? 's' : ''}</div>
                 </button>
               );
             })}
