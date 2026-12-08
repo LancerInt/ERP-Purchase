@@ -334,8 +334,14 @@ export default function CreatePurchaseRequest() {
         if (payload[k] === null || payload[k] === '') delete payload[k];
       });
 
-      // 1. Create PR
-      const res = await apiClient.post('/api/purchase/requests/', payload);
+      // 1. Create PR. Offline-capable: with no network the PR is saved on this
+      //    device with its own id (number pending) and replayed when back
+      //    online; the line/attachment requests below queue behind it and
+      //    already point at that id — see src/offline.
+      const res = await apiClient.post('/api/purchase/requests/', payload, {
+        offline: { queue: true, label: 'Purchase Request', kind: 'purchase-request' },
+      });
+      const queued = !!res.offlineQueued;
       const prId = res.data.id;
       const prNo = res.data.pr_no || '';
 
@@ -416,7 +422,9 @@ export default function CreatePurchaseRequest() {
             uom: line.uom || 'KG',
             description_override: line.description || '',
           };
-          await apiClient.post(`/api/purchase/requests/${prId}/add-line/`, linePayload);
+          await apiClient.post(`/api/purchase/requests/${prId}/add-line/`, linePayload, {
+            offline: { queue: true, label: 'Purchase Request line', kind: 'purchase-request-line', clientId: false },
+          });
           linesAdded++;
         } catch (lineErr) {
           const errDetail = lineErr.response?.data;
@@ -427,9 +435,18 @@ export default function CreatePurchaseRequest() {
       }
 
       if (pendingAttachments.length > 0) {
-        await uploadPendingFiles('PR', prId, pendingAttachmentsRef.current);
+        // No geo-fence coords for PR attachments (5th arg); offline queue options are the 6th.
+        await uploadPendingFiles('PR', prId, pendingAttachmentsRef.current, 'GENERAL', null,
+          { offline: { queue: true, label: 'Purchase Request attachment', kind: 'purchase-request-attachment' } });
       }
 
+      if (queued) {
+        // The detail page cannot load a record the server has not seen yet —
+        // land on the list; the Outbox badge shows it waiting.
+        toast.success(`Purchase Request saved on this device with ${validLines.length} line items. It syncs when you're back online (PR number pending).`, { duration: 7000 });
+        navigate('/purchase/requests');
+        return;
+      }
       toast.success(`Purchase Request ${prNo} created with ${validLines.length} line items!`);
       navigate(`/purchase/requests/${prId}`);
     } catch (error) {
@@ -587,9 +604,11 @@ export default function CreatePurchaseRequest() {
             </div>
             {!isHidden('justification') && (
             <div className={floatWrap}>
-              <div className="flex items-center justify-between mb-[2px]">
+              {/* flex-wrap: on a phone the language picker + mic + attach
+                  drop under the label instead of pushing Attach off-screen. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-[2px]">
                 <label className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">Justification</label>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
                   {!isReadOnly('justification') && (
                     <VoiceDictation compact onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
                   )}

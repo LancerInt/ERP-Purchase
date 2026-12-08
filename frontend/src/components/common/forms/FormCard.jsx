@@ -47,12 +47,14 @@ function Section({ title, description, children, className = '' }) {
 
 function Grid({ cols = 3, children, className = '' }) {
   // Static lookup so Tailwind sees every class at build time.
+  // Phones get one field per row (two selects side by side on a 390px screen
+  // truncate their own labels); the multi-column layout starts at sm.
   const colsCls = {
     1: 'grid-cols-1',
-    2: 'grid-cols-2',
-    3: 'grid-cols-2 lg:grid-cols-3',
-    4: 'grid-cols-2 lg:grid-cols-4',
-  }[cols] || 'grid-cols-2 lg:grid-cols-3';
+    2: 'grid-cols-1 sm:grid-cols-2',
+    3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+    4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+  }[cols] || 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
     <div className={`grid ${colsCls} gap-x-3 sm:gap-x-4 gap-y-3 sm:gap-y-4 ${className}`}>

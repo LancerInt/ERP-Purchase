@@ -2130,31 +2130,43 @@ export default function CreateReceiptAdvice() {
         loading_unloading_wages: wageLines.filter(l => l.contractor_vendor).map(l => cleanFormData(l)),
       };
       if (import.meta.env.DEV) console.log('[CreateReceiptAdvice] payload:', payload);
-      const res = await apiClient.post('/api/purchase/receipts/', payload);
+      // Offline-capable: with no network the receipt is saved on this device
+      // with its own id (GRN number pending) and replayed when back online;
+      // the attachment uploads below queue behind it — see src/offline.
+      const res = await apiClient.post('/api/purchase/receipts/', payload, {
+        offline: { queue: true, label: 'Receipt Advice (GRN)', kind: 'receipt' },
+      });
+      const queued = !!res.offlineQueued;
       const newId = res.data?.id;
+      const attachOpts = { offline: { queue: true, label: 'Receipt attachment', kind: 'receipt-attachment' } };
 
       let coords = null;
       try { coords = await getLocation(); } catch { /* user already notified */ }
       if (pendingTransportAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingTransportAttachmentsRef.current, 'TRANSPORT', coords);
+        await uploadPendingFiles('RECEIPT', newId, pendingTransportAttachmentsRef.current, 'TRANSPORT', coords, attachOpts);
       }
       if (pendingWeighmentAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingWeighmentAttachmentsRef.current, 'WEIGHMENT', coords);
+        await uploadPendingFiles('RECEIPT', newId, pendingWeighmentAttachmentsRef.current, 'WEIGHMENT', coords, attachOpts);
       }
       if (pendingAttachments.length > 0 && newId) {
-        await uploadPendingFiles('RECEIPT', newId, pendingAttachmentsRef.current, 'GENERAL', coords);
+        await uploadPendingFiles('RECEIPT', newId, pendingAttachmentsRef.current, 'GENERAL', coords, attachOpts);
       }
       for (const pk of packingLines) {
         if (pk.condition === 'DAMAGED' && pk._damageFiles?.length > 0 && newId) {
-          await uploadPendingFiles('RECEIPT', newId, pk._damageFiles, 'DAMAGE_PROOF', coords);
+          await uploadPendingFiles('RECEIPT', newId, pk._damageFiles, 'DAMAGE_PROOF', coords, attachOpts);
         }
       }
       for (const rl of receiptLines) {
         if (rl._deviationFiles?.length > 0 && newId) {
-          await uploadPendingFiles('RECEIPT', newId, rl._deviationFiles, 'DEVIATION_PROOF', coords);
+          await uploadPendingFiles('RECEIPT', newId, rl._deviationFiles, 'DEVIATION_PROOF', coords, attachOpts);
         }
       }
 
+      if (queued) {
+        toast.success("Receipt saved on this device. It syncs when you're back online (GRN number pending).", { duration: 7000 });
+        navigate('/purchase/receipts');
+        return;
+      }
       toast.success('Receipt Advice created successfully!');
       const adn = res.data?.auto_debit_note;
       if (adn?.credit_no) {

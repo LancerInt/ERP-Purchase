@@ -8,6 +8,7 @@ import App from './App.jsx';
 import { isStaleBundleError, recoverFromStaleBundle, tidyStaleBundleParam } from './utils/staleBundle.js';
 import { initSentry } from './utils/sentry.js';
 import { applyTheme, getTheme } from './hooks/useTheme.js';
+import { initOffline } from './offline/init.js';
 import './styles/globals.css';
 
 // Apply the saved accent theme before first paint (no flash of the default).
@@ -19,6 +20,10 @@ initSentry();
 
 // Inject store into api client (breaks circular dependency)
 setStore(store);
+
+// Offline mode: online/offline mirroring, outbox sync loop, service worker
+// (offline shell + "update ready" prompt), background prefetch, cache pruning.
+initOffline();
 
 // -- Stale-bundle recovery, app-wide --------------------------------------
 // Every lazy route is a hashed chunk, and a deploy deletes the old ones. A tab

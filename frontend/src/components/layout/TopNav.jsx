@@ -8,13 +8,14 @@
  */
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { LayoutGrid, ChevronDown, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { LayoutGrid, ChevronDown, ChevronLeft, ChevronRight, LogOut, Bell } from 'lucide-react';
 import { NAV_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import usePermissions from '../../hooks/usePermissions.js';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { signOut } from '../../store/slices/authSlice.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import NavLayoutSwitcher from '../common/NavLayoutSwitcher.jsx';
+import OutboxBadge from '../common/OutboxBadge.jsx';
 
 // Resolve the sections/items the current user may see — mirrors Sidebar.
 function useVisibleSections() {
@@ -46,7 +47,14 @@ export default function TopNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const { user, isAdmin, isSuperuser, role } = usePermissions();
+  // The logged-in user comes from the auth store — the SAME source the
+  // Sidebar's user block reads. usePermissions() carries role/flags only (no
+  // `user`), so reading it from there left the name as a permanent "User".
+  const user = useSelector((state) => state.auth?.user);
+  // Unread bell count — the same store slice the Sidebar's pinned bell and the
+  // mobile bottom nav read (MainLayout keeps it polled).
+  const unreadCount = useSelector((state) => state.notifications?.unreadCount ?? 0);
+  const { isAdmin, isSuperuser, role } = usePermissions();
   const sections = useVisibleSections();
 
   const isActivePath = (path) => path && (location.pathname === path || location.pathname.startsWith(path + '/'));
@@ -119,9 +127,11 @@ export default function TopNav() {
         </button>
         <div className="w-8 h-8 rounded-lg bg-primary-600 grid place-items-center text-white font-bold shrink-0">L</div>
         {activeSection && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            {SectionIcon && <SectionIcon size={15} className="text-slate-400" />}
-            <span className="font-bold text-slate-800 text-sm whitespace-nowrap">{activeSection.label}</span>
+          <div className="flex items-center gap-1.5 shrink min-w-0 max-w-[9rem] sm:max-w-none">
+            {SectionIcon && <SectionIcon size={15} className="text-slate-400 shrink-0" />}
+            {/* Truncates on phones ("EXPENSES" → "EXPEN…") instead of
+                shoving the page tabs and the right-hand cluster off-screen. */}
+            <span className="font-bold text-slate-800 text-sm whitespace-nowrap truncate">{activeSection.label}</span>
           </div>
         )}
 
@@ -168,7 +178,31 @@ export default function TopNav() {
         {/* Appearance switchers + the logged-in user + logout (no sidebar in
             this mode, so the user block the sidebar shows at its foot lives
             here instead — same name + role, click to open the profile). */}
-        <ThemeSwitcher />
+        {/* Notifications bell — the Sidebar pins it at the top of its rail; in
+            this layout it lives in the right cluster, so it is on every page
+            here too. Red badge = unread count, like the Sidebar's. */}
+        <button
+          type="button"
+          onClick={() => navigate('/notifications')}
+          title={unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications'}
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          className={`relative w-9 h-9 grid place-items-center rounded-lg shrink-0 transition
+            ${isActivePath('/notifications') ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+        >
+          <Bell size={18} strokeWidth={isActivePath('/notifications') ? 2 : 1.6} />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9.5px] font-bold text-white bg-red-500 rounded-full">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </button>
+        {/* Offline / outbox state — hidden when online with nothing waiting. */}
+        <OutboxBadge />
+        {/* Appearance controls are desktop affordances; on a phone the row
+            needs the width for the bell, the user and the logout. */}
+        <div className="hidden sm:contents">
+          <ThemeSwitcher />
+        </div>
         <NavLayoutSwitcher className="hidden sm:inline-flex" />
         <button onClick={() => navigate('/profile')} title={`${user?.name || 'User'} — view profile`}
           className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 shrink-0 max-w-[200px]">

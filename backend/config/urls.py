@@ -181,6 +181,11 @@ urlpatterns = [
     # Communications (email templates, logs, sending)
     path('api/communications/', include('communications.urls')),
 
+    # In-app notifications + Web Push — the bell, the Notifications page and
+    # the per-device push toggle. Was installed + migrated but never mounted,
+    # so every user got 404 here.
+    path('api/notifications/', include('notifications.urls')),
+
     # Purchase extra views (non-router)
     path('api/purchase/items/', PurchaseItemsView.as_view(), name='purchase-items'),
     path('api/purchase/dashboard/', PurchaseDashboardView.as_view(), name='purchase-dashboard'),

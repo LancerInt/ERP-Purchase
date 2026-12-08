@@ -41,7 +41,7 @@ function Party({ title, data = {}, tone }) {
   return (
     <div className={`p-3 sm:p-4 rounded-lg border min-w-0 ${tones.box}`}>
       <h4 className={`text-xs sm:text-sm font-semibold mb-2.5 ${tones.title}`}>{title}</h4>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
         {!hidden.name && <Field label="Name">{data.name}</Field>}
         {!hidden.gstin && <Field label="GST No">{data.gstin}</Field>}
         {hasState && !hidden.state && <Field label="State">{data.state}</Field>}

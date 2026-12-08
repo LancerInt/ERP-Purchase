@@ -159,7 +159,7 @@ export default function SubformTable({
       {/* Summary row */}
       {summary && summary.length > 0 && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
             {summary.map((item) => (
               <div key={item.field} className="text-center">
                 <p className="text-xs text-slate-600 font-medium uppercase">

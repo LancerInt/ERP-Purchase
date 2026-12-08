@@ -169,7 +169,7 @@ export default function LocalFreightNew() {
         {/* Payment & adjustments */}
         <div className="bg-white rounded-lg border border-slate-200 p-3.5 sm:p-5">
           <h3 className="text-base font-semibold text-slate-800 mb-3 pb-2 border-b">Payment & Adjustments</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
               <label className={label}>Amount Pay <span className="text-red-500">*</span></label>
               <input type="number" step="any" value={form.amount_pay} onChange={(e) => set('amount_pay', e.target.value)} className={inputClass} />

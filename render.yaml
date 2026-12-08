@@ -17,5 +17,14 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      # Web Push (VAPID). Generate once with
+      #   python manage.py generate_vapid_keys
+      # and paste the three values here in the dashboard (secrets).
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
       # Set DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_SSLMODE
       # as secret env vars in Render dashboard (Neon PostgreSQL)

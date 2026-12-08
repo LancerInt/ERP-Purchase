@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Lancer ERP mark in the brand teal (primary-500 → primary-900), matching
+       the sign-in panel and sidebar. Same geometry as the PNG app icons. -->
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b8cff"/>
-      <stop offset="1" stop-color="#0052a3"/>
+      <stop offset="0" stop-color="#1d6b5c"/>
+      <stop offset="1" stop-color="#0d362d"/>
     </linearGradient>
   </defs>
   <rect width="100" height="100" rx="22" fill="url(#g)"/>

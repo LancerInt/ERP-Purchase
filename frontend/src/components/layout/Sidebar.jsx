@@ -20,6 +20,7 @@ import {
 import { NAV_SECTIONS as SIDEBAR_SECTIONS, getRoleNavOrder, getRoleMenu, getAdminNavOrder } from '../../constants/navigation.js';
 import ThemeSwitcher from '../common/ThemeSwitcher.jsx';
 import NavLayoutSwitcher from '../common/NavLayoutSwitcher.jsx';
+import OutboxBadge from '../common/OutboxBadge.jsx';
 import TallySyncSidebarButton from './TallySyncSidebarButton.jsx';
 
 // Context so MainLayout can read collapsed state
@@ -445,6 +446,11 @@ export default function Sidebar({ onCollapseChange, mobileOpen: mobileOpenProp, 
               )}
             </button>
           </Tooltip>
+          {/* Offline / outbox state, under the bell. Hidden when online with
+              nothing waiting; a bare icon when the rail is collapsed. */}
+          <div className={`mt-1 flex ${isCollapsed ? 'justify-center' : 'px-2'}`}>
+            <OutboxBadge compact={isCollapsed} className={isCollapsed ? '' : 'w-full justify-center'} />
+          </div>
         </div>
 
         {/* Standalone (no Tally): Tally sync sidebar button removed. */}

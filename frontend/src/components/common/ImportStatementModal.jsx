@@ -1069,7 +1069,7 @@ export default function ImportStatementModal({ side = 'debit', onClose, onRecord
                 {accounts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
               </CustomSelect>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="is-from" className="block text-xs font-medium text-slate-600 mb-1">Period start</label>
                 <CustomDatePicker

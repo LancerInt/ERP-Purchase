@@ -9,6 +9,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
+from common.concurrency import StaleUpdateCheckMixin
 from core.mixins import WarehouseScopedQuerysetMixin, check_geo_fence
 from rbac.permissions import HasModulePermission
 from .stock_service import post_transfer_stock, post_shifting_stock
@@ -494,10 +495,13 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
         return Response(self.get_serializer(s).data)
 
 
-class StockMovementRequestViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+class StockMovementRequestViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
     """Stock Movement Request — the request + approval layer before a Transfer /
     Shifting. No stock moves here; it moves when that Transfer/Shifting is
     approved. Approved requests are pulled into the Transfer/Shifting form.
+
+    StaleUpdateCheckMixin: an edit replayed from the offline outbox carries
+    X-If-Updated-At and gets 409 if the request changed meanwhile.
     """
 
     warehouse_field = 'from_warehouse'

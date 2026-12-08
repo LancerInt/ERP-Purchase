@@ -68,6 +68,8 @@ import Login from './pages/login.jsx';
 // Profile
 const ProfilePage = lazy(() => import('./pages/profile/index.jsx'));
 const NotificationsPage = lazy(() => import('./pages/notifications/index.jsx'));
+// Offline outbox — changes saved on this device, waiting to sync.
+const OutboxPage = lazy(() => import('./pages/outbox/index.jsx'));
 
 
 // Masters - List
@@ -523,6 +525,9 @@ function App() {
 
           {/* Notifications — same reasoning as /profile above. */}
           <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+
+          {/* Outbox — offline changes waiting to sync; every signed-in user has one. */}
+          <Route path="/outbox" element={<ProtectedRoute><OutboxPage /></ProtectedRoute>} />
 
           {/* ========== MASTERS ========== */}
           <Route path="/masters/company" element={<ProtectedRoute module="Company"><CompanyList /></ProtectedRoute>} />

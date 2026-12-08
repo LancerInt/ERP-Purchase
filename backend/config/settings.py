@@ -79,6 +79,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Offline PWA replays: a write re-sent with the same Idempotency-Key gets
+    # its stored answer back instead of creating a second record.
+    'common.idempotency.IdempotencyMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -210,6 +213,17 @@ SPECTACULAR_SETTINGS = {
 # --- CORS (frontend dev server) ---
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
+# The frontend lives on another origin (Vercel). A browser sends a custom
+# request header cross-origin ONLY if the preflight lists it — so the three
+# headers the offline PWA uses must be allowed here, or every request that
+# carries them dies in the browser as a "network error" and gets retried:
+#   Idempotency-Key   — common/idempotency.py (replay-safe writes)
+#   X-Offline-Replay  — marks a replay from the outbox
+#   X-If-Updated-At   — common/concurrency.py (stale-edit check → 409)
+from corsheaders.defaults import default_headers as _cors_default_headers  # noqa: E402
+CORS_ALLOW_HEADERS = (*_cors_default_headers, 'idempotency-key', 'x-offline-replay', 'x-if-updated-at')
+# Let the app read the "this was a replayed answer" marker.
+CORS_EXPOSE_HEADERS = ['Idempotent-Replayed']
 
 # Cache (LocMem — ResilientScopedRateThrottle fails open if absent).
 CACHES = {

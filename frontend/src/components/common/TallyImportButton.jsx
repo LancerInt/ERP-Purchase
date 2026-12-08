@@ -611,7 +611,7 @@ export default function TallyImportButton({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div className="col-span-2">
                 <label className="block text-xs text-slate-500 mb-1">Company (in ERP)</label>
                 {/* SS / UAI quick toggle — the two companies are kept SEPARATE:
@@ -690,7 +690,7 @@ export default function TallyImportButton({
                 category filter, so the wash-out can be scoped to e.g. only FREIGHT
                 or only EXPENSES for a single month. */}
             {revert && isPurchase && (
-              <div className="grid grid-cols-2 gap-3 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                 <div className="col-span-2 flex flex-wrap items-center gap-1.5">
                   <span className="text-xs text-slate-500 mr-1">Quick period:</span>
                   {(() => {
@@ -767,7 +767,7 @@ export default function TallyImportButton({
                     : `${result.dry_run ? 'Preview' : 'Imported'} — ${result.total_ledgers ?? result.total_vouchers ?? 0} ${(result.what === 'parties' || result.what === 'opening') ? 'ledgers' : 'vouchers'} found`}
                 </p>
                 {result.what === 'creditors' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Creditor ledgers: <b className="text-slate-900">{result.ledgers ?? 0}</b></span>
                     <span>Groups: <b className="text-slate-900">{(result.groups || []).length || result.group_count || 0}</b></span>
                     {result.tds && <span>TDS entries (also refreshed): <b className="text-slate-900">{result.tds.legs ?? result.tds.rows ?? 0}</b></span>}
@@ -775,12 +775,12 @@ export default function TallyImportButton({
                     <span className="col-span-2 text-slate-500">{result.dry_run ? 'Preview only — press Import to save.' : 'Saved. Open the Creditors page to view.'}</span>
                   </div>
                 ) : result.what === 'tds_payable' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>TDS entries: <b className="text-slate-900">{result.legs ?? result.rows ?? 0}</b></span>
                     <span className="col-span-2 text-slate-500">{result.dry_run ? 'Preview only — press Import to save.' : 'Saved. Open the Creditors → TDS page to view.'}</span>
                   </div>
                 ) : result.what === 'freight_vouchers' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Freight bills: <b className="text-slate-900">{result.transport_bills ?? 0}</b></span>
                     <span>Payments settled: <b className="text-slate-900">{result.payments ?? 0}</b></span>
                     <span>Already up to date: <b className="text-slate-900">{result.skipped_existing ?? 0}</b></span>
@@ -795,7 +795,7 @@ export default function TallyImportButton({
                     <span className="col-span-2 text-slate-500">{result.dry_run ? 'Preview only — press Import to save.' : 'Freight bills imported. Open Bills to view.'}</span>
                   </div>
                 ) : result.what === 'expense_vouchers' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Expense bills: <b className="text-slate-900">{result.expense_bills ?? 0}</b></span>
                     <span>Direct-pay (cash): <b className="text-slate-900">{result.expense_bills_cash ?? 0}</b></span>
                     <span>Vendor payments: <b className="text-slate-900">{result.payments ?? 0}</b></span>
@@ -811,13 +811,13 @@ export default function TallyImportButton({
                     <span className="col-span-2 text-slate-500">{result.dry_run ? 'Preview only — press Import to save.' : 'Expense bills imported. Open Bills to view.'}</span>
                   </div>
                 ) : result.what === 'freight_inward' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Freight total: <b className="text-slate-900">₹{result.grand_total ?? 0}</b></span>
                     <span>Freight entries: <b className="text-slate-900">{result.legs ?? 0}</b></span>
                     <span className="col-span-2 text-slate-500">{result.dry_run ? 'Preview only — press Import to save.' : 'Saved. Open the Creditors → Freight page to view.'}</span>
                   </div>
                 ) : result.what === 'opening' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Opening receivables: <b className="text-slate-900">{result.opening_receivables ?? 0}</b></span>
                     <span>Opening payables: <b className="text-slate-900">{result.opening_payables ?? 0}</b></span>
                     <span>Already present (skipped): <b className="text-slate-900">{result.skipped_existing ?? 0}</b></span>
@@ -835,7 +835,7 @@ export default function TallyImportButton({
                     )}
                   </div>
                 ) : result.action === 'revert' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     {result.what === 'purchase' ? (
                       <>
                         <span>Non-scanned bills deleted: <b className="text-slate-900">{result.purchase}</b></span>
@@ -854,7 +854,7 @@ export default function TallyImportButton({
                     )}
                   </div>
                 ) : result.what === 'parties' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     {partyKind !== 'vendor' && partyKind !== 'transporter' && partyKind !== 'expense_party' && <span>Customers {result.dry_run ? 'to create' : 'created'}: <b className="text-slate-900">{result.customers}</b></span>}
                     {partyKind !== 'customer' && <span>{partyKind === 'transporter' ? 'Transporters' : partyKind === 'expense_party' ? 'Expense parties' : 'Vendors'} {result.dry_run ? 'to create' : 'created'}: <b className="text-slate-900">{result.vendors}</b></span>}
                     {partyKind !== 'vendor' && (result.updated_customers ?? 0) > 0 && (
@@ -870,14 +870,14 @@ export default function TallyImportButton({
                     )}
                   </div>
                 ) : result.what === 'sales' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Sales invoices: <b className="text-slate-900">{result.sales}</b></span>
                     <span>Receipts (paid): <b className="text-slate-900">{result.receipts}</b></span>
                     <span>New products: <b className="text-slate-900">{result.dry_run ? (result.new_products?.length || 0) : result.products_created}</b></span>
                     <span>Already imported: <b className="text-slate-900">{result.skipped_existing}</b></span>
                   </div>
                 ) : result.what === 'purchase' ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Vendor bills: <b className="text-slate-900">{result.bills?.created ?? result.purchase ?? 0}{result.bills?.updated ? ` (+${result.bills.updated} updated)` : ''}</b></span>
                     {(result.transport_bills ?? result.bills?.transport_bills ?? 0) > 0 && (
                       <span>Transport freight bills: <b className="text-slate-900">{result.transport_bills ?? result.bills?.transport_bills}</b></span>
@@ -907,7 +907,7 @@ export default function TallyImportButton({
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                     <span>Sales invoices: <b className="text-slate-900">{result.sales}</b></span>
                     <span>Vendor bills: <b className="text-slate-900">{result.purchase}</b></span>
                     {(result.transport_bills ?? 0) > 0 && (
@@ -1569,7 +1569,7 @@ function ReconciliationPanel({ data, loading, onLoad, onClose, company, tallyCom
                         {expanded && (
                           <tr>
                             <td colSpan={5} className="bg-white px-3 py-2">
-                              <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
                                 <div className="font-medium text-slate-500 col-span-2 mb-1">ERP Breakdown</div>
                                 <div className="flex justify-between"><span className="text-slate-500">Opening</span><span className="tabular-nums">{fmt(g.erp_opening)}</span></div>
                                 <div className="flex justify-between"><span className="text-slate-500">+ Bills (gross)</span><span className="tabular-nums">{fmt(g.erp_bills)}</span></div>

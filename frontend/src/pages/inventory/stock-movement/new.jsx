@@ -168,18 +168,29 @@ export default function StockMovementRequest() {
         remarks: formData.remarks || '',
         products: payloadLines,
       };
-      const res = await apiClient.post('/api/inventory/movement-requests/', payload);
+      // Offline-capable: with no network this is saved on the device (with its
+      // own id, number pending) and replayed when back online — see src/offline.
+      const res = await apiClient.post('/api/inventory/movement-requests/', payload, {
+        offline: { queue: true, label: 'Stock Movement Request', kind: 'movement-request' },
+      });
+      const queued = !!res.offlineQueued;
       // Attach the voice note (if recorded) to the freshly-created request.
+      // Offline it queues behind the create and points at the same id.
       if (audioFile && res.data?.id) {
         const fd = new FormData();
         fd.append('audio', audioFile);
         try {
           await apiClient.post(`/api/inventory/movement-requests/${res.data.id}/upload-audio/`, fd, {
             headers: { 'Content-Type': 'multipart/form-data' },
+            offline: { queue: true, label: 'Movement Request voice note', kind: 'movement-request-audio', clientId: false },
           });
         } catch { /* non-fatal — the request itself was raised */ }
       }
-      toast.success('Stock Movement Request raised — it now needs approval.');
+      if (queued) {
+        toast.success("Saved on this device. It goes for approval when you're back online (number pending).", { duration: 6000 });
+      } else {
+        toast.success('Stock Movement Request raised — it now needs approval.');
+      }
       navigate('/inventory/stock-movement');
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -217,7 +228,7 @@ export default function StockMovementRequest() {
           {/* Request details */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Request Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* ── FROM: company → warehouse → godown ── */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">{isTransfer ? 'From Company' : 'Company'} <span className="text-red-500">*</span></label>

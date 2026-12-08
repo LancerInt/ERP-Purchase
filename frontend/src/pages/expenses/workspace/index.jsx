@@ -180,14 +180,16 @@ export default function ExpenseWorkspace() {
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition" aria-label="Back">
           <ChevronLeft size={18} />
         </button>
-        <div className="relative shrink-0">
+        {/* min-w-0 (not shrink-0): on a phone the company name truncates so
+            the New button and the close ✕ stay on screen. */}
+        <div className="relative min-w-0 shrink">
           <button onClick={() => setCompanyMenu((o) => !o)}
-            className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-primary-50/70 transition">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-white grid place-items-center font-extrabold text-[13px]">{initials}</div>
+            className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-primary-50/70 transition max-w-full">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-white grid place-items-center font-extrabold text-[13px]">{initials}</div>
             <div className="min-w-0 text-left">
-              <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">{coName}
-                <ChevronDown size={13} className={`text-slate-400 transition-transform ${companyMenu ? 'rotate-180' : ''}`} /></div>
-              <div className="text-[10px] text-slate-400 truncate">{fy.label} · Expense workspace</div>
+              <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1"><span className="truncate">{coName}</span>
+                <ChevronDown size={13} className={`shrink-0 text-slate-400 transition-transform ${companyMenu ? 'rotate-180' : ''}`} /></div>
+              <div className="hidden sm:block text-[10px] text-slate-400 truncate">{fy.label} · Expense workspace</div>
             </div>
           </button>
           {companyMenu && (
@@ -217,8 +219,8 @@ export default function ExpenseWorkspace() {
         </div>
         <div className="flex-1" />
         <button onClick={() => setDrawer(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 text-white text-[12.5px] font-semibold hover:bg-primary-700 transition shrink-0">
-          <Plus size={15} /> New Expense
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-primary-600 text-white text-[12.5px] font-semibold hover:bg-primary-700 transition shrink-0">
+          <Plus size={15} /> <span className="hidden sm:inline">New Expense</span><span className="sm:hidden">New</span>
         </button>
         <button onClick={toggleNav} title={navOpen ? 'Collapse menu' : 'Expand menu'}
           className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-1">

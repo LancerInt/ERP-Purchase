@@ -1335,7 +1335,7 @@ export default function UnifiedFreightCreate() {
                   ))}
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {sourceType === 'PURCHASE_RECEIPT' && (
                     <div>
                       <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
@@ -1384,7 +1384,7 @@ export default function UnifiedFreightCreate() {
                 {receiptInfo && receiptInfo._source === 'TRANSFER' && (
                   <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Transfer Info</h4>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                       <div><span className="text-blue-600">Transfer No:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.transfer_no || '-'}</span></div>
                       <div><span className="text-blue-600">From WH:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.from_warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">To WH:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.to_warehouse_name || '-'}</span></div>
@@ -1395,7 +1395,7 @@ export default function UnifiedFreightCreate() {
                 {receiptInfo && receiptInfo._source === 'SHIFTING' && (
                   <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Shifting Info</h4>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                       <div><span className="text-blue-600">Shifting No:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.shifting_no || '-'}</span></div>
                       <div><span className="text-blue-600">Warehouse:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">From Godown:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.from_godown_name || '-'}</span></div>
@@ -1406,7 +1406,7 @@ export default function UnifiedFreightCreate() {
                 {receiptInfo && !receiptInfo._source && (
                   <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Receipt Info</h4>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                       <div><span className="text-blue-600">Vendor:</span> <span className="ml-1 font-medium">{receiptInfo.vendor_name || '-'}</span></div>
                       <div><span className="text-blue-600">Warehouse:</span> <span className="ml-1 font-medium">{receiptInfo.warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">PO Numbers:</span> <span className="ml-1 font-medium">{(receiptInfo.linked_po_numbers || []).join(', ') || '-'}</span></div>
@@ -1451,7 +1451,7 @@ export default function UnifiedFreightCreate() {
                             </div>
                           </div>
                           {/* Row 1: Type, Transporter, Terms, Calc Type */}
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-3">
                             <div>
                               <label className="block text-xs font-medium text-slate-500 mb-1">Freight Type</label>
                               <CustomSelect value={row.freight_type} onChange={e => handleFreightRowChange(idx, 'freight_type', e.target.value)} className={inputClass}>
@@ -1496,7 +1496,7 @@ export default function UnifiedFreightCreate() {
                             </div>
                           </div>
                           {/* Row 2: Calculation fields based on type */}
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                             {ct === 'QTY_WISE' && (
                               <>
                                 <div>
@@ -1564,7 +1564,7 @@ export default function UnifiedFreightCreate() {
                           {ct === 'LORRY_WISE' && (row.lorry_nos || []).length > 0 && (
                             <div className="mt-3 pt-3 border-t border-slate-200">
                               <label className="block text-xs font-medium text-slate-500 mb-2">Vehicle Numbers</label>
-                              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                                 {(row.lorry_nos || []).map((vno, vi) => (
                                   <div key={vi} className="relative">
                                     <span className="absolute left-2 top-2 text-[10px] text-slate-400 font-medium">L{vi + 1}</span>
@@ -1633,7 +1633,7 @@ export default function UnifiedFreightCreate() {
                                 </CustomSelect>
                               </div>
                             )}
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <div>
                                 <p className="text-[10px] uppercase text-slate-500 mb-0.5">Qty</p>
                                 <input type="number" step="0.01" value={line.quantity} onChange={e => handleLineChange(i, 'quantity', e.target.value)} className={`${inputClass} w-full`} />
@@ -1709,7 +1709,7 @@ export default function UnifiedFreightCreate() {
               {/* Purchase Cost Details */}
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Cost Details</h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Freight Amount (Base)</label>
                     <input type="text" readOnly value={`₹${purchaseBaseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} className={`${readOnlyClass} font-semibold`} />
@@ -1779,7 +1779,7 @@ export default function UnifiedFreightCreate() {
               {/* Sales Order Details (Company / Factory / Customer cascade) */}
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Sales Order Details</h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Freight No</label>
                     <input type="text" value={salesFreightNo} readOnly className={`${readOnlyClass} font-medium`} placeholder="Auto-generating..." />
@@ -1851,7 +1851,7 @@ export default function UnifiedFreightCreate() {
                     ))}
                   </CustomSelect>
                 </div>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Date <span className="text-red-500">*</span></label>
                     <CustomDatePicker name="freight_date" value={salesData.freight_date} onChange={handleSalesChange} required className={inputClass} />
@@ -1896,7 +1896,7 @@ export default function UnifiedFreightCreate() {
                             </div>
                           </div>
                         )}
-                        <div className="grid grid-cols-2 gap-2 mb-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                           <div>
                             <div className="text-[10px] uppercase tracking-wide text-slate-500">Qty</div>
                             <div className="text-sm">{linkQty.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} {linkUom}</div>
@@ -1913,7 +1913,7 @@ export default function UnifiedFreightCreate() {
                               placeholder="0.00" />
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 mb-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                           <div>
                             <div className="text-[10px] uppercase tracking-wide text-slate-500">Invoice No</div>
                             <div className="text-xs text-slate-700">{link.invoice_no || '-'}</div>
@@ -2015,7 +2015,7 @@ export default function UnifiedFreightCreate() {
               {/* Sales Costs */}
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Cost Details</h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Total Quantity</label>
                     <input type="text" readOnly value={dcTotalQtyDisplay} className={readOnlyClass + ' font-semibold'} />
@@ -2080,7 +2080,7 @@ export default function UnifiedFreightCreate() {
               {/* Sales Delivery & Decision */}
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Delivery Details</h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Destination</label>
                     <input type="text" name="destination" value={salesData.destination} onChange={handleSalesChange} className={inputClass} />
@@ -2100,7 +2100,7 @@ export default function UnifiedFreightCreate() {
           {/* ============ COMMON: Transport Details ============ */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transport Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className={labelClass}>Lorry / Vehicle No</label>
                 <input type="text" name="lorry_no" value={commonData.lorry_no} onChange={handleCommonChange} className={inputClass} />
@@ -2154,7 +2154,7 @@ export default function UnifiedFreightCreate() {
               </label>
             )}
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className={labelClass}>Beneficiary Name</label>
                 <input type="text" name="beneficiary_name" value={bankData.beneficiary_name} onChange={handleBankChange} disabled={useSavedBank} className={`${inputClass} disabled:bg-slate-100 disabled:cursor-not-allowed`} placeholder="Account holder name" />
@@ -2177,7 +2177,7 @@ export default function UnifiedFreightCreate() {
           {/* ============ COMMON: Remarks ============ */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Remarks</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4">
               {freightType === 'purchase' && (
                 <div>
                   <label className={labelClass}>Delivery Remarks</label>

@@ -229,7 +229,7 @@ export default function CreateShifting() {
           </div>
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Shifting Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
                 <CustomSelect

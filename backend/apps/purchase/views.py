@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 from rbac.permissions import HasModulePermission, check_permission
 from core.mixins import WarehouseScopedQuerysetMixin, check_geo_fence
+from common.concurrency import StaleUpdateCheckMixin
 from .scoping import user_allowed_requirement_types, scope_by_requirement_type
 from rbac.models import AuditLog, UserRoleAssignment
 from notifications.services import notify_user, notify_approvers, notify_users
@@ -176,8 +177,12 @@ def _pr_changes(before, after):
     return changes
 
 
-class PurchaseRequestViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
-    """ViewSet for Purchase Requests."""
+class PurchaseRequestViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+    """ViewSet for Purchase Requests.
+
+    StaleUpdateCheckMixin: an edit replayed from the offline outbox carries
+    X-If-Updated-At and gets 409 if the PR changed meanwhile.
+    """
 
     warehouse_field = 'warehouse'
     queryset = PurchaseRequest.objects.all()
@@ -3761,7 +3766,8 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         return Response(list(summary))
 
 
-class ReceiptAdviceViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
+    # StaleUpdateCheckMixin: offline-replayed edits carry X-If-Updated-At → 409 when stale.
     """ViewSet for Receipt Advices."""
 
     warehouse_field = 'warehouse'
@@ -9306,7 +9312,6 @@ class PurchaseItemsView(APIView):
         from django.db.models import Q, Sum
         from decimal import Decimal
         from master.models import Product, ServiceCatalogue
-        from inventory.models import InventoryLedger
 
         # Parse filters. `item_type` is comma-separated so a single
         # query can return any combination of the sources.
@@ -9376,70 +9381,14 @@ class PurchaseItemsView(APIView):
                 })
 
             if warehouse_id and product_rows:
-                # One aggregated InventoryLedger query covers every
-                # PRODUCT row in the response — sums quantity_in and
-                # quantity_out across batches and (when no godown filter
-                # is supplied) every godown at this warehouse, giving us
-                # closing stock per product without N round-trips. When
-                # `godown_id` is passed too the sum is restricted to a
-                # single godown so the PR form's Available Stock column
-                # reflects the picked godown, not a sibling.
-                product_ids = [r['item_id'] for r in product_rows]
-                ledger_qs = InventoryLedger.objects.filter(
-                    warehouse_id=warehouse_id,
-                    product_id__in=product_ids,
-                    is_active=True,
-                )
-                if godown_id:
-                    ledger_qs = ledger_qs.filter(godown_id=godown_id)
-                stock_rows = (
-                    ledger_qs
-                    .values('product_id')
-                    .annotate(
-                        in_total=Sum('quantity_in'),
-                        out_total=Sum('quantity_out'),
-                    )
-                )
-                stock_by_pid = {
-                    str(r['product_id']): (
-                        (r['in_total'] or Decimal('0'))
-                        - (r['out_total'] or Decimal('0'))
-                    )
-                    for r in stock_rows
-                }
-
-                # This standalone derives stock (no InventoryLedger postings):
-                # on-hand = OpeningStock + (ledger in-out) - StockIssue, matching
-                # the Stock page. Fold Opening + Issues in so Available Stock on
-                # the PR form reflects real seeded/opening quantities, not 0.
-                try:
-                    from inventory.models import OpeningStock
-                    os_rows = (
-                        OpeningStock.objects
-                        .filter(warehouse_id=warehouse_id, product_id__in=product_ids,
-                                is_active=True)
-                        .values('product_id')
-                        .annotate(q=Sum('quantity'))
-                    )
-                    for r in os_rows:
-                        pid = str(r['product_id'])
-                        stock_by_pid[pid] = stock_by_pid.get(pid, Decimal('0')) + (r['q'] or Decimal('0'))
-                except Exception:
-                    pass
-                try:
-                    from inventory.models import StockIssue
-                    iss_qs = StockIssue.objects.filter(
-                        warehouse_id=warehouse_id, product_id__in=product_ids)
-                    if godown_id and any(
-                        f.name == 'godown' for f in StockIssue._meta.get_fields()):
-                        iss_qs = iss_qs.filter(godown_id=godown_id)
-                    iss_rows = iss_qs.values('product_id').annotate(q=Sum('quantity'))
-                    for r in iss_rows:
-                        pid = str(r['product_id'])
-                        stock_by_pid[pid] = stock_by_pid.get(pid, Decimal('0')) - (r['q'] or Decimal('0'))
-                except Exception:
-                    pass
-
+                # Same formula as the Stock page (opening + receipts +
+                # receipt-less bills − issues; receipts narrowed to the
+                # godown when one is given) so the Movement Request / PR
+                # form's Available Stock column equals the Stock page.
+                # Four grouped queries for the whole response, no N+1.
+                from .stock_calc import on_hand_by_product
+                stock_by_pid = on_hand_by_product(
+                    warehouse_id, [r['item_id'] for r in product_rows], godown_id)
                 for row in product_rows:
                     row['current_stock'] = str(stock_by_pid.get(row['item_id'], Decimal('0')))
 
