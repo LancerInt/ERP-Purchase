@@ -129,38 +129,41 @@ def send_rfq_emails(request):
             body = body.replace('{{' + key + '}}', str(val))
 
         recipient = vendor.contact_email
-        email_status = 'FAILED'
-        error_msg = ''
-        if recipient:
-            try:
-                from django.core.mail import send_mail as django_send_mail
-                from django.conf import settings as djsettings
-                django_send_mail(
-                    subject=subject,
-                    message='',
-                    from_email=djsettings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[recipient],
-                    html_message=body,
-                    fail_silently=False,
-                )
-                email_status = 'SENT'
-            except Exception as e:
-                error_msg = str(e)
-        else:
-            error_msg = 'No vendor email address'
-
-        EmailLog.objects.create(
+        log = EmailLog.objects.create(
             rfq=rfq,
             template=template,
             vendor=vendor,
             to_email=recipient or 'no-email@example.com',
             subject=subject,
             body_html=body,
-            status=email_status,
+            status='PENDING',
             created_by=request.user,
         )
-        if email_status == 'SENT':
-            sent.append(vendor.vendor_name)
+        if recipient:
+            import threading
+            _log_id = log.id
+            _subject = subject
+            _body = body
+            _recipient = recipient
+
+            def _send(_lid=_log_id, _subj=_subject, _b=_body, _r=_recipient):
+                try:
+                    from django.core.mail import send_mail as django_send_mail
+                    from django.conf import settings as djsettings
+                    django_send_mail(
+                        subject=_subj, message='',
+                        from_email=djsettings.DEFAULT_FROM_EMAIL,
+                        recipient_list=[_r], html_message=_b,
+                        fail_silently=False,
+                    )
+                    EmailLog.objects.filter(pk=_lid).update(status='SENT')
+                except Exception as exc:
+                    import logging
+                    logging.getLogger('communications').error('RFQ email failed: %s', exc)
+                    EmailLog.objects.filter(pk=_lid).update(status='FAILED')
+
+            threading.Thread(target=_send, daemon=True).start()
+        sent.append(vendor.vendor_name)
 
     return Response({
         'message': f'RFQ emails sent to {len(sent)} vendor(s)',

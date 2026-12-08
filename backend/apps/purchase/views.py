@@ -3487,23 +3487,37 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
             )
             email.content_subtype = 'html'
             email.attach(f'{po.po_no}.pdf', pdf_buffer.read(), 'application/pdf')
-            email.send(fail_silently=False)
 
-            log.email_sent = True
-            log.sent_at = timezone.now()
-            log.save()
+            import threading
+            _log_id = log.id
+            _user_id = request.user.id
+            _role = get_user_role_name(request.user)
+            _po_id = str(po.id)
+            _po_no = po.po_no
+            _vendor_name = vendor.vendor_name
+            _recipient = recipient_email
 
-            AuditLog.objects.create(
-                user=request.user,
-                role_name=get_user_role_name(request.user),
-                module_name='Purchase Order',
-                action='EDIT',
-                record_id=str(po.id),
-                record_repr=po.po_no,
-                details=f'PO {po.po_no} emailed to {vendor.vendor_name} ({recipient_email})'
-            )
+            def _send():
+                try:
+                    email.send(fail_silently=False)
+                    from communications.models import EmailLog as EL
+                    el = EL.objects.get(pk=_log_id)
+                    el.email_sent = True
+                    el.sent_at = timezone.now()
+                    el.save(update_fields=['email_sent', 'sent_at'])
+                    AuditLog.objects.create(
+                        user_id=_user_id, role_name=_role,
+                        module_name='Purchase Order', action='EDIT',
+                        record_id=_po_id, record_repr=_po_no,
+                        details=f'PO {_po_no} emailed to {_vendor_name} ({_recipient})'
+                    )
+                except Exception as exc:
+                    import logging
+                    logging.getLogger('purchase').error('PO email send failed: %s', exc)
 
-            return Response({'success': True, 'message': f'PO sent to {vendor.vendor_name}'})
+            threading.Thread(target=_send, daemon=True).start()
+
+            return Response({'success': True, 'message': f'PO email queued for {vendor.vendor_name}'})
 
         except EmailTemplate.DoesNotExist:
             return Response({'error': 'Template not found'}, status=status.HTTP_404_NOT_FOUND)
