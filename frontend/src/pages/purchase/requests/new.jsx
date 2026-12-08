@@ -604,9 +604,11 @@ export default function CreatePurchaseRequest() {
             </div>
             {!isHidden('justification') && (
             <div className={floatWrap}>
-              <div className="flex items-center justify-between mb-[2px]">
+              {/* flex-wrap: on a phone the language picker + mic + attach
+                  drop under the label instead of pushing Attach off-screen. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-[2px]">
                 <label className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">Justification</label>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
                   {!isReadOnly('justification') && (
                     <VoiceDictation compact onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
                   )}

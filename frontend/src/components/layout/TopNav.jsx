@@ -127,9 +127,11 @@ export default function TopNav() {
         </button>
         <div className="w-8 h-8 rounded-lg bg-primary-600 grid place-items-center text-white font-bold shrink-0">L</div>
         {activeSection && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            {SectionIcon && <SectionIcon size={15} className="text-slate-400" />}
-            <span className="font-bold text-slate-800 text-sm whitespace-nowrap">{activeSection.label}</span>
+          <div className="flex items-center gap-1.5 shrink min-w-0 max-w-[9rem] sm:max-w-none">
+            {SectionIcon && <SectionIcon size={15} className="text-slate-400 shrink-0" />}
+            {/* Truncates on phones ("EXPENSES" → "EXPEN…") instead of
+                shoving the page tabs and the right-hand cluster off-screen. */}
+            <span className="font-bold text-slate-800 text-sm whitespace-nowrap truncate">{activeSection.label}</span>
           </div>
         )}
 
@@ -196,7 +198,11 @@ export default function TopNav() {
         </button>
         {/* Offline / outbox state — hidden when online with nothing waiting. */}
         <OutboxBadge />
-        <ThemeSwitcher />
+        {/* Appearance controls are desktop affordances; on a phone the row
+            needs the width for the bell, the user and the logout. */}
+        <div className="hidden sm:contents">
+          <ThemeSwitcher />
+        </div>
         <NavLayoutSwitcher className="hidden sm:inline-flex" />
         <button onClick={() => navigate('/profile')} title={`${user?.name || 'User'} — view profile`}
           className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 shrink-0 max-w-[200px]">

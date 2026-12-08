@@ -125,7 +125,8 @@ export default function NewStockDeclaration() {
       />
 
       <form onSubmit={handleSubmit} className="space-y-3 px-1">
-        <div className="grid grid-cols-5 gap-3">
+        {/* One column on phones, two on tablets, the full five-up row on desktop. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-0.5">Company <span className="text-red-500">*</span></label>
             <CustomSelect name="company" value={selectedCompany} onChange={handleCompanyChange}>
@@ -147,7 +148,7 @@ export default function NewStockDeclaration() {
               {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </CustomSelect>
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2 lg:col-span-2">
             <label className="block text-xs font-medium text-slate-600 mb-0.5">
               Product <span className="text-red-500">*</span>
               {isNewProduct && (
@@ -164,7 +165,7 @@ export default function NewStockDeclaration() {
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-0.5">Quantity <span className="text-red-500">*</span></label>
             <input
@@ -185,7 +186,7 @@ export default function NewStockDeclaration() {
               {UOM_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </CustomSelect>
           </div>
-          <div className="col-span-3">
+          <div className="sm:col-span-2 lg:col-span-3">
             <label className="block text-xs font-medium text-slate-600 mb-0.5">Specification</label>
             <input
               name="specification"

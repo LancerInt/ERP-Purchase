@@ -124,7 +124,7 @@ export default function CreateAdminUser() {
           {/* Section: User Information */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">User Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Staff Member <span className="text-red-500">*</span></label>
                 <CustomSelect name="staff" value={formData.staff} onChange={handleStaffChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
@@ -164,7 +164,7 @@ export default function CreateAdminUser() {
           {/* Section: Role Assignment */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Role Assignment</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Role <span className="text-red-500">*</span></label>
                 <CustomSelect name="role" value={formData.role} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">

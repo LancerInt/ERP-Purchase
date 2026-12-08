@@ -122,7 +122,7 @@ export default function EmailTemplateForm() {
               {/* Basic Information */}
               <div>
                 <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Basic Information</h3>
-                <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4">
                   <div className="col-span-2 md:col-span-2">
                     <label className="block text-sm font-medium text-slate-700 mb-1">
                       Template Name <span className="text-red-500">*</span>

@@ -74,8 +74,11 @@ export default function MobileListCards({
         </div>
       )}
 
+      {/* One card per row on phones (≤ 480px): two columns clipped the
+          detail line ("SS · 26-11-2026 · ₹35,400.00 · …") on every list.
+          Two columns return on large phones / small tablets. */}
       {pageRows.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
           {pageRows.map((row, i) => (
             <GridCell key={row.id ?? i} row={row} config={config} onRowClick={onRowClick} />
           ))}
@@ -119,10 +122,12 @@ function GridCell({ row, config, onRowClick }) {
     <button
       type="button"
       onClick={() => onRowClick?.(row)}
-      className="bg-white rounded-lg border border-slate-200 p-2.5 text-left active:bg-slate-50 transition-colors flex flex-col"
+      // min-w-0 / w-full: a grid item defaults to min-width:auto, so without
+      // them the card grew to its longest line and `truncate` never applied.
+      className="min-w-0 w-full bg-white rounded-lg border border-slate-200 p-2.5 text-left active:bg-slate-50 transition-colors flex flex-col"
     >
-      <div className="flex items-start justify-between gap-1 w-full">
-        <span className="text-[13px] font-bold text-primary-700 truncate leading-tight">{title}</span>
+      <div className="flex items-start justify-between gap-1 w-full min-w-0">
+        <span className="min-w-0 text-[13px] font-bold text-primary-700 truncate leading-tight">{title}</span>
         {badge && (
           <span className={`shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${badge.cls || 'bg-slate-100 text-slate-700'}`}>
             {badge.label}
@@ -130,7 +135,7 @@ function GridCell({ row, config, onRowClick }) {
         )}
       </div>
       {fields.length > 0 && (
-        <div className="mt-1 text-[11px] text-slate-500 leading-snug truncate">
+        <div className="mt-1 w-full min-w-0 text-[11px] text-slate-500 leading-snug truncate">
           {fields.map((f, idx) => (
             <span key={idx}>
               {idx > 0 && <span className="mx-0.5 text-slate-300">&middot;</span>}

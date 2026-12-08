@@ -307,7 +307,7 @@ export default function CreateTransfer() {
           </div>
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transfer Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {!isHidden('company') && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
@@ -497,7 +497,7 @@ export default function CreateTransfer() {
           {/* Optional Transport / Costs */}
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transport & Costs (optional)</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {!isHidden('transporter') && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Transporter</label>

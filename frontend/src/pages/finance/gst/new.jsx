@@ -56,7 +56,7 @@ export default function CreateGSTReconciliation() {
           <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Reconciliation Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Reporting Period Start <span className="text-red-500">*</span>

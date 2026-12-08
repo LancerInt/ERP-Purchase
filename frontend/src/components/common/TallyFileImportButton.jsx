@@ -157,7 +157,7 @@ export default function TallyFileImportButton({ what = 'sales', onDone }) {
               This imports without touching the Tally gateway, so it can never crash Tally.
             </p>
 
-            <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div className="col-span-2">
                 <label className="block text-xs text-slate-500 mb-1">Company (in ERP)</label>
                 <CustomSelect value={company} onChange={(e) => setCompany(e.target.value)}>
@@ -186,7 +186,7 @@ export default function TallyFileImportButton({ what = 'sales', onDone }) {
                 <p className="font-semibold text-slate-700 mb-1.5">
                   {result.dry_run ? 'Preview' : 'Imported'} — {result.total_vouchers ?? 0} vouchers in file
                 </p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
                   <span>{what === 'purchase' ? 'Vendor bills' : 'Sales invoices'}: <b className="text-slate-900">{result[sideKey]}</b></span>
                   <span>{what === 'purchase' ? 'Payments' : 'Receipts'}: <b className="text-slate-900">{result[moneyKey]}</b></span>
                   <span>New products: <b className="text-slate-900">{result.dry_run ? (result.new_products?.length || 0) : result.products_created}</b></span>

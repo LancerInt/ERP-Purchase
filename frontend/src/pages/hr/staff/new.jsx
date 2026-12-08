@@ -228,7 +228,7 @@ export default function CreateStaff() {
           <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Personal Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Staff ID <span className="text-xs font-normal text-slate-500">(auto)</span>
@@ -313,7 +313,7 @@ export default function CreateStaff() {
 
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Employment Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Company <span className="text-red-500">*</span>
@@ -506,7 +506,7 @@ export default function CreateStaff() {
 
           <div>
             <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Contact Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Contact Number <span className="text-red-500">*</span>

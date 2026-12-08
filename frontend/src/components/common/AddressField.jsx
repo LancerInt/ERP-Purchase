@@ -261,7 +261,7 @@ export default function AddressField({ value, onChange, label, disabled }) {
           <label className="block text-[10px] font-medium text-slate-500 mb-0.5">Address</label>
           <textarea value={addr.raw_address} onChange={(e) => handleFieldChange('raw_address', e.target.value)} disabled={disabled} rows={2} className={`${inputClass} ${disabled ? 'bg-slate-50' : ''}`} placeholder="Door No, Street, Area, Landmark" />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="block text-[10px] font-medium text-slate-500 mb-0.5">State</label>
             <CustomSelect value={addr.state} onChange={(e) => handleFieldChange('state', e.target.value)} disabled={disabled} className={`${inputClass} ${disabled ? 'bg-slate-50' : ''}`}>

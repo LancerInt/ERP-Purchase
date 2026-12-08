@@ -439,7 +439,7 @@ export default function FilterPanel({ filters = [], values = {}, onChange, onRes
         <div className="p-3 sm:p-4">
           {/* ============ SIMPLE MODE ============ */}
           {mode === 'simple' && (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
               {filters.map((filter) => (
                 <div key={filter.key}>
                   <label className="block text-xs font-medium text-slate-600 mb-1">{filter.label}</label>
