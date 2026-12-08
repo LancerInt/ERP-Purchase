@@ -337,6 +337,13 @@ export default function PurchaseRequestList() {
       key: 'approval_status', label: 'Status', sortable: true,
       render: (value) => <StatusBadge status={value || 'DRAFT'} />,
     },
+    {
+      key: 'priority', label: 'Priority', sortable: true,
+      render: (value) => {
+        const cfg = { HIGH: 'bg-red-50 text-red-600', MEDIUM: 'bg-amber-50 text-amber-600', LOW: 'bg-slate-100 text-slate-500' };
+        return value ? <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${cfg[value] || cfg.MEDIUM}`}>{value}</span> : '—';
+      },
+    },
     { key: 'request_date', label: 'Created', sortable: true, render: (value) => value ? formatDate(value) : '-' },
     { key: 'linked_rfq_no', label: 'Linked RFQ', render: (value, row) => value ? (
       <button onClick={(e) => { e.stopPropagation(); navigate(`/purchase/rfq/${row.linked_rfq}`); }} className="text-primary-600 hover:text-primary-800 hover:underline font-medium">{value}</button>
@@ -426,7 +433,7 @@ export default function PurchaseRequestList() {
   // Created. Enum fields keep their options; the rest become multi-select
   // dropdowns from the data; Created stays a date.
   const filters = useMemo(() => {
-    const KEEP = ['pr_no', 'approval_status', 'requirement_type', 'company_name',
+    const KEEP = ['pr_no', 'approval_status', 'priority', 'requirement_type', 'company_name',
       'warehouse_name', 'godown_name', 'preferred_vendor_name', 'request_date'];
     const distinct = (key) => [...new Set((data || []).map((r) => r[key]).filter((v) => v != null && v !== ''))]
       .sort().map((v) => ({ value: String(v), label: String(v) }));
@@ -623,20 +630,23 @@ export default function PurchaseRequestList() {
                 <th className={thCls}>Created</th>
                 <th className={thCls}>Required By</th>
                 <th className={thCls}>Status</th>
+                <th className={thCls}>Priority</th>
                 <th className={thCls}>RFQ</th>
                 <th className={thCls}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={10} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
+                <tr><td colSpan={11} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
               ) : pagedData.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-8 text-slate-400 text-[12px]">No purchase requests found</td></tr>
+                <tr><td colSpan={11} className="text-center py-8 text-slate-400 text-[12px]">No purchase requests found</td></tr>
               ) : pagedData.map(row => (
                 <tr
                   key={row.id}
                   onClick={() => navigate(`/purchase/requests/${row.id}`)}
-                  className="odd:bg-white even:bg-primary-50/40 border-b border-slate-100 hover:bg-primary-50/70 cursor-pointer transition-colors"
+                  className={`border-b border-slate-100 cursor-pointer transition-colors ${
+                    row.priority === 'HIGH' ? 'bg-red-50 hover:bg-red-100/70' : row.priority === 'LOW' ? 'bg-slate-50 hover:bg-slate-100/70' : 'odd:bg-white even:bg-amber-50/40 hover:bg-amber-50/70'
+                  }`}
                 >
                   <td className="px-2 py-1.5 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
@@ -653,6 +663,11 @@ export default function PurchaseRequestList() {
                   <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{row.request_date ? formatDate(row.request_date) : '—'}</td>
                   <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{row.required_by_date ? formatDate(row.required_by_date) : '—'}</td>
                   <td className="px-2 py-1.5"><StatusBadge status={row.approval_status || 'DRAFT'} /></td>
+                  <td className="px-2 py-1.5">
+                    {row.priority && (
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${row.priority === 'HIGH' ? 'bg-red-50 text-red-600' : row.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'}`}>{row.priority}</span>
+                    )}
+                  </td>
                   <td className="px-2 py-1.5 truncate">
                     {row.linked_rfq_no ? (
                       <button onClick={(e) => { e.stopPropagation(); navigate(`/purchase/rfq/${row.linked_rfq}`); }} className="text-primary-600 hover:underline font-medium text-[11px]">{row.linked_rfq_no}</button>
