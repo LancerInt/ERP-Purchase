@@ -3229,7 +3229,7 @@ export default function CreateReceiptAdvice() {
               );
             })()}
             <div className={`flex items-center justify-between cursor-pointer ${openSections.lines ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('lines')}>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Receipt Line Items{!openSections.lines && receiptLines.length > 0 ? ` (${receiptLines.length})` : ''}</h3>
+              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Receipt Line Items{!openSections.lines && (receiptLines.length + packingLines.length) > 0 ? ` (${receiptLines.length + packingLines.length})` : ''}</h3>
               <div className="flex items-center gap-2">
                 {openSections.lines && (
                   <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -3240,6 +3240,9 @@ export default function CreateReceiptAdvice() {
                     )}
                     <button type="button" onClick={addReceiptLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded-lg text-xs font-medium hover:bg-primary-100">
                       <Plus size={14} /> Add Line
+                    </button>
+                    <button type="button" onClick={addPackingLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-100">
+                      <Plus size={14} /> Add Packing
                     </button>
                   </div>
                 )}
@@ -3705,43 +3708,21 @@ export default function CreateReceiptAdvice() {
                 </tbody>
               </table>
             </div>
-            </>)}
-          </div>
-
-          {/* Packing Material Lines — Purchase: only for packing material POs; IST/BT: always */}
-          {isPackingMaterialPO && (
-          <div className="order-5 rounded-lg border border-slate-200 px-3 py-2.5">
-            <div className={`flex items-center justify-between cursor-pointer ${openSections.packing ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('packing')}>
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-sm sm:text-base font-semibold text-slate-800">Packing Materials</h3>
-                {packingLines.length > 0 && <span className="text-[11px] text-slate-400">({packingLines.length})</span>}
-              </div>
-              <div className="flex items-center gap-2">
-                {openSections.packing && (
-                  <button type="button" onClick={(e) => { e.stopPropagation(); addPackingLine(); }} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded-lg text-xs font-medium hover:bg-primary-100">
-                    <Plus size={14} /> Add Packing
-                  </button>
-                )}
-                <ChevronDown size={18} className={`text-slate-400 transition-transform ${openSections.packing ? '' : '-rotate-90'}`} />
-              </div>
-            </div>
-            {openSections.packing && (<>
-            {packingLines.length === 0 ? (
-              <p className="text-sm text-slate-400 italic">No packing materials added. Click "Add Packing Material" to add.</p>
-            ) : (
-              <div className="space-y-3">
+            {/* Packing Material cards — rendered inside Receipt Line Items */}
+            {packingLines.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-slate-200">
+                <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-2">Packing Materials ({packingLines.length})</h4>
+                <div className="space-y-3">
                 {packingLines.map((line, index) => (
-                  <div key={index} className={`border rounded-lg bg-white ${line.condition === 'DAMAGED' ? 'border-red-200' : 'border-slate-200'}`}>
-                    {/* Card header */}
-                    <div className={`flex items-center justify-between px-4 py-2 rounded-t-lg border-b ${line.condition === 'DAMAGED' ? 'bg-gradient-to-r from-red-50 to-red-50/40 border-red-100' : 'bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-slate-100'}`}>
-                      <span className={`text-sm font-semibold ${line.condition === 'DAMAGED' ? 'text-red-700' : 'text-slate-700'}`}>#{index + 1}{line.condition === 'DAMAGED' && ' — Damaged'}</span>
+                  <div key={`pack-${index}`} className={`border rounded-lg bg-white ${line.condition === 'DAMAGED' ? 'border-red-200' : 'border-slate-200'}`}>
+                    <div className={`flex items-center justify-between px-4 py-2 rounded-t-lg border-b ${line.condition === 'DAMAGED' ? 'bg-gradient-to-r from-red-50 to-red-50/40 border-red-100' : 'bg-gradient-to-r from-amber-50/70 to-yellow-50/40 border-slate-100'}`}>
+                      <span className={`text-sm font-semibold ${line.condition === 'DAMAGED' ? 'text-red-700' : 'text-amber-700'}`}>PM #{index + 1}{line._itemName ? ` — ${line._itemName}` : ''}{line.condition === 'DAMAGED' ? ' — Damaged' : ''}</span>
                       <button type="button" onClick={() => removePackingLine(index)} className="text-red-400 hover:text-red-600 p-1 rounded hover:bg-red-50 transition">
                         <Trash2 size={15} />
                       </button>
                     </div>
 
                     <div className="px-4 py-3 space-y-3">
-                      {/* Row 1: SKU, Dimensions, Weight, UOM, Condition */}
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
                         {!isPackHidden('packaging_sku') && (
                           <div className="col-span-2 sm:col-span-3 md:col-span-2 lg:col-span-2">
@@ -3806,7 +3787,6 @@ export default function CreateReceiptAdvice() {
                         </div>
                       </div>
 
-                      {/* Row 2: Quantities, Batch, Godown, Remarks */}
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 pt-2 border-t border-slate-100">
                         {!isDirectReceipt && (
                           <>
@@ -3952,10 +3932,10 @@ export default function CreateReceiptAdvice() {
                   </div>
                 ))}
               </div>
+              </div>
             )}
             </>)}
           </div>
-          )}
 
 
           {/* Additional Information + Attachments sections removed — the WC
