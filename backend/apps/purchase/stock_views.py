@@ -77,7 +77,7 @@ class StockView(APIView):
     def get(self, request):
         import datetime
         from .models import ReceiptLine
-        from inventory.models import OpeningStock, StockIssue
+        from inventory.models import OpeningStock, StockIssue, InventoryLedger
 
         warehouse_id = (request.query_params.get('warehouse') or '').strip() or None
         company_id = (request.query_params.get('company') or '').strip() or None
@@ -186,6 +186,20 @@ class StockView(APIView):
         for pid, ctr in bill_uom_ctr.items():
             uom_map.setdefault(pid, ctr.most_common(1)[0][0] if ctr else '')
 
+        # InventoryLedger: transfer / shifting movements per (product, warehouse).
+        ledger_qs = InventoryLedger.objects.filter(is_active=True, product__isnull=False)
+        if warehouse_id:
+            ledger_qs = ledger_qs.filter(warehouse_id=warehouse_id)
+        if company_id:
+            ledger_qs = ledger_qs.filter(warehouse__company_id=company_id)
+        if as_of:
+            ledger_qs = ledger_qs.filter(transaction_date__lte=as_of)
+        ledger_map = {}  # (product_id, warehouse_id) → net (in - out)
+        for lr in (ledger_qs.values('product_id', 'warehouse_id')
+                   .annotate(total_in=Sum('quantity_in'), total_out=Sum('quantity_out'))):
+            net = (lr['total_in'] or Decimal('0')) - (lr['total_out'] or Decimal('0'))
+            ledger_map[(lr['product_id'], lr['warehouse_id'])] = net
+
         # Category (RM / PM) per product: take the dominant purchase category of
         # the bills that product appears on. RM -> RM, PACKING -> PM.
         from collections import Counter
@@ -210,6 +224,7 @@ class StockView(APIView):
         wh_ids |= {k[1] for k in opening_map if k[1]}
         wh_ids |= {k[1] for k in issue_map if k[1]}
         wh_ids |= {k[1] for k in bill_in_map if k[1]}
+        wh_ids |= {k[1] for k in ledger_map if k[1]}
         gd_ids = {r['godown_location_id'] for r in rows if r['godown_location_id']}
         wh_name, gd_name = {}, {}
         if wh_ids:
@@ -247,11 +262,13 @@ class StockView(APIView):
                 received += bill_in_map.get(pw, Decimal('0'))
                 opening = opening_map.get(pw, Decimal('0'))
                 used = issue_map.get(pw, Decimal('0'))
+                ledger_net = ledger_map.get(pw, Decimal('0'))
                 opening_applied.add(pw)
             else:
                 opening = Decimal('0')
                 used = Decimal('0')
-            qty = opening + received - used
+                ledger_net = Decimal('0')
+            qty = opening + received - used + ledger_net
             total_qty += qty
             out.append({
                 'product_id': str(pid),
@@ -274,7 +291,7 @@ class StockView(APIView):
         # (product, warehouse) pairs with opening / bill-in / used but no receipt
         # bucket in the window → emit a godown-less row carrying them, so a
         # scan-only / manual / opening-only location still shows.
-        extra_pw = (set(opening_map) | set(bill_in_map) | set(issue_map)) - opening_applied
+        extra_pw = (set(opening_map) | set(bill_in_map) | set(issue_map) | set(ledger_map)) - opening_applied
         if extra_pw:
             from master.models import Product
             prod_name = {p.id: p for p in Product.objects.filter(
@@ -293,7 +310,8 @@ class StockView(APIView):
                 opening = opening_map.get((pid, wh), Decimal('0'))
                 received = bill_in_map.get((pid, wh), Decimal('0'))
                 used = issue_map.get((pid, wh), Decimal('0'))
-                qty = opening + received - used
+                ledger_net = ledger_map.get((pid, wh), Decimal('0'))
+                qty = opening + received - used + ledger_net
                 total_qty += qty
                 out.append({
                     'product_id': str(pid),
@@ -418,7 +436,7 @@ class StockProductView(APIView):
         import datetime
         from .models import ReceiptLine
         from master.models import Product
-        from inventory.models import OpeningStock, StockIssue
+        from inventory.models import OpeningStock, StockIssue, InventoryLedger
 
         company_id = (request.query_params.get('company') or '').strip() or None
         as_of_raw = (request.query_params.get('as_of') or '').strip()
@@ -516,6 +534,30 @@ class StockProductView(APIView):
                 'qty_in': '0',
                 'qty_out': str(si.quantity or 0),
                 'uom': si.uom or '',
+            })
+
+        # InventoryLedger movements (transfers / shifting).
+        ldq = InventoryLedger.objects.filter(product_id=product_id, is_active=True)
+        if company_id:
+            from django.db.models import Q as _Q
+            ldq = ldq.filter(_Q(warehouse__company_id=company_id) | _Q(warehouse__isnull=True))
+        if as_of:
+            ldq = ldq.filter(transaction_date__lte=as_of)
+        type_labels = {
+            'TRANSFER_OUT': 'Transfer Out',
+            'TRANSFER_IN': 'Transfer In',
+            'SHIFTING_OUT': 'Shifting Out',
+            'SHIFTING_IN': 'Shifting In',
+        }
+        for le in ldq.order_by('transaction_date'):
+            moves.append({
+                'date': le.transaction_date.isoformat() if le.transaction_date else None,
+                'type': type_labels.get(le.transaction_type, le.transaction_type or 'Ledger'),
+                'reference': le.reference_no or '',
+                'vendor': '',
+                'qty_in': str(le.quantity_in or 0),
+                'qty_out': str(le.quantity_out or 0),
+                'uom': le.uom or '',
             })
 
         moves.sort(key=lambda m: (m['date'] or '9999'))
