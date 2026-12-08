@@ -393,17 +393,38 @@ class StockIssue(BaseModel):
 
 
 class InventoryLedger(BaseModel):
-    """Stub: on-hand stock ledger. Empty here (purchase-only build), so the
-    Purchase Items page shows blank current_stock rather than crashing.
-    """
-    product = models.ForeignKey('master.Product', on_delete=models.CASCADE, null=True, blank=True)
+    """Stock ledger — every stock-in or stock-out is one row. On-hand at any
+    point = Opening + Σ quantity_in − Σ quantity_out (filtered by warehouse /
+    godown / product / date)."""
+
+    TRANSACTION_TYPES = (
+        ('TRANSFER_OUT', _('Transfer Out')),
+        ('TRANSFER_IN', _('Transfer In')),
+        ('SHIFTING_OUT', _('Shifting Out')),
+        ('SHIFTING_IN', _('Shifting In')),
+    )
+
+    product = models.ForeignKey('master.Product', on_delete=models.CASCADE, null=True, blank=True,
+                                related_name='ledger_entries')
     warehouse = models.ForeignKey('core.Warehouse', on_delete=models.SET_NULL, null=True, blank=True)
     godown = models.ForeignKey('core.Godown', on_delete=models.SET_NULL, null=True, blank=True)
     quantity_in = models.DecimalField(max_digits=15, decimal_places=3, default=0)
     quantity_out = models.DecimalField(max_digits=15, decimal_places=3, default=0)
+    transaction_type = models.CharField(max_length=30, choices=TRANSACTION_TYPES, blank=True, default='')
+    reference_no = models.CharField(max_length=50, blank=True, default='', db_index=True)
+    transaction_date = models.DateField(null=True, blank=True, db_index=True)
+    batch = models.CharField(max_length=100, blank=True, default='')
+    uom = models.CharField(max_length=50, blank=True, default='')
 
     class Meta:
         app_label = 'inventory'
+        indexes = [
+            models.Index(fields=['product', 'warehouse', 'transaction_date']),
+            models.Index(fields=['reference_no']),
+        ]
+
+    def __str__(self):
+        return f'{self.transaction_type} {self.reference_no} — {self.product_id}'
 
 
 class StockDeclaration(BaseModel):
