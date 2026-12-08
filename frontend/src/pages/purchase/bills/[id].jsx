@@ -439,9 +439,9 @@ export default function VendorBillDetail() {
         ]}
       />
 
-      <div className="space-y-2 sm:space-y-3">
+      <div className="space-y-1.5">
         {/* Header info */}
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
+        <div className="bg-white rounded-lg border border-slate-200 p-2.5 sm:p-3">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
               {!isHidden('status') && <StatusBadge status={bill.status_display || bill.status} />}
@@ -513,73 +513,77 @@ export default function VendorBillDetail() {
 
           <div className="flex flex-wrap rounded-lg border border-slate-200 overflow-hidden bg-white">
             {!isHidden('vendor') && (
-            <div className="flex-1 min-w-[150px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Vendor</span>
-              <span className="text-[13px] font-semibold text-slate-800">{bill.vendor_name}</span>
+            <div className="flex-1 min-w-[120px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Vendor</span>
+              <span className="text-xs font-semibold text-slate-800">{bill.vendor_name}</span>
             </div>
             )}
             {!isHidden('vendor_invoice_no') && (
-            <div className="flex-1 min-w-[150px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Invoice No</span>
-              {isEditing ? <input name="vendor_invoice_no" value={editData.vendor_invoice_no || ''} onChange={handleEditChange} disabled={isReadOnly('vendor_invoice_no')} className={isReadOnly('vendor_invoice_no') ? `${lockedInputClass} mt-0.5` : "w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm"} /> : <span className="text-[13px] font-semibold text-slate-800">{bill.vendor_invoice_no || '-'}</span>}
+            <div className="flex-1 min-w-[120px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Invoice No</span>
+              {isEditing ? <input name="vendor_invoice_no" value={editData.vendor_invoice_no || ''} onChange={handleEditChange} disabled={isReadOnly('vendor_invoice_no')} className={isReadOnly('vendor_invoice_no') ? `${lockedInputClass} mt-0.5` : "w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm"} /> : <span className="text-xs font-semibold text-slate-800">{bill.vendor_invoice_no || '-'}</span>}
             </div>
             )}
             {!isHidden('bill_date') && (
-            <div className="flex-1 min-w-[130px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Bill Date</span>
-              <span className="text-[13px] font-semibold text-slate-800">{fmtDate(bill.bill_date)}</span>
+            <div className="flex-1 min-w-[100px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Bill Date</span>
+              <span className="text-xs font-semibold text-slate-800">{fmtDate(bill.bill_date)}</span>
             </div>
             )}
             {!isHidden('due_date') && (
-            <div className="flex-1 min-w-[130px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Due Date</span>
-              {isEditing ? <CustomDatePicker name="due_date" value={editData.due_date || ''} onChange={handleEditChange} disabled={isReadOnly('due_date')} className={isReadOnly('due_date') ? `${lockedInputClass} mt-0.5` : "w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm"} /> : <span className="text-[13px] font-semibold text-slate-800">{fmtDate(bill.due_date)}</span>}
+            <div className="flex-1 min-w-[100px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Due Date</span>
+              {isEditing ? <CustomDatePicker name="due_date" value={editData.due_date || ''} onChange={handleEditChange} disabled={isReadOnly('due_date')} className={isReadOnly('due_date') ? `${lockedInputClass} mt-0.5` : "w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm"} /> : <span className="text-xs font-semibold text-slate-800">{fmtDate(bill.due_date)}</span>}
             </div>
             )}
             {!isHidden('purchase_category') && (
-            <div className="flex-1 min-w-[150px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Category</span>
+            <div className="flex-1 min-w-[120px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Category</span>
               {isEditing ? (
                 <CustomSelect value={editData.purchase_category || ''} onChange={(e) => setEditData(prev => ({ ...prev, purchase_category: e.target.value }))} className="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm bg-white">
                   {BILL_CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </CustomSelect>
-              ) : <span className="text-[13px] font-semibold text-slate-800">{bill.purchase_category_display || (BILL_CATEGORIES.find(([v]) => v === (bill.purchase_category || ''))?.[1]) || '-'}</span>}
+              ) : <span className="text-xs font-semibold text-slate-800">{bill.purchase_category_display || (BILL_CATEGORIES.find(([v]) => v === (bill.purchase_category || ''))?.[1]) || '-'}</span>}
             </div>
             )}
             {!isHidden('tally_voucher_type') && (
-            <div className="flex-1 min-w-[150px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Purchase type</span>
+            <div className="flex-1 min-w-[120px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Purchase type</span>
               {isEditing ? (
                 <CustomSelect value={editData.tally_voucher_type || ''} onChange={(e) => setEditData(prev => ({ ...prev, tally_voucher_type: e.target.value }))} className="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded text-sm bg-white">
                   <option value="">— select —</option>
                   {[...new Set([...BASE_VOUCHER_TYPES, bill.tally_voucher_type].filter(Boolean))].map((t) => <option key={t} value={t}>{t}</option>)}
                 </CustomSelect>
-              ) : <span className="text-[13px] font-semibold text-slate-800">{bill.tally_voucher_type || '-'}</span>}
+              ) : <span className="text-xs font-semibold text-slate-800">{bill.tally_voucher_type || '-'}</span>}
             </div>
             )}
             {!isHidden('purchase_order') && (
-            <div className="flex-1 min-w-[130px] px-4 py-2.5 border-b sm:border-b-0 border-r border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">PO</span>
+            <div className="flex-1 min-w-[100px] px-3 py-1.5 border-b sm:border-b-0 border-r border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">PO</span>
               {bill.purchase_order && bill.po_no
-                ? <button onClick={() => go(`/purchase/orders/${bill.purchase_order}`)} className="text-[13px] font-semibold text-primary-600 hover:text-primary-800 hover:underline">{bill.po_no}</button>
-                : <span className="text-[13px] font-semibold text-slate-400">Not linked</span>}
+                ? <button onClick={() => go(`/purchase/orders/${bill.purchase_order}`)} className="text-xs font-semibold text-primary-600 hover:text-primary-800 hover:underline">{bill.po_no}</button>
+                : <span className="text-xs font-semibold text-slate-400">Not linked</span>}
             </div>
             )}
             {!isHidden('receipt_advice') && (
-            <div className="flex-1 min-w-[130px] px-4 py-2.5 border-b sm:border-b-0 border-slate-100">
-              <span className="block text-[10px] uppercase tracking-wide text-slate-400 mb-0.5">Receipt</span>
+            <div className="flex-1 min-w-[100px] px-3 py-1.5 border-b sm:border-b-0 border-slate-100">
+              <span className="block text-[9px] uppercase tracking-wide text-slate-400 mb-0.5">Receipt</span>
               {bill.receipt_advice && bill.receipt_no
-                ? <button onClick={() => go(`/purchase/receipts/${bill.receipt_advice}`)} className="text-[13px] font-semibold text-primary-600 hover:text-primary-800 hover:underline">{bill.receipt_no}</button>
-                : <span className="text-[13px] font-semibold text-slate-400">Not linked</span>}
+                ? <button onClick={() => go(`/purchase/receipts/${bill.receipt_advice}`)} className="text-xs font-semibold text-primary-600 hover:text-primary-800 hover:underline">{bill.receipt_no}</button>
+                : <span className="text-xs font-semibold text-slate-400">Not linked</span>}
             </div>
             )}
           </div>
         </div>
 
+        {/* ── TWO-COLUMN LAYOUT: Left = Line Items + Docs, Right = Summary + Freight + Payments ── */}
+        <div className="lg:grid lg:grid-cols-[1fr_300px] lg:gap-1.5">
+        {/* ── LEFT COLUMN ── */}
+        <div className="space-y-1.5 min-w-0">
         {/* Line Items */}
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800">Line Items <span className="text-slate-400 font-normal">({(isEditing ? editLines : (bill.bill_lines || [])).length})</span></h3>
+        <div className="bg-white rounded-lg border border-slate-200 p-2.5 sm:p-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <h3 className="text-xs font-semibold text-slate-800">Line Items <span className="text-slate-400 font-normal">({(isEditing ? editLines : (bill.bill_lines || [])).length})</span></h3>
             {isEditing && (
               <button onClick={handleAddLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
@@ -657,27 +661,27 @@ export default function VendorBillDetail() {
                 })}
               </div>
               <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Product {isEditing && <span className="text-red-500">*</span>}</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Description</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Qty {isEditing && <span className="text-red-500">*</span>}</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Diff in Qty</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Rate</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Disc%</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Tax%</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Amount</th>
-                      {isEditing && <th className="px-3 py-2"></th>}
+                      <th className="text-left px-1.5 py-1.5 font-medium text-slate-600">#</th>
+                      <th className="text-left px-1.5 py-1.5 font-medium text-slate-600">Product {isEditing && <span className="text-red-500">*</span>}</th>
+                      <th className="text-left px-1.5 py-1.5 font-medium text-slate-600">Description</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Qty {isEditing && <span className="text-red-500">*</span>}</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Diff</th>
+                      <th className="text-left px-1.5 py-1.5 font-medium text-slate-600">UOM</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Rate</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Disc%</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Tax%</th>
+                      <th className="text-right px-1.5 py-1.5 font-medium text-slate-600">Amount</th>
+                      {isEditing && <th className="px-1.5 py-1.5"></th>}
                     </tr>
                   </thead>
                   <tbody>
                     {lines.map((line, idx) => (
                       <tr key={line.id || `new-${idx}`} className="border-b">
-                        <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                        <td className="px-3 py-2">{isEditing ? (
+                        <td className="px-1.5 py-1 text-slate-500">{idx + 1}</td>
+                        <td className="px-1.5 py-1">{isEditing ? (
                           // Bill lines persisted under machinery /
                           // service_catalogue render as a read-only
                           // label here — the dropdown only knows about
@@ -704,13 +708,13 @@ export default function VendorBillDetail() {
                             )}
                           </span>
                         )}</td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="text" value={line.description || ''} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} className={inputClass} style={{ minWidth: '140px' }} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="text" value={line.description || ''} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} className={inputClass} style={{ minWidth: '100px' }} />
                         ) : (<span className="text-slate-500">{line.description || '-'}</span>)}</td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="number" step="0.01" value={line.quantity || ''} readOnly className={`${inputClass} bg-slate-50 cursor-not-allowed`} style={{ minWidth: '90px' }} title="Quantity cannot be changed. Bill quantity must match the linked Receipt quantity." onClick={() => toast.error('Quantity cannot be changed. Bill quantity must match the linked Receipt quantity.')} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="number" step="0.01" value={line.quantity || ''} readOnly className={`${inputClass} bg-slate-50 cursor-not-allowed`} style={{ minWidth: '70px' }} title="Quantity cannot be changed. Bill quantity must match the linked Receipt quantity." onClick={() => toast.error('Quantity cannot be changed. Bill quantity must match the linked Receipt quantity.')} />
                         ) : (<span className="text-right block">{line.quantity}</span>)}</td>
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-1.5 py-1 text-right">
                           {(() => {
                             const diff = getDiffQty(line);
                             if (diff === null) return <span className="text-slate-400">-</span>;
@@ -718,21 +722,21 @@ export default function VendorBillDetail() {
                             return <span className={`font-medium ${cls}`}>{diff.toFixed(2)}</span>;
                           })()}
                         </td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="text" value={line.uom || ''} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="text" value={line.uom || ''} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '50px' }} />
                         ) : (line.uom || '-')}</td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="number" step="0.01" value={line.rate || ''} readOnly className={`${inputClass} bg-slate-50 cursor-not-allowed`} style={{ minWidth: '90px' }} title="Unit price cannot be changed. It must match the linked Purchase Order price." onClick={() => toast.error('Unit price cannot be changed. It must match the linked Purchase Order price.')} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="number" step="0.01" value={line.rate || ''} readOnly className={`${inputClass} bg-slate-50 cursor-not-allowed`} style={{ minWidth: '70px' }} title="Unit price cannot be changed. It must match the linked Purchase Order price." onClick={() => toast.error('Unit price cannot be changed. It must match the linked Purchase Order price.')} />
                         ) : (<span className="text-right block">{fmt(line.rate)}</span>)}</td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="number" step="0.01" min="0" value={line.discount_percent || ''} onChange={(e) => handleLineChange(idx, 'discount_percent', e.target.value)} className={inputClass} style={{ minWidth: '70px' }} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="number" step="0.01" min="0" value={line.discount_percent || ''} onChange={(e) => handleLineChange(idx, 'discount_percent', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} />
                         ) : (<span className="text-right block">{line.discount_percent}%</span>)}</td>
-                        <td className="px-3 py-2">{isEditing ? (
-                          <input type="number" step="0.01" min="0" value={line.tax_percent || ''} onChange={(e) => handleLineChange(idx, 'tax_percent', e.target.value)} className={inputClass} style={{ minWidth: '70px' }} />
+                        <td className="px-1.5 py-1">{isEditing ? (
+                          <input type="number" step="0.01" min="0" value={line.tax_percent || ''} onChange={(e) => handleLineChange(idx, 'tax_percent', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} />
                         ) : (<span className="text-right block">{line.effective_tax_percent ?? line.tax_percent}%{line.tax_percent_derived && <span className="text-slate-400" title="Derived from the bill's total GST — not captured per line">*</span>}</span>)}</td>
-                        <td className="px-3 py-2 text-right font-medium">{fmt(line.amount)}</td>
+                        <td className="px-1.5 py-1 text-right font-medium">{fmt(line.amount)}</td>
                         {isEditing && (
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-1">
                             <button onClick={() => handleRemoveLine(idx)} className="text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
                           </td>
                         )}
@@ -746,52 +750,51 @@ export default function VendorBillDetail() {
           })()}
         </div>
 
-        {/* Documents / notes + totals, side by side */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 sm:gap-3 items-stretch">
-          {/* Left: Attachments / Additional Information as switchable tabs */}
-          <div className="lg:col-span-2 bg-white rounded-lg border border-slate-200">
+        {/* Attachments / Additional Information tabs */}
+        <div className="bg-white rounded-lg border border-slate-200">
             <div className="flex items-center gap-1 border-b border-slate-200 px-2">
               {[['attachments', 'Attachments'], ['info', 'Additional Information']].map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setInfoTab(k)}
-                  className={`px-3 py-2.5 text-sm font-medium border-b-2 -mb-px ${infoTab === k ? 'border-primary-600 text-primary-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>{l}</button>
+                  className={`px-2.5 py-1.5 text-xs font-medium border-b-2 -mb-px ${infoTab === k ? 'border-primary-600 text-primary-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>{l}</button>
               ))}
             </div>
-            <div className="p-3 sm:p-4">
-              {infoTab === 'attachments' && <FileAttachments module="BILL" recordId={id} showPreview />}
+            <div className="p-2.5">
+              {infoTab === 'attachments' && <FileAttachments module="BILL" recordId={id} showPreview readOnly={!isEditing} />}
               {infoTab === 'info' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {!isHidden('terms_and_conditions') && (
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-700 mb-1">Terms &amp; Conditions</h4>
+                    <h4 className="text-xs font-semibold text-slate-700 mb-0.5">Terms &amp; Conditions</h4>
                     {isEditing ? (
                       <textarea name="terms_and_conditions" value={editData.terms_and_conditions || ''} onChange={handleEditChange} rows={2} disabled={isReadOnly('terms_and_conditions')} className={isReadOnly('terms_and_conditions') ? lockedInputClass : inputClass} />
                     ) : (
-                      <p className="text-sm text-slate-600 whitespace-pre-wrap">{bill.terms_and_conditions || '-'}</p>
+                      <p className="text-xs text-slate-600 whitespace-pre-wrap">{bill.terms_and_conditions || '-'}</p>
                     )}
                   </div>
                   )}
                   {!isHidden('notes') && (
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-700 mb-1">Notes</h4>
+                    <h4 className="text-xs font-semibold text-slate-700 mb-0.5">Notes</h4>
                     {isEditing ? (
                       <textarea name="notes" value={editData.notes || ''} onChange={handleEditChange} rows={2} disabled={isReadOnly('notes')} className={isReadOnly('notes') ? lockedInputClass : inputClass} />
                     ) : (
-                      <p className="text-sm text-slate-600 whitespace-pre-wrap">{bill.notes || '-'}</p>
+                      <p className="text-xs text-slate-600 whitespace-pre-wrap">{bill.notes || '-'}</p>
                     )}
                   </div>
                   )}
                 </div>
               )}
             </div>
-          </div>
+        </div>
+        </div>{/* end LEFT COLUMN */}
 
-          {/* Right: Amount Summary */}
-          <div className="lg:col-span-1 h-full">
+        {/* ── RIGHT COLUMN (sticky: Summary + Freight + Payments) ── */}
+        <div className="mt-1.5 lg:mt-0">
+        <div className="lg:sticky lg:top-2 space-y-1.5">
         {/* Amount Summary */}
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 h-full">
-          <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2">Amount Summary</h3>
-          <div className="flex flex-col gap-3">
-          <div className="w-full space-y-2 text-sm">
+        <div className="bg-white rounded-lg border border-slate-200 p-2.5">
+          <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Amount Summary</h3>
+          <div className="space-y-1 text-xs">
             {isEditing ? (() => {
               // Live totals while editing. Tax is AUTO from each line's Tax% (the
               // same formula handleSave uses), so the figures here match what will
@@ -817,7 +820,7 @@ export default function VendorBillDetail() {
                   </div>
                   <p className="text-[11px] text-slate-400 leading-snug">Tax auto-recomputes from each line&apos;s Tax% on save. If the AI stored a wrong tax and left a bogus round-off, set this to 0 — the Total updates live.</p>
                   {tds > 0 && <div className="flex justify-between text-amber-600"><span>Less: TDS:</span><span>- {fmt(tds)}</span></div>}
-                  <div className="flex justify-between pt-2 border-t font-bold text-base"><span>Total:</span><span>{fmt(total)}</span></div>
+                  <div className="flex justify-between pt-1.5 border-t font-bold text-sm"><span>Total</span><span>{fmt(total)}</span></div>
                 </>
               );
             })() : (<>
@@ -868,8 +871,8 @@ export default function VendorBillDetail() {
                 ? <div className="flex justify-between"><span className="text-slate-600">Round off:</span><span>{fmt(roundOff)}</span></div>
                 : null;
             })()}
-            {!isHidden('total_amount') && <div className="flex justify-between pt-2 border-t font-bold text-base"><span>Total:</span><span>{fmt(bill.total_amount)}</span></div>}
-            <div className="flex justify-between text-green-600"><span>Paid:</span><span>{fmt(bill.amount_paid)}</span></div>
+            {!isHidden('total_amount') && <div className="flex justify-between pt-1.5 border-t font-bold text-sm"><span>Total</span><span>{fmt(bill.total_amount)}</span></div>}
+            <div className="flex justify-between text-green-600"><span>Paid</span><span>{fmt(bill.amount_paid)}</span></div>
             {/* TDS withheld on this bill lowers what the VENDOR is still owed even
                 though no cash was paid to them (it's remitted to the govt). Show it
                 here so Balance Due < Total reads clearly as Total − TDS − Paid,
@@ -880,8 +883,8 @@ export default function VendorBillDetail() {
                 <span>Less: TDS (to govt):</span><span>- {fmt(tdsVal)}</span>
               </div>
             )}
-            <div className={`flex justify-between font-bold text-base ${netDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
-              <span>Balance Due:</span><span>{fmt(netDue)}</span>
+            <div className={`flex justify-between font-bold text-sm ${netDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
+              <span>Balance Due</span><span>{fmt(netDue)}</span>
             </div>
             {/* The engine's reporting-only ESTIMATE used to show here and compared
                 against the sparsely-filled on-bill tds_amount (almost always 0),
@@ -896,7 +899,7 @@ export default function VendorBillDetail() {
               matching the Sales Invoice. Paid follows the bill: goods first,
               freight last. */}
           {(bill.invoice_freight || []).length > 0 && (
-            <div className="w-full space-y-3">
+            <div className="w-full space-y-1.5">
               {bill.invoice_freight.map((f) => {
                 const billed = Number(f.billed) || 0;
                 const paid = Number(f.paid) || 0;
@@ -907,19 +910,19 @@ export default function VendorBillDetail() {
                   : st.includes('part') ? 'bg-amber-50 text-amber-700 border-amber-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200';
                 return (
-                  <div key={f.id} className="bg-white rounded-lg border border-slate-200 p-3.5 sm:p-4">
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <h3 className="text-sm font-semibold text-slate-900">Freight{Number(f.covered_count) > 1 ? ' (shared)' : ''}</h3>
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${badge}`}>{f.status_display || f.status || '—'}</span>
+                  <div key={f.id} className="bg-white rounded-lg border border-slate-200 p-2.5">
+                    <div className="flex items-center justify-between gap-1 mb-1.5">
+                      <h3 className="text-xs font-semibold text-slate-900">Freight{Number(f.covered_count) > 1 ? ' (shared)' : ''}</h3>
+                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badge}`}>{f.status_display || f.status || '—'}</span>
                     </div>
                     {Number(f.covered_count) > 1 && (
-                      <p className="mb-2 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 inline-block">🚚 One slip shared across {f.covered_count} bills — paid once</p>
+                      <p className="mb-1 text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-block">Shared across {f.covered_count} bills</p>
                     )}
-                    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div className="h-full bg-emerald-500 rounded-full transition-[width] duration-300" style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="mt-1.5 text-[11px] text-slate-400 tabular-nums">{Math.round(pct)}% paid</p>
-                    <div className="mt-3 space-y-1.5 text-sm">
+                    <p className="mt-0.5 text-[10px] text-slate-400 tabular-nums">{Math.round(pct)}% paid</p>
+                    <div className="mt-1.5 space-y-1 text-xs">
                       {Number(f.freight_amount) > 0 && (
                         <div className="flex justify-between gap-3">
                           <span className="text-slate-500">Freight</span>
@@ -973,27 +976,27 @@ export default function VendorBillDetail() {
               attached", with the amount + transporter. The slip document itself
               is in the Documents section below. */}
           {(bill.attached_freight || []).length > 0 && (
-            <div className="w-full space-y-3">
+            <div className="w-full space-y-1.5">
               {bill.attached_freight.map((f) => (
-                <div key={f.id} className="bg-teal-50 rounded-lg border border-teal-200 p-3.5 sm:p-4">
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <h3 className="text-sm font-semibold text-teal-900">🚚 Freight attached</h3>
+                <div key={f.id} className="bg-teal-50 rounded-lg border border-teal-200 p-2.5">
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <h3 className="text-xs font-semibold text-teal-900">Freight attached</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border bg-teal-100 text-teal-700 border-teal-200 uppercase">{f.source}</span>
                   </div>
-                  <div className="space-y-1.5 text-sm">
+                  <div className="space-y-1 text-xs">
                     {f.transporter_name && (
-                      <div className="flex justify-between gap-3">
+                      <div className="flex justify-between gap-1">
                         <span className="text-slate-500">Transporter</span>
                         <span className="font-medium text-slate-800 text-right">{f.transporter_name}</span>
                       </div>
                     )}
                     {f.invoice_no && (
-                      <div className="flex justify-between gap-3">
+                      <div className="flex justify-between gap-1">
                         <span className="text-slate-500">Freight bill</span>
                         <span className="font-medium text-slate-800 tabular-nums">{f.invoice_no}</span>
                       </div>
                     )}
-                    <div className="flex justify-between gap-3">
+                    <div className="flex justify-between gap-1">
                       <span className="text-slate-500">Amount</span>
                       <span className="font-semibold text-slate-900 tabular-nums">{fmt(f.amount)}</span>
                     </div>
@@ -1009,17 +1012,12 @@ export default function VendorBillDetail() {
               ))}
             </div>
           )}
-          </div>
-        </div>
-          </div>
-        </div>
+        </div>{/* end Amount Summary card */}
 
-        {/* TDS block removed from the bill detail page (shown elsewhere, not here). */}
-
-        {/* Payment History */}
+        {/* Payment History — compact in sidebar */}
         {(bill.payment_history || []).length > 0 && (
-          <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2">Payment History</h3>
+          <div className="bg-white rounded-lg border border-slate-200 p-2.5">
+            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Payment History</h3>
 
             {/* Mobile: one compact card per payment (the 6-col table
                 overflowed/overlapped on phones). */}
@@ -1048,72 +1046,56 @@ export default function VendorBillDetail() {
               ))}
             </div>
 
-            {/* Desktop: full table, horizontally scrollable if needed. */}
-            <div className="hidden sm:block overflow-x-auto ios-scroll touch-pan-x">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Payment No</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Date</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Amount</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Mode</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Reference</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bill.payment_history.map((p, idx) => (
-                    <tr key={p.id || idx} className="border-b hover:bg-primary-50/40 transition-colors cursor-pointer"
-                      onClick={() => navigate(p.id ? `/purchase/payments-made/${p.id}` : '/purchase/payments-made',
-                        { state: { backTo: `/purchase/bills/${bill.id}` } })}>
-                      <td className="px-3 py-2 text-primary-600 font-medium">{p.payment_no}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{fmtDate(p.payment_date)}</td>
-                      <td className="px-3 py-2 text-right font-medium">{fmt(p.amount)}</td>
-                      <td className="px-3 py-2">{p.payment_mode}</td>
-                      <td className="px-3 py-2">{p.reference_no || '-'}</td>
-                      <td className="px-3 py-2"><StatusBadge status={p.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Desktop: compact card list for sidebar */}
+            <div className="hidden sm:block space-y-1.5">
+              {bill.payment_history.map((p, idx) => (
+                <button key={p.id || idx}
+                  onClick={() => navigate(p.id ? `/purchase/payments-made/${p.id}` : '/purchase/payments-made',
+                    { state: { backTo: `/purchase/bills/${bill.id}` } })}
+                  className="w-full text-left border border-slate-100 rounded p-2 hover:bg-primary-50/40 transition-colors">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-semibold text-primary-600 truncate">{p.payment_no}</span>
+                    <span className="text-xs font-bold text-slate-900 shrink-0">{fmt(p.amount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 mt-0.5">
+                    <span className="text-[10px] text-slate-500 truncate">{fmtDate(p.payment_date)} · {p.payment_mode}</span>
+                    <StatusBadge status={p.status} />
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         )}
 
         {/* Advance Payment History */}
         {vendorAdvances.length > 0 && (
-          <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2">Advance Payment History</h3>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                  <th className="text-left px-3 py-2 font-medium text-slate-600">Credit No</th>
-                  <th className="text-left px-3 py-2 font-medium text-slate-600">Date</th>
-                  <th className="text-left px-3 py-2 font-medium text-slate-600">Type</th>
-                  <th className="text-right px-3 py-2 font-medium text-slate-600">Total Amount</th>
-                  <th className="text-right px-3 py-2 font-medium text-slate-600">Applied</th>
-                  <th className="text-right px-3 py-2 font-medium text-slate-600">Balance</th>
-                  <th className="text-left px-3 py-2 font-medium text-slate-600">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vendorAdvances.map((adv, idx) => (
-                  <tr key={adv.id || idx} className="border-b hover:bg-primary-50/40 transition-colors cursor-pointer" onClick={() => navigate(`/purchase/vendor-credits/${adv.id}`)}>
-                    <td className="px-3 py-2 text-primary-600 font-medium">{adv.credit_no}</td>
-                    <td className="px-3 py-2">{fmtDate(adv.credit_date)}</td>
-                    <td className="px-3 py-2">{adv.credit_type_display || adv.credit_type}</td>
-                    <td className="px-3 py-2 text-right font-medium">{fmt(adv.total_amount)}</td>
-                    <td className="px-3 py-2 text-right text-green-600">{fmt(adv.amount_applied)}</td>
-                    <td className="px-3 py-2 text-right">{fmt(Number(adv.total_amount || 0) - Number(adv.amount_applied || 0))}</td>
-                    <td className="px-3 py-2"><StatusBadge status={adv.status_display || adv.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="bg-white rounded-lg border border-slate-200 p-2.5">
+            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Advances</h3>
+            <div className="space-y-1.5">
+              {vendorAdvances.map((adv, idx) => (
+                <button key={adv.id || idx} onClick={() => navigate(`/purchase/vendor-credits/${adv.id}`)}
+                  className="w-full text-left border border-slate-100 rounded p-2 hover:bg-primary-50/40 transition-colors">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-semibold text-primary-600 truncate">{adv.credit_no}</span>
+                    <span className="text-xs font-bold text-slate-900 shrink-0">{fmt(adv.total_amount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 mt-0.5">
+                    <span className="text-[10px] text-slate-500 truncate">{fmtDate(adv.credit_date)} · {adv.credit_type_display || adv.credit_type}</span>
+                    <StatusBadge status={adv.status_display || adv.status} />
+                  </div>
+                  <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px]">
+                    <span className="text-green-600">Applied: {fmt(adv.amount_applied)}</span>
+                    <span className="text-slate-500">Bal: {fmt(Number(adv.total_amount || 0) - Number(adv.amount_applied || 0))}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Notes & Terms now live in the Additional Information tab above. */}
+        </div>
+        </div>{/* end RIGHT COLUMN */}
+        </div>{/* end 2-col grid */}
       </div>
 
       {/* Apply Credit / Debit / Advance Modal — title and copy follow
