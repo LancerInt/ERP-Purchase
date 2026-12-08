@@ -135,12 +135,12 @@ function GridCell({ row, config, onRowClick }) {
         )}
       </div>
       {fields.length > 0 && (
-        <div className="mt-1 w-full min-w-0 text-[11px] text-slate-500 leading-snug truncate">
+        <div className="mt-1.5 w-full min-w-0 space-y-0.5">
           {fields.map((f, idx) => (
-            <span key={idx}>
-              {idx > 0 && <span className="mx-0.5 text-slate-300">&middot;</span>}
-              <span className={f.cls || ''}>{f.value}</span>
-            </span>
+            <div key={idx} className="flex items-baseline gap-1 text-[11px] leading-snug min-w-0">
+              {f.label && <span className="text-slate-400 shrink-0">{f.label}:</span>}
+              <span className={`text-slate-600 truncate ${f.cls || ''}`}>{f.value}</span>
+            </div>
           ))}
         </div>
       )}
