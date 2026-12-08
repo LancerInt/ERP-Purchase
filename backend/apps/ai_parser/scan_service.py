@@ -680,7 +680,7 @@ def translate_descriptions(texts):
                 return originals
             genai.configure(api_key=os.environ['GEMINI_API_KEY'].strip())
             model = genai.GenerativeModel(
-                os.environ.get('AI_SCAN_GEMINI_MODEL', 'gemini-2.5-flash').strip())
+                os.environ.get('AI_SCAN_GEMINI_MODEL', 'gemini-2.5-flash-lite').strip())
             resp = generate_logged(model, [prompt], what='scan-translate',
                                    request_options={'timeout': 120})
             raw = (getattr(resp, 'text', '') or '').strip()

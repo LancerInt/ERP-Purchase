@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 TRANSLATE_MODEL = (
     os.environ.get('GEMINI_TRANSLATE_MODEL')
     or os.environ.get('GEMINI_PRIMARY_MODEL')
-    or 'gemini-2.5-flash'
+    or 'gemini-2.5-flash-lite'
 )
 
 

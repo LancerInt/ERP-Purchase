@@ -2366,10 +2366,8 @@ class QuoteResponseViewSet(viewsets.ModelViewSet):
         Returns: ``{success, extracted, line_items, confidence, warnings,
         model_used, attempts}``
 
-        Tries ``gemini-2.5-flash`` first, falls back to ``gemini-2.5-pro``
-        if the primary model returns unparseable / empty output. The Lite
-        model produced too many partial extractions on real vendor quote
-        PDFs, so Quote-specific extraction stays on the full Flash model.
+        Tries ``gemini-2.5-flash-lite`` first, falls back to
+        ``gemini-2.5-flash`` if the primary model fails.
         """
         from .quote_gemini_extractor import extract_quote
 

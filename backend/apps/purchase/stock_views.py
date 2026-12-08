@@ -192,6 +192,8 @@ class StockView(APIView):
             ledger_qs = ledger_qs.filter(warehouse_id=warehouse_id)
         if company_id:
             ledger_qs = ledger_qs.filter(warehouse__company_id=company_id)
+        if godown_id:
+            ledger_qs = ledger_qs.filter(godown_id=godown_id)
         if as_of:
             ledger_qs = ledger_qs.filter(transaction_date__lte=as_of)
         ledger_map = {}  # (product_id, warehouse_id) → net (in - out)
@@ -456,7 +458,7 @@ class StockProductView(APIView):
         # Opening balances (one or more, latest kept as the base). A manually
         # entered opening with NO warehouse is company-agnostic, so a company
         # filter keeps it (warehouse is null) alongside that company's rows.
-        opq = OpeningStock.objects.filter(product_id=product_id)
+        opq = OpeningStock.objects.filter(product_id=product_id).select_related('warehouse')
         if company_id:
             opq = opq.filter(Q(warehouse__company_id=company_id) | Q(warehouse__isnull=True))
         if as_of:
@@ -470,12 +472,14 @@ class StockProductView(APIView):
                 'qty_in': str(op.quantity or 0),
                 'qty_out': '0',
                 'uom': op.uom or '',
+                'warehouse': op.warehouse.name if op.warehouse else '',
+                'godown': '',
             })
 
         # Receipt lines for this product.
         rlq = (ReceiptLine.objects.filter(product_id=product_id, is_active=True)
                .exclude(receipt__approval_status='REJECTED')
-               .select_related('receipt', 'receipt__vendor'))
+               .select_related('receipt', 'receipt__vendor', 'receipt__warehouse', 'godown_location'))
         if company_id:
             rlq = rlq.filter(receipt__warehouse__company_id=company_id)
         if as_of:
@@ -490,6 +494,8 @@ class StockProductView(APIView):
                 'qty_in': str(rl.quantity_received or 0),
                 'qty_out': '0',
                 'uom': rl.uom or '',
+                'warehouse': (rc.warehouse.name if (rc and rc.warehouse_id) else ''),
+                'godown': (rl.godown_location.godown_name if rl.godown_location_id else ''),
             })
 
         # Bill lines from receipt-LESS bills (scan / manual) — these bring goods
@@ -499,7 +505,7 @@ class StockProductView(APIView):
         blq = (_VBL.objects.filter(product_id=product_id, is_active=True,
                                    bill__receipt_advice__isnull=True)
                .exclude(bill__status='CANCELLED')
-               .select_related('bill', 'bill__vendor'))
+               .select_related('bill', 'bill__vendor', 'bill__warehouse'))
         if company_id:
             blq = blq.filter(bill__warehouse__company_id=company_id)
         if as_of:
@@ -514,11 +520,13 @@ class StockProductView(APIView):
                 'qty_in': str(bl.quantity or 0),
                 'qty_out': '0',
                 'uom': bl.uom or '',
+                'warehouse': (b.warehouse.name if (b and b.warehouse_id) else ''),
+                'godown': '',
             })
 
         # Stock issues (used / consumed) — these go OUT. A manually entered issue
         # with NO warehouse is company-agnostic, so a company filter keeps it.
-        isq = StockIssue.objects.filter(product_id=product_id)
+        isq = StockIssue.objects.filter(product_id=product_id).select_related('warehouse')
         if company_id:
             isq = isq.filter(Q(warehouse__company_id=company_id) | Q(warehouse__isnull=True))
         if as_of:
@@ -534,10 +542,14 @@ class StockProductView(APIView):
                 'qty_in': '0',
                 'qty_out': str(si.quantity or 0),
                 'uom': si.uom or '',
+                'warehouse': si.warehouse.name if si.warehouse else '',
+                'godown': '',
             })
 
         # InventoryLedger movements (transfers / shifting).
-        ldq = InventoryLedger.objects.filter(product_id=product_id, is_active=True)
+        ldq = InventoryLedger.objects.filter(
+            product_id=product_id, is_active=True,
+        ).select_related('warehouse', 'godown')
         if company_id:
             from django.db.models import Q as _Q
             ldq = ldq.filter(_Q(warehouse__company_id=company_id) | _Q(warehouse__isnull=True))
@@ -558,6 +570,8 @@ class StockProductView(APIView):
                 'qty_in': str(le.quantity_in or 0),
                 'qty_out': str(le.quantity_out or 0),
                 'uom': le.uom or '',
+                'warehouse': le.warehouse.name if le.warehouse else '',
+                'godown': le.godown.godown_name if le.godown else '',
             })
 
         moves.sort(key=lambda m: (m['date'] or '9999'))
