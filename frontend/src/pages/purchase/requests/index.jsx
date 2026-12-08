@@ -595,8 +595,8 @@ export default function PurchaseRequestList() {
           },
           fields: (row) => [
             { label: 'Priority',    value: row.priority },
-            { label: 'Category',    value: row.purchase_category },
-            { label: 'Products',    value: row.product_names },
+            { label: 'Type',        value: row.requirement_type_display || row.requirement_type },
+            { label: 'Products',    value: Array.isArray(row.product_names) ? row.product_names.join(', ') : row.product_names },
             { label: 'Required by', value: row.required_by_date ? formatDate(row.required_by_date) : null },
           ],
           actions: (row) => [
