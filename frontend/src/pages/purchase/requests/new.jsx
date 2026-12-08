@@ -10,6 +10,7 @@ import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import useLookup from '../../../hooks/useLookup.js';
 import usePermissions from '../../../hooks/usePermissions.js';
+import MultiSelect from '../../../components/ui/MultiSelect.jsx';
 import EditGate from '../../../components/common/EditGate.jsx';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
@@ -518,28 +519,13 @@ export default function CreatePurchaseRequest() {
               ) : godownOptions.length === 0 ? (
                 <div className={`${floatInput} bg-slate-100 text-slate-400 text-[10px]`}>No godowns</div>
               ) : (
-                <div className="border border-slate-300 rounded-[6px] pt-[14px] pb-[2px] px-[5px] max-h-[70px] overflow-y-auto bg-white">
-                  {godownOptions.map(o => {
-                    const checked = formData.godowns.includes(o.value);
-                    return (
-                      <label key={o.value} className="flex items-center gap-1.5 text-[10px] px-0.5 py-[1px] rounded hover:bg-slate-50 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={isReadOnly('godown')}
-                          onChange={() => setFormData(prev => {
-                            const next = prev.godowns.includes(o.value)
-                              ? prev.godowns.filter(g => g !== o.value)
-                              : [...prev.godowns, o.value];
-                            return { ...prev, godowns: next, godown: next[0] || '' };
-                          })}
-                          className="rounded border-slate-300 w-3 h-3"
-                        />
-                        {o.label}
-                      </label>
-                    );
-                  })}
-                </div>
+                <MultiSelect
+                    options={godownOptions}
+                    value={formData.godowns}
+                    onChange={(arr) => setFormData(prev => ({ ...prev, godowns: arr, godown: arr[0] || '' }))}
+                    placeholder="Select Godown..."
+                    buttonClassName="w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white hover:bg-slate-50"
+                  />
               )}
             </div>
             )}

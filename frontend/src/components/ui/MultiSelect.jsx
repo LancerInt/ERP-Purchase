@@ -24,6 +24,7 @@ export default function MultiSelect({
   placeholder = 'All',
   title,
   className = '',
+  buttonClassName = '',
 }) {
   const [open, setOpen] = useState(false);
   const toggle = (v) =>
@@ -40,9 +41,11 @@ export default function MultiSelect({
         type="button" title={title}
         aria-haspopup="listbox" aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex w-full items-center justify-between gap-1.5 rounded-lg border bg-white px-2 text-xs ${CTRL_H} ${
-          value.length ? 'border-primary-300 text-primary-700' : 'border-slate-300 text-slate-700'
-        } hover:bg-slate-50`}>
+        className={buttonClassName
+          ? `inline-flex items-center justify-between gap-1.5 ${buttonClassName}`
+          : `inline-flex w-full items-center justify-between gap-1.5 rounded-lg border bg-white px-2 text-xs ${CTRL_H} ${
+            value.length ? 'border-primary-300 text-primary-700' : 'border-slate-300 text-slate-700'
+          } hover:bg-slate-50`}>
         <span className="truncate">{label}</span>
         <ChevronDown size={13} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
