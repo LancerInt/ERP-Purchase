@@ -716,6 +716,94 @@ function TableExport({ cols, data, filename, title, metaLines = [], landscape, b
   );
 }
 
+function SidebarNav({ activeSection, activeGroupTitle, selectSection }) {
+  const [expanded, setExpanded] = useState(() =>
+    new Set(NAV_GROUPS.map(g => g.title))
+  );
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('pw-sidebar-collapsed') === '1'; } catch { return false; }
+  });
+  const toggleCollapse = () => setCollapsed(prev => {
+    const next = !prev;
+    try { localStorage.setItem('pw-sidebar-collapsed', next ? '1' : '0'); } catch { /* ignore */ }
+    return next;
+  });
+  const toggle = (title) => setExpanded(prev => {
+    const next = new Set(prev);
+    next.has(title) ? next.delete(title) : next.add(title);
+    return next;
+  });
+
+  if (collapsed) {
+    return (
+      <aside className="w-12 flex-shrink-0 bg-white border-r border-slate-200 flex flex-col items-center py-2 overflow-y-auto">
+        <button onClick={toggleCollapse} title="Expand sidebar"
+          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition mb-2">
+          <ChevronRight size={16} />
+        </button>
+        {NAV_GROUPS.flatMap(g => g.items).map(item => {
+          const Icon = item.icon;
+          const isActive = activeSection === item.id;
+          return (
+            <button key={item.id} onClick={() => selectSection(item.id)} title={item.label}
+              className={`w-9 h-9 grid place-items-center rounded-lg mb-0.5 transition ${isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}>
+              <Icon size={15} />
+            </button>
+          );
+        })}
+        <div className="mt-auto pt-2 border-t border-slate-100">
+          <NavLayoutSwitcher className="flex-col" />
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="w-52 flex-shrink-0 bg-white border-r border-slate-200 overflow-y-auto flex flex-col">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-100">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Navigation</span>
+        <button onClick={toggleCollapse} title="Collapse sidebar"
+          className="p-1 rounded hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition">
+          <ChevronLeft size={14} />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto py-1">
+        {NAV_GROUPS.map(g => {
+          const groupActive = g.title === activeGroupTitle;
+          const isOpen = expanded.has(g.title);
+          return (
+            <div key={g.title} className="mb-0.5">
+              <button onClick={() => toggle(g.title)}
+                className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${groupActive ? 'text-primary-700 bg-primary-50/60' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
+                <span>{g.title}</span>
+                <ChevronDown size={11} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isOpen && (
+                <div className="py-0.5">
+                  {g.items.map(item => {
+                    const Icon = item.icon;
+                    const isActive = activeSection === item.id;
+                    return (
+                      <button key={item.id} onClick={() => selectSection(item.id)}
+                        className={`w-full flex items-center gap-2 px-4 py-1.5 text-[12px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold border-r-2 border-primary-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+                        <Icon size={13} className="flex-shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="border-t border-slate-100 px-3 py-2">
+        <NavLayoutSwitcher className="w-full justify-center" />
+      </div>
+    </aside>
+  );
+}
+
 export default function PurchaseWorkspace() {
   const navigate = useNavigate();
   const { layout: navLayout } = useNavLayout();
@@ -1851,40 +1939,8 @@ export default function PurchaseWorkspace() {
       <div className="flex flex-1 min-h-0">
         {/* ── Sidebar mode: vertical nav panel on the left ── */}
         {isSidebar && (
-          <aside className="w-52 flex-shrink-0 bg-white border-r border-slate-200 overflow-y-auto">
-            <div className="py-2">
-              {NAV_GROUPS.map(g => {
-                const groupActive = g.title === activeGroupTitle;
-                return (
-                  <div key={g.title} className="mb-1">
-                    <button onClick={() => setOpenGroup(openGroup === g.title ? null : g.title)}
-                      className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${groupActive ? 'text-primary-700 bg-primary-50/60' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
-                      <span>{g.title}</span>
-                      <ChevronDown size={11} className={`transition-transform ${openGroup === g.title || groupActive ? 'rotate-180' : ''}`} />
-                    </button>
-                    {(openGroup === g.title || groupActive) && (
-                      <div className="py-0.5">
-                        {g.items.map(item => {
-                          const Icon = item.icon;
-                          const isActive = activeSection === item.id;
-                          return (
-                            <button key={item.id} onClick={() => selectSection(item.id)}
-                              className={`w-full flex items-center gap-2 px-4 py-1.5 text-[12px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold border-r-2 border-primary-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
-                              <Icon size={13} className="flex-shrink-0" />
-                              <span className="truncate">{item.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="border-t border-slate-100 px-3 py-2">
-              <NavLayoutSwitcher className="w-full justify-center" />
-            </div>
-          </aside>
+          <SidebarNav activeSection={activeSection} activeGroupTitle={activeGroupTitle}
+            selectSection={selectSection} />
         )}
         {/* ── Main content ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
