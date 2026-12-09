@@ -608,7 +608,7 @@ function App() {
           <Route path="/purchase/stock/:id" element={<ProtectedRoute module="Stock"><PurchaseStockDetail /></ProtectedRoute>} />
           <Route path="/purchase/tds" element={<ProtectedRoute module="TDS Summary"><PurchaseTdsSummary /></ProtectedRoute>} />
           <Route path="/purchase/tds-reconcile" element={<ProtectedRoute module="TDS Reconciliation"><PurchaseTdsReconcile /></ProtectedRoute>} />
-          <Route path="/purchase/dashboard" element={<ProtectedRoute module="Purchase Analytics"><PurchaseDashboard /></ProtectedRoute>} />
+          <Route path="/purchase/dashboard" element={<ProtectedRoute module="Purchase Dashboard"><PurchaseDashboard /></ProtectedRoute>} />
           <Route path="/purchase/vendor-insights" element={<ProtectedRoute module="Vendor Insights"><VendorInsights /></ProtectedRoute>} />
           <Route path="/purchase/orders" element={<ProtectedRoute module="Purchase Order"><PurchaseOrders /></ProtectedRoute>} />
           <Route path="/purchase/orders/new" element={<ProtectedRoute module="Purchase Order" action="create"><PurchaseOrderNew /></ProtectedRoute>} />
