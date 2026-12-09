@@ -238,7 +238,7 @@ export const NAV_SECTIONS = [
       // Production Stock/Entries, Wages, Job Work, Returns, Adjustments remain
       // removed — their backends aren't ported (they 404'd).
       { name: 'Stock', path: '/purchase/stock', module: 'Stock', icon: Box },
-      { name: 'Stock Declarations', path: '/inventory/stock-declarations', icon: ClipboardCheck },
+      { name: 'Stock Declarations', path: '/inventory/stock-declarations', module: 'Stock Declaration', icon: ClipboardCheck },
       { name: 'Movement Requests', path: '/inventory/stock-movement', module: 'Stock Movement Request', icon: ArrowRightLeft },
       { name: 'Transfers', path: '/inventory/transfers', module: 'Stock Transfer', icon: Truck },
       { name: 'Shifting', path: '/inventory/shifting', module: 'Shifting', icon: PackageOpen },

@@ -899,9 +899,9 @@ function App() {
           <Route path="/inventory/returns/:id" element={<ProtectedRoute module="Sales Return"><ReturnDetail /></ProtectedRoute>} />
           <Route path="/inventory/adjustments" element={<ProtectedRoute module="Stock Adjustment"><StockAdjustments /></ProtectedRoute>} />
           <Route path="/inventory/adjustments/new" element={<ProtectedRoute module="Stock Adjustment" action="create"><AdjustmentNew /></ProtectedRoute>} />
-          <Route path="/inventory/stock-declarations" element={<ProtectedRoute><StockDeclarationList /></ProtectedRoute>} />
-          <Route path="/inventory/stock-declarations/new" element={<ProtectedRoute><StockDeclarationNew /></ProtectedRoute>} />
-          <Route path="/inventory/stock-declarations/:id" element={<ProtectedRoute><StockDeclarationDetail /></ProtectedRoute>} />
+          <Route path="/inventory/stock-declarations" element={<ProtectedRoute module="Stock Declaration"><StockDeclarationList /></ProtectedRoute>} />
+          <Route path="/inventory/stock-declarations/new" element={<ProtectedRoute module="Stock Declaration" action="create"><StockDeclarationNew /></ProtectedRoute>} />
+          <Route path="/inventory/stock-declarations/:id" element={<ProtectedRoute module="Stock Declaration"><StockDeclarationDetail /></ProtectedRoute>} />
 
           {/* ========== FINANCE ========== */}
           <Route path="/finance/dashboard" element={<ProtectedRoute module="Finance Dashboard"><FinanceDashboard /></ProtectedRoute>} />
