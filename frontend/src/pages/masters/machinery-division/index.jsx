@@ -202,7 +202,7 @@ export default function MachineryDivisionList() {
       </div>
 
       <div className="hidden sm:block">
-        <DataTable dense
+        <DataTable dense heightCap
           persistKey="machinery-divisions"
           exportFileName="machinery-divisions"
           canExport={canExport('Machinery Division')}

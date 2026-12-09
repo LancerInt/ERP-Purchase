@@ -23,6 +23,8 @@ export default function MultiSelect({
   onChange,
   placeholder = 'All',
   title,
+  id,
+  'aria-label': ariaLabel,
   className = '',
   buttonClassName = '',
 }) {
@@ -38,7 +40,7 @@ export default function MultiSelect({
   return (
     <div className={`relative ${className}`}>
       <button
-        type="button" title={title}
+        type="button" title={title} id={id} aria-label={ariaLabel}
         aria-haspopup="listbox" aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={buttonClassName

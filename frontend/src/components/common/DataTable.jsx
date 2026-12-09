@@ -90,6 +90,10 @@ export default function DataTable({
   // (e.g. a colour legend for the table). Hidden on phones to keep that row
   // from wrapping.
   footerExtra = null,
+  // Full-page lists opt in to a capped-height scroll area with a sticky header,
+  // so column labels stay visible when paging 50/100 rows. Off by default so
+  // tables embedded in cards/dashboards keep growing with the page as before.
+  heightCap = false,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const persist = !!persistKey;
@@ -108,6 +112,10 @@ export default function DataTable({
   const [expandedRows, setExpandedRows] = useState([]);
   const [modalRow, setModalRow] = useState(null);
   const [appliedFilters, setAppliedFilters] = useState({});
+  // Client-side rows-per-page. Big master lists load every row, so let users
+  // widen the page (25/50/100) instead of clicking through hundreds of 10-row
+  // pages. Only applied when the table paginates its own data (not server-paged).
+  const [rowsPerPage, setRowsPerPage] = useState(pageSize);
 
   // Effective search/page: read from the URL in persist mode, else local state.
   const searchTerm = persist ? (searchParams.get('q') || '') : searchTermState;
@@ -297,17 +305,23 @@ export default function DataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm, data.length]);
 
+  // Server-paged callers pass totalRecords and manage their own page size; keep
+  // using the prop there. Client-paged lists use the rows-per-page selector.
+  const serverPaged = totalRecords > 0;
+  const effPageSize = serverPaged ? pageSize : rowsPerPage;
   const effectiveTotalRecords = totalRecords || filteredData.length;
-  const totalPages = Math.max(1, Math.ceil(effectiveTotalRecords / pageSize));
+  const totalPages = Math.max(1, Math.ceil(effectiveTotalRecords / effPageSize));
 
   // Clamp page if it exceeds total
   const safePage = Math.min(currentPage, totalPages);
 
   // Slice data for current page (client-side pagination)
   const paginatedData = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return sortedData.slice(start, start + pageSize);
-  }, [sortedData, safePage, pageSize]);
+    // effPageSize === pageSize when server-paged, so this preserves the exact
+    // original slicing for those callers and only widens client-paged lists.
+    const start = (safePage - 1) * effPageSize;
+    return sortedData.slice(start, start + effPageSize);
+  }, [sortedData, safePage, effPageSize]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -444,10 +458,11 @@ export default function DataTable({
           800px-min table never forces horizontal scrolling. Pages that ship
           their own <MobileListCards> wrap this whole DataTable in `hidden
           sm:block`, so this mobile list stays hidden there (no double view). */}
-      <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl shadow-sm">
+      <div className={`hidden sm:block border border-slate-200 rounded-xl shadow-sm ${heightCap ? 'overflow-auto max-h-[70vh]' : 'overflow-x-auto'}`}>
         <table className="w-full min-w-[800px]">
-          {/* Header — teal-soft tint (SS Biochem standard table look) */}
-          <thead className="bg-primary-50 border-b-2 border-slate-300">
+          {/* Header — teal-soft tint (SS Biochem standard table look). With
+              heightCap it sticks so column labels stay visible while scrolling. */}
+          <thead className={`${heightCap ? 'sticky top-0 z-10 ' : ''}bg-primary-50 border-b-2 border-slate-300`}>
             <tr>
               {expandableContent && <th className="px-2 py-2 w-8"></th>}
               {showBulkSelect && (
@@ -660,8 +675,8 @@ export default function DataTable({
       {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <p className="order-2 sm:order-1 text-xs sm:text-sm text-slate-600">
-          Showing {effectiveTotalRecords === 0 ? 0 : Math.min((safePage - 1) * pageSize + 1, effectiveTotalRecords)} to{' '}
-          {Math.min(safePage * pageSize, effectiveTotalRecords)} of {effectiveTotalRecords} results
+          Showing {effectiveTotalRecords === 0 ? 0 : Math.min((safePage - 1) * effPageSize + 1, effectiveTotalRecords)} to{' '}
+          {Math.min(safePage * effPageSize, effectiveTotalRecords)} of {effectiveTotalRecords} results
           {/* Shortcut hint — otherwise nobody discovers it. Desktop only:
               there's no keyboard to speak of on a phone. */}
           {totalPages > 1 && (
@@ -676,6 +691,23 @@ export default function DataTable({
         </p>
 
         <div className="order-1 sm:order-2 flex items-center gap-2">
+          {!serverPaged && effectiveTotalRecords > 10 && (
+            <div className="flex items-center gap-1.5 mr-1 text-xs text-slate-600">
+              <span className="hidden sm:inline">Rows</span>
+              <CustomSelect
+                aria-label="Rows per page"
+                value={rowsPerPage}
+                onChange={(e) => { setRowsPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                className="w-[76px]"
+              >
+                {/* Always include the caller's initial pageSize (e.g. 15) so the
+                    active value has a matching option. */}
+                {[...new Set([pageSize, 10, 25, 50, 100])]
+                  .sort((a, b) => a - b)
+                  .map((n) => <option key={n} value={n}>{n}</option>)}
+              </CustomSelect>
+            </div>
+          )}
           {footerExtra && <div className="hidden sm:block mr-2">{footerExtra}</div>}
           <button
             onClick={() => handlePageChange(safePage - 1)}
