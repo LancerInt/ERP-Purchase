@@ -9,6 +9,7 @@ import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import CustomSelect from '@/components/ui/CustomSelect';
 import CustomDatePicker from '@/components/ui/CustomDatePicker';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import { formatDate } from '../../../utils/formatters.js';
@@ -77,6 +78,7 @@ const W_DAY     = 72;
 
 export default function ProductionStockPage() {
   const navigate = useNavigate();
+  const { company } = useGlobalCompany();
   const [warehouseId, setWarehouseId] = useState('');
   const [godownId, setGodownId] = useState('');
   const [productId, setProductId] = useState('');
@@ -135,6 +137,7 @@ export default function ProductionStockPage() {
       if (warehouseId) params.set('warehouse', warehouseId);
       if (godownId) params.set('godown', godownId);
       if (productId) params.set('product', productId);
+      if (company) params.set('company', company);
       params.set('date_from', dateFrom);
       params.set('date_to', dateTo);
       const res = await apiClient.get(`/api/inventory/production-stock/pivot/?${params.toString()}`);
@@ -145,7 +148,7 @@ export default function ProductionStockPage() {
       setLoading(false);
     }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [warehouseId, godownId, productId, dateFrom, dateTo]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [warehouseId, godownId, productId, dateFrom, dateTo, company]);
 
   const showConsumed    = view === 'BOTH' || view === 'CONSUMED';
   const showProduced    = view === 'BOTH' || view === 'PRODUCED';
@@ -159,7 +162,6 @@ export default function ProductionStockPage() {
     <MainLayout>
       <PageHeader
         title="Production Stock"
-        subtitle="Pivot view — Opening + daily activity + Closing per product, across the picked window."
         breadcrumbs={[{ label: 'Inventory' }, { label: 'Production Stock' }]}
         actions={{
           right: (

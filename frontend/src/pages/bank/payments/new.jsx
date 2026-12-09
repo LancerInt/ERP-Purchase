@@ -42,7 +42,7 @@ export default function BankPaymentNew() {
 
   return (
     <MainLayout>
-      <PageHeader title="New Payment Voucher" subtitle="Dr Supplier / Cr Bank" breadcrumbs={breadcrumbs} />
+      <PageHeader title="New Payment Voucher" breadcrumbs={breadcrumbs} />
       <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
         <form onSubmit={submit} className="space-y-4 sm:space-y-5">
           <div>

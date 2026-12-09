@@ -80,7 +80,6 @@ export default function LeaveWorkspace() {
     <MainLayout>
       <PageHeader
         title="Leave"
-        subtitle="Review leave requests, balances, approvals, and employee time off."
         breadcrumbs={[{ label: 'HR', href: '/hr' }, { label: 'Leave' }]}
         actions={canCreate('Leave') ? {
           createLink: '/hr/leave/new',

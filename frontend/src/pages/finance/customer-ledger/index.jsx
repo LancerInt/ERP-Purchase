@@ -10,7 +10,6 @@ export default function CustomerLedger() {
     <GeneralLedger
       endpoint="/api/finance/customer-ledger-entries/"
       title="Customer Ledger"
-      subtitle="Customer invoices, advances and receipts — debit, credit and running balance"
       breadcrumbLabel="Customer Ledger"
       partyLabel="Customer"
       moduleName="Customer Ledger"

@@ -128,7 +128,6 @@ export default function PettyCashList() {
       <div className="space-y-4 sm:space-y-5">
         <PageHeader
           title="Petty Cash Register"
-          subtitle="Manage petty cash registers across warehouses"
           breadcrumbs={breadcrumbs}
           actions={{
             onFilter: () => setShowFilters(!showFilters),

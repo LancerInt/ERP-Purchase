@@ -167,7 +167,6 @@ export default function PurchaseOrderList() {
     <MainLayout>
       <PageHeader
         title="Purchase Orders"
-        subtitle="Manage all purchase orders"
         breadcrumbs={[{ label: 'Sourcing' }, { label: 'Orders (PO)' }]}
         actions={{
           ...(canCreate('Purchase Order') ? { createLink: '/purchase/orders/new', createLabel: 'New PO' } : {}),

@@ -77,7 +77,6 @@ export default function TransporterList() {
     <MainLayout>
       <PageHeader
         title="Transporters"
-        subtitle="Manage transporter and logistics partners"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Transporters' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

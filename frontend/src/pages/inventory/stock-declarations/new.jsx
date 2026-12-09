@@ -110,7 +110,8 @@ export default function NewStockDeclaration() {
     ? `${matchedProd.sku_code ? matchedProd.sku_code + ' — ' : ''}${formData.product_name}`
     : formData.product_name;
 
-  const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-400 transition';
+  const inputClass = 'w-full h-[26px] px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
+  const labelClass = 'block text-[10px] font-medium text-slate-500 mb-0';
 
   return (
     <MainLayout>
@@ -124,97 +125,71 @@ export default function NewStockDeclaration() {
         ]}
       />
 
-      <form onSubmit={handleSubmit} className="space-y-3 px-1">
-        {/* One column on phones, two on tablets, the full five-up row on desktop. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit}>
+          <div className="divide-y divide-slate-100 compact-sections">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">Company <span className="text-red-500">*</span></label>
-            <CustomSelect name="company" value={selectedCompany} onChange={handleCompanyChange}>
-              <option value="">Select company</option>
-              {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </CustomSelect>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Location & Product</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
+              <div>
+                <label className={labelClass}>Company <span className="text-red-500">*</span></label>
+                <CustomSelect name="company" value={selectedCompany} onChange={handleCompanyChange} className={inputClass}>
+                  <option value="">Select company</option>
+                  {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
+              </div>
+              <div>
+                <label className={labelClass}>Warehouse <span className="text-red-500">*</span></label>
+                <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleWarehouseChange} className={inputClass}>
+                  <option value="">{selectedCompany ? 'Select warehouse' : 'Select company first'}</option>
+                  {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
+              </div>
+              <div>
+                <label className={labelClass}>Godown</label>
+                <CustomSelect name="godown" value={formData.godown} onChange={handleChange} className={inputClass}>
+                  <option value="">{formData.warehouse ? 'Select godown' : 'Select warehouse first'}</option>
+                  {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
+              </div>
+              <div>
+                <label className={labelClass}>
+                  Product <span className="text-red-500">*</span>
+                  {isNewProduct && <span className="ml-1 text-[9px] px-1 py-0 bg-amber-50 text-amber-700 border border-amber-200 rounded-full">New</span>}
+                </label>
+                <CreatableSelect name="product_name" value={displayValue} onChange={handleProductChange} options={productLabels} placeholder="Search product..." />
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">Warehouse <span className="text-red-500">*</span></label>
-            <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleWarehouseChange}>
-              <option value="">{selectedCompany ? 'Select warehouse' : 'Select company first'}</option>
-              {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </CustomSelect>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">Godown</label>
-            <CustomSelect name="godown" value={formData.godown} onChange={handleChange}>
-              <option value="">{formData.warehouse ? 'Select godown' : 'Select warehouse first'}</option>
-              {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </CustomSelect>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-2">
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">
-              Product <span className="text-red-500">*</span>
-              {isNewProduct && (
-                <span className="ml-1.5 text-[10px] px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full">New</span>
-              )}
-            </label>
-            <CreatableSelect
-              name="product_name"
-              value={displayValue}
-              onChange={handleProductChange}
-              options={productLabels}
-              placeholder="Search product or type new name..."
-            />
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">Quantity <span className="text-red-500">*</span></label>
-            <input
-              name="quantity"
-              type="number"
-              step="0.001"
-              min="0"
-              value={formData.quantity}
-              onChange={handleChange}
-              placeholder="0.000"
-              className={inputClass}
-            />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Quantity & Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
+              <div>
+                <label className={labelClass}>Quantity <span className="text-red-500">*</span></label>
+                <input name="quantity" type="number" step="0.001" min="0" value={formData.quantity} onChange={handleChange} placeholder="0.000" className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>UOM</label>
+                <CustomSelect name="uom" value={formData.uom} onChange={handleChange} className={inputClass}>
+                  <option value="">Select UOM</option>
+                  {UOM_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelClass}>Specification</label>
+                <input name="specification" value={formData.specification} onChange={handleChange} placeholder="Size, grade, material..." className={inputClass} />
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">UOM</label>
-            <CustomSelect name="uom" value={formData.uom} onChange={handleChange}>
-              <option value="">Select UOM</option>
-              {UOM_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </CustomSelect>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-xs font-medium text-slate-600 mb-0.5">Specification</label>
-            <input
-              name="specification"
-              value={formData.specification}
-              onChange={handleChange}
-              placeholder="Size, grade, material..."
-              className={inputClass}
-            />
-          </div>
-        </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate('/inventory/stock-declarations')}
-            className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-4 py-1.5 text-xs font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition disabled:opacity-50"
-          >
-            {saving ? 'Submitting...' : 'Submit Declaration'}
-          </button>
-        </div>
-      </form>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate('/inventory/stock-declarations')} className="px-3 py-1 text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 rounded hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={saving} className="px-3 py-1 text-[11px] font-semibold text-white bg-primary-600 rounded hover:bg-primary-700 disabled:opacity-50">{saving ? 'Submitting...' : 'Submit Declaration'}</button>
+          </div>
+          </div>
+        </form>
+      </div>
     </MainLayout>
   );
 }

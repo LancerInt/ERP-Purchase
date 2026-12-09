@@ -55,7 +55,6 @@ export default function MsmeCompliance() {
     <MainLayout>
       <PageHeader
         title="MSME Compliance"
-        subtitle="§43B(h) 45-day payment compliance for MSME suppliers"
         breadcrumbs={[{ label: 'Tax / Compliance' }, { label: 'MSME Compliance' }]}
       />
 

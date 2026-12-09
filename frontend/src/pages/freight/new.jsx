@@ -14,8 +14,8 @@ import EditGate from '../../components/common/EditGate.jsx';
 import FileAttachments, { uploadPendingFiles } from '../purchase/components/FileAttachments';
 import AdditionalCharges, { sumAddToTotal, chargesHaveValue } from '../../components/common/AdditionalCharges';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
-const labelClass = 'block text-sm font-medium text-slate-700 mb-1';
+const inputClass = 'w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
+const labelClass = 'block text-[10px] font-medium text-slate-500 mb-0';
 const readOnlyClass = `${inputClass} bg-slate-50 cursor-not-allowed`;
 
 // The DC model stores freight_type as LOCAL / LINEHAUL, but the sales-freight
@@ -1280,15 +1280,15 @@ export default function UnifiedFreightCreate() {
           { label: pageTitle },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit} noValidate>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
 
           {/* Mode banner — labels which kind of freight this page
               creates. Sales (Outward) and Purchase (Inward) live on
               their own URLs / sidebar entries, so there's no in-form
               switcher anymore; the banner is purely informational. */}
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${freightType === 'sales' ? 'border-emerald-200 bg-emerald-50' : 'border-blue-200 bg-blue-50'}`}>
+          <div className={`flex items-center gap-x-2.5 gap-y-1 px-2 py-1 rounded-xl border ${freightType === 'sales' ? 'border-emerald-200 bg-emerald-50' : 'border-blue-200 bg-blue-50'}`}>
             <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${freightType === 'sales' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
               {freightType === 'sales' ? <ArrowUpRight size={20} /> : <ArrowDownLeft size={20} />}
             </div>
@@ -1307,7 +1307,7 @@ export default function UnifiedFreightCreate() {
             <>
               {/* Source Document Reference */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Source Document</h3>
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Source Document</h3>
 
                 {/* Source Type radio toggle */}
                 <div className="mb-4 flex flex-wrap gap-2">
@@ -1318,7 +1318,7 @@ export default function UnifiedFreightCreate() {
                   ].map(opt => (
                     <label
                       key={opt.v}
-                      className={`flex-1 min-w-[180px] flex items-start gap-2 rounded-lg border-2 px-3 py-2 cursor-pointer transition ${sourceType === opt.v ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'}`}
+                      className={`flex-1 min-w-[180px] flex items-start gap-2 rounded-lg border-2 px-2 py-1 cursor-pointer transition ${sourceType === opt.v ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-200'}`}
                     >
                       <input
                         type="radio"
@@ -1335,7 +1335,7 @@ export default function UnifiedFreightCreate() {
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   {sourceType === 'PURCHASE_RECEIPT' && (
                     <div>
                       <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
@@ -1382,9 +1382,9 @@ export default function UnifiedFreightCreate() {
                   </div>
                 </div>
                 {receiptInfo && receiptInfo._source === 'TRANSFER' && (
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="mt-4 p-2 bg-primary-50/60 rounded-md border border-primary-200/60">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Transfer Info</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1 text-sm">
                       <div><span className="text-blue-600">Transfer No:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.transfer_no || '-'}</span></div>
                       <div><span className="text-blue-600">From WH:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.from_warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">To WH:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.to_warehouse_name || '-'}</span></div>
@@ -1393,9 +1393,9 @@ export default function UnifiedFreightCreate() {
                   </div>
                 )}
                 {receiptInfo && receiptInfo._source === 'SHIFTING' && (
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="mt-4 p-2 bg-primary-50/60 rounded-md border border-primary-200/60">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Shifting Info</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1 text-sm">
                       <div><span className="text-blue-600">Shifting No:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.shifting_no || '-'}</span></div>
                       <div><span className="text-blue-600">Warehouse:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">From Godown:</span> <span className="ml-1 font-medium">{receiptInfo.source_doc?.from_godown_name || '-'}</span></div>
@@ -1404,9 +1404,9 @@ export default function UnifiedFreightCreate() {
                   </div>
                 )}
                 {receiptInfo && !receiptInfo._source && (
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="mt-4 p-2 bg-primary-50/60 rounded-md border border-primary-200/60">
                     <h4 className="text-sm font-semibold text-blue-800 mb-2">Linked Receipt Info</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1 text-sm">
                       <div><span className="text-blue-600">Vendor:</span> <span className="ml-1 font-medium">{receiptInfo.vendor_name || '-'}</span></div>
                       <div><span className="text-blue-600">Warehouse:</span> <span className="ml-1 font-medium">{receiptInfo.warehouse_name || '-'}</span></div>
                       <div><span className="text-blue-600">PO Numbers:</span> <span className="ml-1 font-medium">{(receiptInfo.linked_po_numbers || []).join(', ') || '-'}</span></div>
@@ -1418,7 +1418,7 @@ export default function UnifiedFreightCreate() {
 
               {/* Quantity Limits Info */}
               {receiptInfo && allowedQty > 0 && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-center gap-4 text-sm">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-center gap-x-2 gap-y-1 text-sm">
                   <span className="font-medium text-blue-800">Quantity Limits:</span>
                   <span className="text-blue-700">Receipt Qty: <strong>{receiptTotalQty}</strong></span>
                   {poTotalQty > 0 && <span className="text-blue-700">PO Qty: <strong>{poTotalQty}</strong></span>}
@@ -1428,16 +1428,16 @@ export default function UnifiedFreightCreate() {
 
               {/* Freight Detail Rows */}
               <div>
-                <div className="flex items-center justify-between mb-4 pb-2 border-b">
-                  <h3 className="text-lg font-semibold text-slate-800">Freight Details ({freightRows.length})</h3>
-                  <button type="button" onClick={addFreightRow} className="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-50 text-orange-700 rounded-lg text-sm font-medium hover:bg-orange-100">
+                <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Freight Details ({freightRows.length})</h3>
+                  <button type="button" onClick={addFreightRow} className="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-50 text-orange-700 rounded text-xs font-medium hover:bg-orange-100">
                     <Plus size={16} /> Add Freight
                   </button>
                 </div>
                 {freightRows.length === 0 ? (
                   <p className="text-sm text-slate-400 italic">No freight details. Click "Add Freight" to add.</p>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="divide-y divide-slate-100 compact-sections">
                     {freightRows.map((row, idx) => {
                       const rowAmt = getRowAmount(row);
                       const ct = row.calc_type || 'QTY_WISE';
@@ -1445,13 +1445,13 @@ export default function UnifiedFreightCreate() {
                         <div key={idx} className="border border-slate-200 rounded-lg p-4 bg-slate-50">
                           <div className="flex items-center justify-between mb-3">
                             <span className="text-sm font-semibold text-slate-700">#{idx + 1}</span>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-x-2.5 gap-y-1">
                               <span className="text-sm font-bold text-primary-700">Amount: ₹{rowAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                               <button type="button" onClick={() => removeFreightRow(idx)} disabled={freightRows.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button>
                             </div>
                           </div>
                           {/* Row 1: Type, Transporter, Terms, Calc Type */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1 mb-3">
                             <div>
                               <label className="block text-xs font-medium text-slate-500 mb-1">Freight Type</label>
                               <CustomSelect value={row.freight_type} onChange={e => handleFreightRowChange(idx, 'freight_type', e.target.value)} className={inputClass}>
@@ -1496,7 +1496,7 @@ export default function UnifiedFreightCreate() {
                             </div>
                           </div>
                           {/* Row 2: Calculation fields based on type */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1">
                             {ct === 'QTY_WISE' && (
                               <>
                                 <div>
@@ -1593,9 +1593,9 @@ export default function UnifiedFreightCreate() {
 
               {/* Product Line Items */}
               <div>
-                <div className="flex items-center justify-between mb-4 pb-2 border-b">
-                  <h3 className="text-lg font-semibold text-slate-800">Product Line Items</h3>
-                  <button type="button" onClick={addLineItem} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+                <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Product Line Items</h3>
+                  <button type="button" onClick={addLineItem} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                     <Plus size={16} /> Add Line
                   </button>
                 </div>
@@ -1604,7 +1604,7 @@ export default function UnifiedFreightCreate() {
                 ) : (
                   <>
                   {/* Mobile-stacked product lines for purchase freight. */}
-                  <div className="sm:hidden space-y-3 mb-3">
+                  <div className="sm:hidden space-y-1 mb-3">
                     {lineItems.map((line, i) => {
                       const qty = parseFloat(line.quantity) || 0;
                       const totalQty = lineItems.reduce((s, l) => s + (parseFloat(l.quantity) || 0), 0);
@@ -1613,7 +1613,7 @@ export default function UnifiedFreightCreate() {
                       const freightAmt = rate * qty;
                       return (
                         <div key={`m-${i}`} className="border border-slate-200 rounded-lg bg-white overflow-hidden">
-                          <div className="flex items-start justify-between px-3 py-2 bg-slate-50 border-b border-slate-100 gap-2">
+                          <div className="flex items-start justify-between px-2 py-1 bg-slate-50 border-b border-slate-100 gap-2">
                             <div className="min-w-0">
                               <p className="text-[11px] uppercase tracking-wide text-slate-500">Line #{i + 1}</p>
                               {line.product_name && <p className="text-sm font-semibold text-slate-800 break-words">{line.product_name}</p>}
@@ -1623,7 +1623,7 @@ export default function UnifiedFreightCreate() {
                               <button type="button" onClick={() => removeLineItem(i)} disabled={lineItems.length <= 1} className="text-red-500 p-1 disabled:opacity-30"><Trash2 size={14} /></button>
                             </div>
                           </div>
-                          <div className="px-3 py-2 space-y-2 text-xs">
+                          <div className="px-2 py-1 space-y-2 text-xs">
                             {!line.product_name && (
                               <div>
                                 <p className="text-[10px] uppercase text-slate-500 mb-0.5">Product</p>
@@ -1659,15 +1659,15 @@ export default function UnifiedFreightCreate() {
                   <div className="hidden sm:block overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="bg-primary-50 border-b-2 border-slate-300">
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Product</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Qty</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Rate</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Freight Amt</th>
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
-                          <th className="px-3 py-2"></th>
+                        <tr className="bg-primary-50 border-b-2 border-slate-200">
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Product</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Qty</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Rate</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Freight Amt</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Remarks</th>
+                          <th className="px-2 py-1"></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1679,8 +1679,8 @@ export default function UnifiedFreightCreate() {
                           const freightAmt = rate * qty;
                           return (
                             <tr key={i} className="border-b">
-                              <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                              <td className="px-3 py-2">
+                              <td className="px-2 py-1 text-slate-500">{i + 1}</td>
+                              <td className="px-2 py-1">
                                 {line.product_name ? (
                                   <span className="font-medium text-slate-800 text-xs bg-slate-100 px-2 py-1 rounded truncate max-w-[160px]" title={line.product_name}>{line.product_name}</span>
                                 ) : (
@@ -1690,12 +1690,12 @@ export default function UnifiedFreightCreate() {
                                   </CustomSelect>
                                 )}
                               </td>
-                              <td className="px-3 py-2"><input type="number" step="0.01" value={line.quantity} onChange={e => handleLineChange(i, 'quantity', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} /></td>
-                              <td className="px-3 py-2"><input type="text" value={line.uom} onChange={e => handleLineChange(i, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} /></td>
-                              <td className="px-3 py-2"><input type="number" step="0.01" value={line.rate ?? ''} onChange={e => handleLineChange(i, 'rate', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} /></td>
-                              <td className="px-3 py-2"><input type="number" readOnly value={freightAmt.toFixed(2)} className={readOnlyClass} style={{ minWidth: '90px' }} /></td>
-                              <td className="px-3 py-2"><input type="text" value={line.remarks} onChange={e => handleLineChange(i, 'remarks', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} /></td>
-                              <td className="px-3 py-2"><button type="button" onClick={() => removeLineItem(i)} disabled={lineItems.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button></td>
+                              <td className="px-2 py-1"><input type="number" step="0.01" value={line.quantity} onChange={e => handleLineChange(i, 'quantity', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} /></td>
+                              <td className="px-2 py-1"><input type="text" value={line.uom} onChange={e => handleLineChange(i, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} /></td>
+                              <td className="px-2 py-1"><input type="number" step="0.01" value={line.rate ?? ''} onChange={e => handleLineChange(i, 'rate', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} /></td>
+                              <td className="px-2 py-1"><input type="number" readOnly value={freightAmt.toFixed(2)} className={readOnlyClass} style={{ minWidth: '90px' }} /></td>
+                              <td className="px-2 py-1"><input type="text" value={line.remarks} onChange={e => handleLineChange(i, 'remarks', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} /></td>
+                              <td className="px-2 py-1"><button type="button" onClick={() => removeLineItem(i)} disabled={lineItems.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button></td>
                             </tr>
                           );
                         })}
@@ -1708,8 +1708,8 @@ export default function UnifiedFreightCreate() {
 
               {/* Purchase Cost Details */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Cost Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Cost Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   <div>
                     <label className={labelClass}>Freight Amount (Base)</label>
                     <input type="text" readOnly value={`₹${purchaseBaseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} className={`${readOnlyClass} font-semibold`} />
@@ -1778,8 +1778,8 @@ export default function UnifiedFreightCreate() {
             <>
               {/* Sales Order Details (Company / Factory / Customer cascade) */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Sales Order Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Sales Order Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   <div>
                     <label className={labelClass}>Freight No</label>
                     <input type="text" value={salesFreightNo} readOnly className={`${readOnlyClass} font-medium`} placeholder="Auto-generating..." />
@@ -1819,7 +1819,7 @@ export default function UnifiedFreightCreate() {
 
               {/* Sales Reference */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Sales Reference</h3>
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Sales Reference</h3>
                 <div className="mb-4 p-4 bg-emerald-50 rounded-lg border border-emerald-200">
                   <label className="block text-sm font-medium text-emerald-800 mb-1">
                     Select Dispatch Challans {salesData.customer && <span className="text-xs font-normal text-emerald-600">(filtered by selected customer)</span>}
@@ -1851,7 +1851,7 @@ export default function UnifiedFreightCreate() {
                     ))}
                   </CustomSelect>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   <div>
                     <label className={labelClass}>Date <span className="text-red-500">*</span></label>
                     <CustomDatePicker name="freight_date" value={salesData.freight_date} onChange={handleSalesChange} required className={inputClass} />
@@ -1873,9 +1873,9 @@ export default function UnifiedFreightCreate() {
               {/* DC Mapping (auto-populated from selected DCs) */}
               {dcLinks.filter(l => l.dc).length > 0 && (
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">DC Mapping ({dcLinks.filter(l => l.dc).length})</h3>
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">DC Mapping ({dcLinks.filter(l => l.dc).length})</h3>
                 {/* Mobile-stacked card layout */}
-                <div className="sm:hidden space-y-3 mb-3">
+                <div className="sm:hidden space-y-1 mb-3">
                   {dcLinks.filter(l => l.dc).map((link, idx) => {
                     const dcOption = allDCs.find(d => d.value === link.dc);
                     const linkQty = parseFloat(link.quantity) || (link.products || []).reduce((ps, p) => ps + (parseFloat(p.qty) || 0), 0);
@@ -1909,7 +1909,7 @@ export default function UnifiedFreightCreate() {
                                 const val = e.target.value;
                                 setDcLinks(prev => prev.map((l, i) => i === realIdx ? { ...l, freight_rate: val } : l));
                               }}
-                              className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500"
+                              className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-emerald-500"
                               placeholder="0.00" />
                           </div>
                         </div>
@@ -1926,7 +1926,7 @@ export default function UnifiedFreightCreate() {
                                 const val = e.target.value;
                                 setDcLinks(prev => prev.map((l, i) => i === realIdx ? { ...l, invoice_date: val } : l));
                               }}
-                              className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500" />
+                              className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-emerald-500" />
                           </div>
                         </div>
                         <div>
@@ -1936,7 +1936,7 @@ export default function UnifiedFreightCreate() {
                       </div>
                     );
                   })}
-                  <div className="border-t-2 border-slate-300 pt-2 px-3 flex items-center justify-between text-sm font-semibold">
+                  <div className="border-t-2 border-slate-200 pt-2 px-3 flex items-center justify-between text-sm font-semibold">
                     <span className="text-slate-600">Total {dcTotalQtyDisplay}</span>
                     <span className="text-emerald-700">₹{perDcBaseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
@@ -1944,16 +1944,16 @@ export default function UnifiedFreightCreate() {
                 <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-sm" style={{ minWidth: '900px' }}>
                     <thead>
-                      <tr className="bg-primary-50 border-b-2 border-slate-300">
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">DC No</th>
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Product</th>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Qty</th>
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">UOM</th>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Rate (₹/unit)</th>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Amount</th>
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Invoice No</th>
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Invoice Date</th>
-                        <th className="text-left px-3 py-2 font-medium text-slate-600 whitespace-nowrap">Destination</th>
+                      <tr className="bg-primary-50 border-b-2 border-slate-200">
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">DC No</th>
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Product</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Qty</th>
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">UOM</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Rate (₹/unit)</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Amount</th>
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Invoice No</th>
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Invoice Date</th>
+                        <th className="text-left px-2 py-1 font-medium text-slate-600 whitespace-nowrap">Destination</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1965,45 +1965,45 @@ export default function UnifiedFreightCreate() {
                         const realIdx = dcLinks.findIndex(l => l.dc === link.dc);
                         return (
                           <tr key={idx} className="border-b">
-                            <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{dcOption?.label || link.dc}</td>
-                            <td className="px-3 py-2 text-xs text-slate-700">
+                            <td className="px-2 py-1 font-medium text-slate-800 whitespace-nowrap">{dcOption?.label || link.dc}</td>
+                            <td className="px-2 py-1 text-xs text-slate-700">
                               {(link.products || []).length > 0 ? link.products.map((p, pi) => <div key={pi} className="whitespace-nowrap">{p.name}</div>) : '-'}
                             </td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap">{linkQty.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
-                            <td className="px-3 py-2 whitespace-nowrap">{linkUom}</td>
-                            <td className="px-3 py-2 whitespace-nowrap">
+                            <td className="px-2 py-1 text-right whitespace-nowrap">{linkQty.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
+                            <td className="px-2 py-1 whitespace-nowrap">{linkUom}</td>
+                            <td className="px-2 py-1 whitespace-nowrap">
                               <input type="number" step="0.01" min="0"
                                 value={link.freight_rate ?? ''}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setDcLinks(prev => prev.map((l, i) => i === realIdx ? { ...l, freight_rate: val } : l));
                                 }}
-                                className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right focus:ring-2 focus:ring-emerald-500"
+                                className="border border-slate-200 rounded px-2 py-1.5 text-sm text-right focus:ring-1 focus:ring-emerald-500"
                                 style={{ width: '110px' }}
                                 placeholder="0.00" />
                             </td>
-                            <td className="px-3 py-2 text-right font-semibold text-slate-800 whitespace-nowrap">₹{linkAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                            <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{link.invoice_no || '-'}</td>
-                            <td className="px-3 py-2 whitespace-nowrap">
+                            <td className="px-2 py-1 text-right font-semibold text-slate-800 whitespace-nowrap">₹{linkAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                            <td className="px-2 py-1 text-slate-600 whitespace-nowrap">{link.invoice_no || '-'}</td>
+                            <td className="px-2 py-1 whitespace-nowrap">
                               <CustomDatePicker
                                 value={link.invoice_date || ''}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setDcLinks(prev => prev.map((l, i) => i === realIdx ? { ...l, invoice_date: val } : l));
                                 }}
-                                className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500"
+                                className="border border-slate-200 rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-emerald-500"
                                 style={{ width: '150px' }} />
                             </td>
-                            <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{link.destination || '-'}</td>
+                            <td className="px-2 py-1 text-slate-600 whitespace-nowrap">{link.destination || '-'}</td>
                           </tr>
                         );
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-50 font-semibold border-t-2 border-slate-300">
-                        <td colSpan="2" className="px-3 py-2 text-right text-slate-600">Totals:</td>
-                        <td colSpan="3" className="px-3 py-2 text-right text-slate-700">{dcTotalQtyDisplay}</td>
-                        <td className="px-3 py-2 text-right text-emerald-700">₹{perDcBaseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <tr className="bg-slate-50 font-semibold border-t-2 border-slate-200">
+                        <td colSpan="2" className="px-2 py-1 text-right text-slate-600">Totals:</td>
+                        <td colSpan="3" className="px-2 py-1 text-right text-slate-700">{dcTotalQtyDisplay}</td>
+                        <td className="px-2 py-1 text-right text-emerald-700">₹{perDcBaseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                         <td colSpan="3"></td>
                       </tr>
                     </tfoot>
@@ -2014,8 +2014,8 @@ export default function UnifiedFreightCreate() {
 
               {/* Sales Costs */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Cost Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Cost Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   <div>
                     <label className={labelClass}>Total Quantity</label>
                     <input type="text" readOnly value={dcTotalQtyDisplay} className={readOnlyClass + ' font-semibold'} />
@@ -2079,8 +2079,8 @@ export default function UnifiedFreightCreate() {
 
               {/* Sales Delivery & Decision */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Delivery Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Delivery Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                   <div>
                     <label className={labelClass}>Destination</label>
                     <input type="text" name="destination" value={salesData.destination} onChange={handleSalesChange} className={inputClass} />
@@ -2099,8 +2099,8 @@ export default function UnifiedFreightCreate() {
 
           {/* ============ COMMON: Transport Details ============ */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transport Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Transport Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
                 <label className={labelClass}>Lorry / Vehicle No</label>
                 <input type="text" name="lorry_no" value={commonData.lorry_no} onChange={handleCommonChange} className={inputClass} />
@@ -2136,25 +2136,25 @@ export default function UnifiedFreightCreate() {
 
           {/* ============ COMMON: Payment / Bank Details ============ */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Payment / Bank Details</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Payment / Bank Details</h3>
             <p className="text-xs text-slate-500 -mt-2 mb-4">Beneficiary bank details for paying the transporter — also shown in the Freight Ledger.</p>
 
             {/* Per-transporter saved details: reuse the transporter's saved
                 bank details, or save freshly-entered ones back to it. */}
             {selectedTransporterId && savedBankHasData && (
-              <label className="flex items-center gap-2 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3 w-fit cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 mb-3 w-fit cursor-pointer">
                 <input type="checkbox" checked={useSavedBank} onChange={(e) => toggleUseSavedBank(e.target.checked)} className="cursor-pointer" />
                 Use <span className="font-semibold">{selectedTransporterName}</span>'s saved bank details
               </label>
             )}
             {selectedTransporterId && !useSavedBank && (
-              <label className="flex items-center gap-2 text-sm text-slate-700 mb-3 w-fit cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-600 mb-3 w-fit cursor-pointer">
                 <input type="checkbox" checked={saveBankToTransporter} onChange={(e) => setSaveBankToTransporter(e.target.checked)} className="cursor-pointer" />
                 Save these bank details to <span className="font-medium">{selectedTransporterName}</span> for next time
               </label>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
               <div>
                 <label className={labelClass}>Beneficiary Name</label>
                 <input type="text" name="beneficiary_name" value={bankData.beneficiary_name} onChange={handleBankChange} disabled={useSavedBank} className={`${inputClass} disabled:bg-slate-100 disabled:cursor-not-allowed`} placeholder="Account holder name" />
@@ -2176,24 +2176,24 @@ export default function UnifiedFreightCreate() {
 
           {/* ============ COMMON: Remarks ============ */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Remarks</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Remarks</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-x-2 gap-y-1">
               {freightType === 'purchase' && (
                 <div>
                   <label className={labelClass}>Delivery Remarks</label>
-                  <textarea name="delivery_remarks" value={commonData.delivery_remarks} onChange={handleCommonChange} rows={3} className={inputClass} placeholder="Notes about delivery..." />
+                  <textarea name="delivery_remarks" value={commonData.delivery_remarks} onChange={handleCommonChange} className={inputClass} placeholder="Notes about delivery..." />
                 </div>
               )}
               <div>
                 <label className={labelClass}>Remarks</label>
-                <textarea name="remarks" value={commonData.remarks} onChange={handleCommonChange} rows={3} className={inputClass} placeholder="General notes..." />
+                <textarea name="remarks" value={commonData.remarks} onChange={handleCommonChange} className={inputClass} placeholder="General notes..." />
               </div>
             </div>
           </div>
 
           {/* 1. Receipt Attachments (auto-loaded from selected receipt) */}
           <div className="bg-white rounded-lg border border-blue-200 p-4 sm:p-5">
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b border-blue-200 flex items-center gap-2">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100 border-blue-200 flex items-center gap-2">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-blue-600"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
               Receipt Attachments ({receiptAttachments.length})
             </h3>
@@ -2201,7 +2201,7 @@ export default function UnifiedFreightCreate() {
               <div className="space-y-2">
                 {receiptAttachments.map(att => (
                   <div key={att.id} className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-x-2.5 gap-y-1 min-w-0">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-blue-400 shrink-0"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-800 truncate">{att.file_name}</p>
@@ -2221,16 +2221,16 @@ export default function UnifiedFreightCreate() {
           <FileAttachments module="FREIGHT" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
           {freightType === 'sales' && (
-            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 text-sm text-blue-800">
+            <div className="p-2 bg-primary-50/60 rounded-md border border-primary-200/60 text-sm text-blue-800">
               Payments can be added after creating the freight record from the detail page.
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(freightType === 'sales' ? '/freight/outward' : '/freight/inward')} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(freightType === 'sales' ? '/freight/outward' : '/freight/inward')} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
             <button type="submit" disabled={isLoading}
-              className={`px-4 sm:px-5 py-2 text-white rounded-lg text-sm font-medium disabled:opacity-50 ${freightType === 'purchase' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
+              className={`px-4 sm:px-5 py-2 text-white rounded text-xs font-medium disabled:opacity-50 ${freightType === 'purchase' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
               {isLoading ? 'Creating...' : `Create ${freightType === 'purchase' ? 'Inward' : 'Outward'} Freight`}
             </button>
           </div>

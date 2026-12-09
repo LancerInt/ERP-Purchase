@@ -104,7 +104,6 @@ export default function SalesReceipts() {
     <MainLayout>
       <PageHeader
         title="Receipts"
-        subtitle="Money received from customers"
         breadcrumbs={[{ label: 'Sales', href: '/sales/dashboard' }, { label: 'Receipts' }]}
         actions={{
           right: (

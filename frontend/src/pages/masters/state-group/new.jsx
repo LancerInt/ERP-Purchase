@@ -47,22 +47,22 @@ export default function CreateStateGroup() {
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit} noValidate>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           <StateGroupForm value={formData} onChange={setFormData} />
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
+              className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save'}
             </button>

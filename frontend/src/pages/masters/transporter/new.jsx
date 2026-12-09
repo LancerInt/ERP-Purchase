@@ -51,7 +51,6 @@ export default function CreateTransporter() {
     <MainLayout>
       <PageHeader
         title="Create Transporter"
-        subtitle="Add a new transporter record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Transporter', href: '/masters/transporter' },
@@ -146,7 +145,7 @@ export default function CreateTransporter() {
                   name="notes"
                   value={formData.notes}
                   onChange={handleChange}
-                  rows={3}
+                 
                   placeholder="Anything else worth recording about this transporter…"
                 />
               </Field>
@@ -164,8 +163,8 @@ export default function CreateTransporter() {
           </FormCard.Section>
 
           <div className="flex flex-row justify-end gap-2 px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-100">
-            <button type="button" onClick={() => navigate(-1)} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving…' : 'Save Transporter'}</button>
+            <button type="button" onClick={() => navigate(-1)} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-white border border-slate-200 rounded text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-primary-600 text-white rounded text-xs sm:text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving…' : 'Save Transporter'}</button>
           </div>
         </FormCard>
         </EditGate>

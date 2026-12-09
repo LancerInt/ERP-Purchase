@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import apiClient from '../../../utils/api.js';
 import useLookup from '../../../hooks/useLookup.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
@@ -114,6 +115,7 @@ const DEFAULT_FILTERS = {
 
 export default function StockLedger() {
   const navigate = useNavigate();
+  const { company } = useGlobalCompany();
   const { isHidden } = useFieldPermissions('Inventory Ledger');
   const { options: warehouseOptions } = useLookup('/api/warehouses/');
   // Filters are seeded from the URL (and written back below) so Back / refresh /
@@ -169,6 +171,7 @@ export default function StockLedger() {
     if (f.category) p.category = f.category;
     if (f.search)   p.search   = f.search;
     if (f.stock_state) p[f.stock_state] = 'true';
+    if (company) p.company = company;
     p.page      = overrides.page      || f.page      || 1;
     p.page_size = overrides.page_size || f.page_size || 50;
     return p;
@@ -193,7 +196,7 @@ export default function StockLedger() {
   useEffect(() => {
     fetchAll(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [company]);
 
   // Mirror the active filters into the URL (replace — a filter change isn't a
   // separate history entry; only opening a warehouse / product is). A named date
@@ -419,7 +422,6 @@ export default function StockLedger() {
     <MainLayout>
       <PageHeader
         title="Stock Ledger"
-        subtitle="Point-in-time stock report — opening, in, out, closing per warehouse + product."
         breadcrumbs={[{ label: 'Inventory', href: '/inventory' }, { label: 'Stock Ledger' }]}
       />
 

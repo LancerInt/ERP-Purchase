@@ -170,7 +170,6 @@ export default function ExpensesPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Expenses Module Permissions"
-        subtitle="Dedicated permission controls for the Expenses module — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

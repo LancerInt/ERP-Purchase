@@ -234,7 +234,6 @@ export default function ProductionPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Production Module Permissions"
-        subtitle="Dedicated permission controls for the Production module — page, button, field and warehouse-based data access"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

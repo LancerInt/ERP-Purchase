@@ -19,7 +19,7 @@ import { PAYMENT_TERM_OPTIONS, FREIGHT_TERM_OPTIONS, withCurrent, paymentTermMes
 // Float design — compact floating-label inputs
 const floatWrap = "relative";
 const floatLabel = "absolute top-[3px] left-[7px] text-[8px] font-semibold text-slate-400 uppercase tracking-[0.04em] pointer-events-none z-10";
-const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white";
+const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-200 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-400 bg-white";
 const floatLocked = `${floatInput} bg-slate-100 cursor-not-allowed`;
 const sectionTitle = "text-[11px] font-bold text-slate-500 uppercase tracking-wide";
 
@@ -274,7 +274,7 @@ export default function CreatePurchaseOrder() {
 
       {/* Skip RFQ Banner */}
       {isSkipRfq && (
-        <div className="mb-2 bg-amber-50 border border-amber-200 rounded-[6px] px-3 py-2 flex items-center gap-2">
+        <div className="mb-2 bg-amber-50 border border-amber-200 rounded-[6px] px-2 py-1 flex items-center gap-2">
           <div className="w-7 h-7 rounded-[6px] bg-amber-500 flex items-center justify-center shrink-0">
             <SkipForward size={14} className="text-white" />
           </div>
@@ -302,9 +302,9 @@ export default function CreatePurchaseOrder() {
       <form onSubmit={handleSubmit}>
         <EditGate canEdit={editable} className="space-y-2">
         {/* Order Details + Terms — single compact card */}
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-2">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
           <p className={`${sectionTitle} mb-1.5`}>Order Details</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             {!isHidden('vendor') && (
             <div className={floatWrap}>
               <label htmlFor="po-vendor" className={floatLabel}>Vendor *</label>
@@ -434,7 +434,7 @@ export default function CreatePurchaseOrder() {
         </div>
 
         {/* Line Items */}
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-2">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
           <div className="flex items-center justify-between mb-1.5">
             <p className={sectionTitle}>Line Items</p>
             <button type="button" onClick={addLineItem} className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-primary-700 bg-primary-50 rounded-[6px] hover:bg-primary-100 transition">
@@ -484,7 +484,7 @@ export default function CreatePurchaseOrder() {
                           required
                           aria-label={`Item, line ${index + 1}`}
                           disabled={isLineRO('product_service')}
-                          className="w-full px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]"
+                          className="w-full px-1.5 py-1 border border-slate-200 rounded-[4px] text-[11px]"
                           style={{ minWidth: 160 }}
                         >
                           <option value="">Select Item</option>
@@ -549,9 +549,9 @@ export default function CreatePurchaseOrder() {
 
         <FileAttachments module="PO" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-300 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-200 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">
             {isLoading ? 'Saving...' : isSkipRfq ? 'Create PO (Skip RFQ)' : 'Save'}
           </button>
         </div>

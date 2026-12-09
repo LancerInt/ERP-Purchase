@@ -115,7 +115,6 @@ export default function SalesDebtors() {
     <MainLayout>
       <PageHeader
         title="Debtors"
-        subtitle="Tally's Sundry Debtors — what customers owe us"
         icon={Users}
         breadcrumbs={[{ label: 'Sales', href: '/sales/dashboard' }, { label: 'Debtors' }]}
         actions={{

@@ -121,7 +121,6 @@ export default function CreateProcess() {
     <MainLayout>
       <PageHeader
         title="New Process"
-        subtitle="Add a process name to the master, scoped to one Company + Warehouse."
         breadcrumbs={[
           { label: 'Production', href: '/production' },
           { label: 'Processes', href: '/production/processes' },

@@ -502,7 +502,7 @@ export default function CreateProduct() {
     }
   };
 
-  const inputClass = "w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
+  const inputClass = "w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400";
 
   return (
     <MainLayout>
@@ -517,9 +517,9 @@ export default function CreateProduct() {
           { label: isEditMode ? 'Edit' : 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Continue-from-last-product prompt. Shown on a fresh Create when
               a prior product left a stocking location, and only until the
               operator picks a location themselves or dismisses it — so many
@@ -527,8 +527,8 @@ export default function CreateProduct() {
           {!isEditMode && lastCtx
             && (lastCtx.warehouse || lastCtx.company || (lastCtx.goods_warehouses || []).length)
             && !formData.company && !formData.warehouse && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-primary-50 border border-primary-200 rounded-lg">
-              <div className="text-sm text-slate-700 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 px-2 py-1 bg-primary-50 border border-primary-200 rounded-lg">
+              <div className="text-xs text-slate-600 min-w-0">
                 <span className="font-semibold">Continue from your last product?</span>{' '}
                 <span className="text-slate-600">
                   {[lastCtx.division_name, lastCtx.godown_name, lastCtx.warehouse_name,
@@ -554,14 +554,14 @@ export default function CreateProduct() {
                 the Name; Goods lead with the Sub Type + stocking Warehouses
                 then the Name. Fields that don't apply to a type are hidden. */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Product Details</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Product Details</h3>
 
             {/* Classification row — Type first, then the picker that drives the
                 SKU (machine base / goods sub-type / packing series), then the
                 assigned SKU / ID. */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Product Type <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Product Type <span className="text-red-500">*</span></label>
                 <CustomSelect name="product_type" value={formData.product_type} onChange={handleChange} required className={inputClass}>
                   <option value="GOODS">Goods</option>
                   <option value="SERVICES">Services</option>
@@ -573,7 +573,7 @@ export default function CreateProduct() {
                   hangs off it. "New machine…" reveals a text box for a new base. */}
               {isMachinery && !isEditMode && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Machine <span className="text-red-500">*</span></label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Machine <span className="text-red-500">*</span></label>
                   <CustomSelect value={newBaseMode ? '__new__' : (formData.machine_base || '')} onChange={onMachineBaseChange} className={inputClass}>
                     <option value="">Select machine...</option>
                     {machineBases.map(b => (
@@ -595,7 +595,7 @@ export default function CreateProduct() {
               {/* GOODS: sub type */}
               {isGoods && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Goods Sub Type</label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Goods Sub Type</label>
                   <CustomSelect name="goods_sub_type" value={formData.goods_sub_type} onChange={handleChange} className={inputClass}>
                     <option value="">Select...</option>
                     <option value="RAW_MATERIAL">Raw Material</option>
@@ -614,7 +614,7 @@ export default function CreateProduct() {
                   (<series>-PACK-###). "New series…" reveals a text box. */}
               {isPacking && !isEditMode && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Packing Series <span className="text-red-500">*</span></label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Packing Series <span className="text-red-500">*</span></label>
                   <CustomSelect value={newPackMode ? '__new__' : (formData.pack_base || '')} onChange={onPackBaseChange} className={inputClass}>
                     <option value="">Select series...</option>
                     {packBases.map(b => (
@@ -635,7 +635,7 @@ export default function CreateProduct() {
 
               {/* SKU / ID — auto for a scheme category, else hand-entered. */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   {isMachinery ? 'Machine ID' : isService ? 'Service Code' : 'SKU Code'} {autoCategory
                     ? <span className="text-xs font-normal text-slate-500">(auto)</span>
                     : <span className="text-red-500">*</span>}
@@ -662,9 +662,9 @@ export default function CreateProduct() {
             {hasMachineryLayout && (
               <div className="mt-5">
                 <h4 className="text-sm font-semibold text-slate-600 mb-2">{isMachinery ? 'Machine Location' : 'Service Location'}</h4>
-                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                     <CustomSelect name="company" value={formData.company} onChange={handleChange} required className={inputClass}>
                       <option value="">Select...</option>
                       {formData.company && !companyOptions.find((c) => String(c.value) === String(formData.company)) && (
@@ -674,7 +674,7 @@ export default function CreateProduct() {
                     </CustomSelect>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
                     <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={!formData.company} className={`${inputClass} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                       <option value="">{formData.company ? 'Select...' : 'Select company first...'}</option>
                       {formData.warehouse && !warehouseOptions.find((w) => String(w.value) === String(formData.warehouse)) && (
@@ -684,7 +684,7 @@ export default function CreateProduct() {
                     </CustomSelect>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Godown</label>
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown</label>
                     <CustomSelect name="godown" value={formData.godown} onChange={handleChange} disabled={!formData.warehouse} className={`${inputClass} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                       <option value="">{formData.warehouse ? 'Select...' : 'Select warehouse first...'}</option>
                       {formData.godown && !godownOptions.find((g) => String(g.value) === String(formData.godown)) && (
@@ -694,7 +694,7 @@ export default function CreateProduct() {
                     </CustomSelect>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Division</label>
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">Division</label>
                     <CustomSelect name="division" value={formData.division} onChange={handleChange} disabled={!formData.godown} className={`${inputClass} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                       <option value="">{formData.godown ? 'Select...' : 'Select godown first...'}</option>
                       {formData.division && !divisionOptions.find((d) => String(d.value) === String(formData.division)) && (
@@ -712,7 +712,7 @@ export default function CreateProduct() {
             {isGoods && (
               <div className="mt-5">
                 <h4 className="text-sm font-semibold text-slate-600 mb-2">Stocking Warehouses</h4>
-                <div className="border border-slate-300 rounded-lg p-2 max-h-44 overflow-y-auto space-y-0.5">
+                <div className="border border-slate-200 rounded-lg p-2 max-h-44 overflow-y-auto space-y-0.5">
                   {warehouseOptions.length === 0 && (
                     <p className="text-xs text-slate-400 px-1.5 py-1">Loading warehouses…</p>
                   )}
@@ -725,9 +725,9 @@ export default function CreateProduct() {
                           checked={checked}
                           onChange={() => setSelectedWarehouses(prev =>
                             checked ? prev.filter(id => String(id) !== String(w.value)) : [...prev, w.value])}
-                          className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                          className="rounded border-slate-200 text-primary-600 focus:ring-primary-500"
                         />
-                        <span className="text-sm text-slate-700">{w.label}</span>
+                        <span className="text-xs text-slate-600">{w.label}</span>
                       </label>
                     );
                   })}
@@ -740,16 +740,16 @@ export default function CreateProduct() {
 
             {/* Identity — the Name comes AFTER the location so the operator
                 drills location → name. Machinery adds its Sub Type here. */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1 mt-5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   {isMachinery ? 'Machine Name' : isService ? 'Service Name' : 'Product Name'} <span className="text-red-500">*</span>
                 </label>
                 <input type="text" name="product_name" value={formData.product_name} onChange={handleChange} required className={inputClass} placeholder="Enter name" />
               </div>
               {isMachinery && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Sub Type</label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Sub Type</label>
                   <CustomSelect name="goods_sub_type" value={formData.goods_sub_type || 'MACHINE_SPARES'} onChange={handleChange} className={inputClass}>
                     <option value="MACHINE_SPARES">Machine Spares</option>
                     <option value="CAPITAL_GOOD">Capital Good</option>
@@ -757,7 +757,7 @@ export default function CreateProduct() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">UOM <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">UOM <span className="text-red-500">*</span></label>
                 <CustomSelect name="uom" value={formData.uom} onChange={handleChange} required className={inputClass}>
                   {/* Legacy fallback — keep an old saved UOM visible on edit. */}
                   {formData.uom && !UOM_VALUES.includes(formData.uom) && (
@@ -769,17 +769,17 @@ export default function CreateProduct() {
                 </CustomSelect>
               </div>
               <div className="col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-                <textarea name="description" value={formData.description} onChange={handleChange} rows={2} className={inputClass} placeholder="Product description" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Description</label>
+                <textarea name="description" value={formData.description} onChange={handleChange} className={inputClass} placeholder="Product description" />
               </div>
             </div>
 
             {/* Finished-good-only fields (Goods → Finished Good). Cleared by
                 handleChange when the sub-type moves away, so no stale FK saves. */}
             {formData.product_type === 'GOODS' && formData.goods_sub_type === 'FINISHED_GOOD' && (
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-4 p-4 bg-amber-50 border border-amber-200 rounded-lg mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1 p-4 bg-amber-50 border border-amber-200 rounded-lg mt-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">
                     Customer Name <span className="text-xs font-normal text-slate-500">(from Customer master)</span>
                   </label>
                   <CustomSelect name="finished_good_customer" value={formData.finished_good_customer} onChange={handleChange} className={inputClass}>
@@ -790,7 +790,7 @@ export default function CreateProduct() {
                   </CustomSelect>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Product Trade Name</label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Product Trade Name</label>
                   <input type="text" name="product_trade_name" value={formData.product_trade_name} onChange={handleChange} className={inputClass}
                     placeholder="Trade name the customer markets this product as" />
                 </div>
@@ -836,10 +836,10 @@ export default function CreateProduct() {
 
           {/* Quality & Tracking */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Quality & Tracking</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Quality & Tracking</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">QC Responsibility</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">QC Responsibility</label>
                 <CustomSelect name="qc_responsibility" value={formData.qc_responsibility} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   <option value="SUPPLIER">Supplier</option>
@@ -848,29 +848,29 @@ export default function CreateProduct() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">QC Template</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">QC Template</label>
                 <CustomSelect name="qc_template" value={formData.qc_template} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   {templates.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Shelf Life (Days)</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Shelf Life (Days)</label>
                 <input type="number" name="shelf_life_days" value={formData.shelf_life_days} onChange={handleChange} className={inputClass} placeholder="e.g., 365" />
               </div>
               <div className="flex items-center gap-2 pt-6">
-                <input type="checkbox" name="batch_tracking_required" checked={formData.batch_tracking_required} onChange={handleChange} className="rounded border-slate-300 text-primary-600" />
-                <label className="text-sm text-slate-700">Batch Tracking Required</label>
+                <input type="checkbox" name="batch_tracking_required" checked={formData.batch_tracking_required} onChange={handleChange} className="rounded border-slate-200 text-primary-600" />
+                <label className="text-xs text-slate-600">Batch Tracking Required</label>
               </div>
             </div>
           </div>
 
           {/* Units & Conversion */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Units & Conversion</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Units & Conversion</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Specific Gravity applicable</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Specific Gravity applicable</label>
                 <div className="flex items-start gap-2 py-2">
                   <input
                     id="sg_applicable_cb"
@@ -878,7 +878,7 @@ export default function CreateProduct() {
                     name="sg_applicable"
                     checked={formData.sg_applicable}
                     onChange={handleChange}
-                    className="mt-0.5 rounded border-slate-300 text-primary-600"
+                    className="mt-0.5 rounded border-slate-200 text-primary-600"
                   />
                   <label htmlFor="sg_applicable_cb" className="text-xs text-slate-600 leading-tight">
                     Purchased in kg, consumed in production as litres. The Purchase Receipt line will
@@ -887,7 +887,7 @@ export default function CreateProduct() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Specific Gravity <span className="text-slate-400 font-normal">(default)</span>
                 </label>
                 <input
@@ -900,7 +900,7 @@ export default function CreateProduct() {
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">GST %</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">GST %</label>
                 <input type="number" step="0.01" min="0" max="100" name="gst_percentage" value={formData.gst_percentage} onChange={handleChange} className={inputClass} placeholder="e.g., 18" />
                 <p className="text-xs text-slate-400 mt-1">When set, quote lines for this product lock to this GST for every vendor.</p>
               </div>
@@ -910,7 +910,7 @@ export default function CreateProduct() {
                   pack_size = expected bulk consumption. Leave blank
                   for bulk products / raw materials / packaging. */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Pack size (KG) <span className="text-slate-400 font-normal">(packed SKUs)</span>
                 </label>
                 <input
@@ -920,7 +920,7 @@ export default function CreateProduct() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Pack size (LTR) <span className="text-slate-400 font-normal">(packed SKUs)</span>
                 </label>
                 <input
@@ -929,37 +929,37 @@ export default function CreateProduct() {
                   className={inputClass} placeholder="e.g. 0.5 for a 500 ML Bottle"
                 />
               </div>
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Conversion Notes</label>
-                <textarea name="conversion_notes" value={formData.conversion_notes} onChange={handleChange} rows={2} className={inputClass} placeholder="e.g., 1 KG = 0.95 LTR at specific gravity 1.05" />
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Conversion Notes</label>
+                <textarea name="conversion_notes" value={formData.conversion_notes} onChange={handleChange} className={inputClass} placeholder="e.g., 1 KG = 0.95 LTR at specific gravity 1.05" />
               </div>
             </div>
           </div>
 
           {/* Yield & Operations */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Yield & Operations</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Yield & Operations</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div className="flex items-center gap-2 pt-6">
-                <input type="checkbox" name="yield_tracking_required" checked={formData.yield_tracking_required} onChange={handleChange} className="rounded border-slate-300 text-primary-600" />
-                <label className="text-sm text-slate-700">Yield Tracking Required</label>
+                <input type="checkbox" name="yield_tracking_required" checked={formData.yield_tracking_required} onChange={handleChange} className="rounded border-slate-200 text-primary-600" />
+                <label className="text-xs text-slate-600">Yield Tracking Required</label>
               </div>
               <div className="flex items-center gap-2 pt-6">
-                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-300 text-primary-600" />
-                <label className="text-sm text-slate-700">Active</label>
+                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-200 text-primary-600" />
+                <label className="text-xs text-slate-600">Active</label>
               </div>
             </div>
           </div>
 
           {/* Preferred Vendors - Multi-select Dropdown */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Preferred Vendors</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Preferred Vendors</h3>
             <div className="max-w-2xl">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Select vendors who supply this product</label>
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Select vendors who supply this product</label>
               <div className="relative">
                 {/* Selected tags + input */}
                 <div
-                  className="min-h-[42px] w-full border border-slate-300 rounded-lg px-2 py-1.5 flex flex-wrap gap-1.5 items-center cursor-text bg-white focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500"
+                  className="min-h-[42px] w-full border border-slate-200 rounded px-2 py-1.5 flex flex-wrap gap-1.5 items-center cursor-text bg-white focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500"
                   onClick={() => setVendorDropdownOpen(true)}
                 >
                   <svg className="w-4 h-4 text-slate-400 shrink-0 ml-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><path strokeLinecap="round" d="M21 21l-4.35-4.35" /></svg>
@@ -1001,9 +1001,9 @@ export default function CreateProduct() {
                             <div
                               key={v.id}
                               onClick={() => toggleVendor(v.id)}
-                              className={`flex items-center gap-2 px-3 py-2 cursor-pointer text-sm hover:bg-slate-50 ${isSelected ? 'bg-primary-50' : ''}`}
+                              className={`flex items-center gap-2 px-2 py-1 cursor-pointer text-sm hover:bg-slate-50 ${isSelected ? 'bg-primary-50' : ''}`}
                             >
-                              <input type="checkbox" checked={isSelected} readOnly className="rounded border-slate-300 text-primary-600 pointer-events-none" />
+                              <input type="checkbox" checked={isSelected} readOnly className="rounded border-slate-200 text-primary-600 pointer-events-none" />
                               <div className="flex-1 min-w-0">
                                 <span className="font-medium text-slate-800">{v.vendor_name || v.name || v.vendor_code}</span>
                                 {v.vendor_code && <span className="text-slate-400 ml-1">({v.vendor_code})</span>}
@@ -1025,7 +1025,7 @@ export default function CreateProduct() {
 
           {/* Product Images & Attachments */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 pb-2 border-b">Product Images &amp; Attachments</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Product Images &amp; Attachments</h3>
             <p className="text-xs text-slate-500 mb-3">Upload reference images or documents for this product. Multiple files allowed.</p>
             {isEditMode ? (
               <FileAttachments module="PRODUCT" recordId={id} baseUrl={PRODUCT_ATTACH_URL} />
@@ -1035,16 +1035,16 @@ export default function CreateProduct() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate(-1)} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 border border-slate-200 rounded text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
             {!isEditMode && (
               <button type="button" disabled={isLoading} onClick={(e) => handleSubmit(e, true)}
                 title="Save this product and start another under the same location"
-                className="flex-1 sm:flex-none px-3 sm:px-6 py-2 border border-primary-300 text-primary-700 rounded-lg text-xs sm:text-sm font-medium hover:bg-primary-50 disabled:opacity-50">
+                className="flex-1 sm:flex-none px-3 sm:px-6 py-2 border border-primary-300 text-primary-700 rounded text-xs sm:text-sm font-medium hover:bg-primary-50 disabled:opacity-50">
                 {isLoading ? 'Saving…' : 'Save & Add Another'}
               </button>
             )}
-            <button type="submit" disabled={isLoading} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : (isEditMode ? 'Update Product' : 'Save Product')}</button>
+            <button type="submit" disabled={isLoading} className="flex-1 sm:flex-none px-3 sm:px-6 py-2 bg-primary-600 text-white rounded text-xs sm:text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : (isEditMode ? 'Update Product' : 'Save Product')}</button>
           </div>
           </EditGate>
         </form>

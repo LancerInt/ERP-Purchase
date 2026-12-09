@@ -139,7 +139,6 @@ export default function DocumentExtractor() {
     <MainLayout>
       <PageHeader
         title="Document Extractor"
-        subtitle="Extract structured data from invoices, quotes, WhatsApp messages, emails, and OCR text"
         breadcrumbs={[
           { label: 'Purchase', href: '/purchase/requests' },
           { label: 'Document Extractor' },

@@ -888,7 +888,6 @@ export default function PurchaseByCategory() {
         {screen.name === 'cards' && (
           <PageHeader
             title="Purchase by Category"
-            subtitle="Spend split from your bills — click a row to see its bills"
           />
         )}
 

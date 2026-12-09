@@ -49,31 +49,30 @@ export default function CreateRole() {
     <MainLayout>
       <PageHeader
         title="Create Role"
-        subtitle="Add a new role record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Roles', href: '/masters/roles' },
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Section: Basic Information */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Basic Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Basic Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Role Code <span className="text-red-500">*</span></label>
-                <input type="text" name="role_code" value={formData.role_code} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter role code" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Role Code <span className="text-red-500">*</span></label>
+                <input type="text" name="role_code" value={formData.role_code} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter role code" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Role Name <span className="text-red-500">*</span></label>
-                <input type="text" name="role_name" value={formData.role_name} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter role name" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Role Name <span className="text-red-500">*</span></label>
+                <input type="text" name="role_name" value={formData.role_name} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter role name" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data Scope <span className="text-red-500">*</span></label>
-                <CustomSelect name="data_scope" value={formData.data_scope} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Data Scope <span className="text-red-500">*</span></label>
+                <CustomSelect name="data_scope" value={formData.data_scope} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   <option value="Global">Global</option>
                   <option value="Company">Company</option>
@@ -81,38 +80,38 @@ export default function CreateRole() {
                 </CustomSelect>
               </div>
               <div className="flex items-center gap-2">
-                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-300" />
-                <label className="text-sm text-slate-700">Active</label>
+                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-200" />
+                <label className="text-xs text-slate-600">Active</label>
               </div>
             </div>
           </div>
 
           {/* Section: Permissions */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Permissions</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Module Permissions (JSON) <span className="text-red-500">*</span></label>
-                <textarea name="module_permissions" value={formData.module_permissions} onChange={handleChange} required rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder='e.g., {"masters": ["read", "write"], "inventory": ["read"]}' />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Permissions</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Module Permissions (JSON) <span className="text-red-500">*</span></label>
+                <textarea name="module_permissions" value={formData.module_permissions} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder='e.g., {"masters": ["read", "write"], "inventory": ["read"]}' />
               </div>
             </div>
           </div>
 
           {/* Section: Share Rules */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Share Rules</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Default Share Rules</label>
-                <textarea name="default_share_rules" value={formData.default_share_rules} onChange={handleChange} rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder='e.g., {"visibility": "own_company", "edit": "own_records"}' />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Share Rules</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Default Share Rules</label>
+                <textarea name="default_share_rules" value={formData.default_share_rules} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder='e.g., {"visibility": "own_company", "edit": "own_records"}' />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

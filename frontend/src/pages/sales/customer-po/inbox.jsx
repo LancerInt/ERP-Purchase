@@ -62,7 +62,6 @@ export default function CustomerPOInboxPage() {
     <MainLayout>
       <PageHeader
         title="PO Email Inbox"
-        subtitle="Customer purchase orders captured from the shared mailbox"
         breadcrumbs={[
           { label: 'Sales' },
           { label: 'Customer PO', path: '/sales/customer-po' },

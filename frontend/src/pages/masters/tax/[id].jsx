@@ -81,7 +81,7 @@ export default function EditTax() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Tax: ${formData.tax_type} - ${formData.rate}%`} subtitle="Update tax record details"
+      <PageHeader title={`Edit Tax: ${formData.tax_type} - ${formData.rate}%`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Tax', href: '/masters/tax' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">

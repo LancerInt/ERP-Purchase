@@ -94,7 +94,6 @@ export default function QCFinalReportList() {
     <MainLayout>
       <PageHeader
         title="QC Final Reports"
-        subtitle="View and manage quality control final reports"
         breadcrumbs={[{ label: 'Quality', href: '/quality' }, { label: 'Final Reports' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

@@ -173,8 +173,8 @@ class ExpenseEntryViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(e).data, status=status.HTTP_201_CREATED)
 
     def _scoped(self, request, include_rejected=False):
-        """Base queryset for insight actions: company + date-range scoped,
-        rejected excluded by default."""
+        """Base queryset for insight actions: company + date-range + group_type
+        scoped, rejected excluded by default."""
         qs = self.get_queryset()
         if not include_rejected:
             qs = qs.exclude(status='REJECTED')
@@ -187,6 +187,9 @@ class ExpenseEntryViewSet(viewsets.ModelViewSet):
             qs = qs.filter(expense_date__gte=df)
         if dt:
             qs = qs.filter(expense_date__lte=dt)
+        gt = request.query_params.get('group_type')
+        if gt:
+            qs = qs.filter(group_type=gt)
         return qs
 
     @action(detail=False, methods=['get'])
@@ -238,7 +241,9 @@ class ExpenseEntryViewSet(viewsets.ModelViewSet):
             buckets[b] += out
             rows.append({
                 'id': str(e.id), 'entry_no': e.entry_no, 'ledger_name': e.ledger_name,
-                'group_type': e.group_type, 'expense_date': e.expense_date,
+                'sub_category': e.sub_category or '',
+                'group_type': e.group_type, 'group_display': e.get_group_type_display(),
+                'expense_date': e.expense_date,
                 'amount': float(e.amount), 'paid': float(e.amount_paid), 'outstanding': float(out),
                 'age_days': age, 'bucket': b,
                 'attachment': (e.attachment.url if e.attachment else None),
@@ -355,7 +360,9 @@ class ExpenseEntryViewSet(viewsets.ModelViewSet):
                 vendors.add(e.ledger_name)
             rows.append({
                 'id': str(e.id), 'entry_no': e.entry_no, 'ledger_name': e.ledger_name,
-                'group_type': e.group_type, 'expense_date': e.expense_date, 'due_date': due,
+                'sub_category': e.sub_category or '',
+                'group_type': e.group_type, 'group_display': e.get_group_type_display(),
+                'expense_date': e.expense_date, 'due_date': due,
                 'outstanding': float(out), 'days': days, 'bucket': bucket,
                 'attachment': (e.attachment.url if e.attachment else None),
             })

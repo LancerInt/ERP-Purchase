@@ -113,7 +113,6 @@ export default function WagePaymentList() {
     <MainLayout>
       <PageHeader
         title="Wage Payments"
-        subtitle="Periodic settlements against contractor wage entries"
         breadcrumbs={[{ label: 'Freight & Billing', href: '/freight/inward' }, { label: 'Wages', href: '/freight/wages' }, { label: 'Payments' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

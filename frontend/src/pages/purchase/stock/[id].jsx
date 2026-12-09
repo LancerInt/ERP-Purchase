@@ -95,7 +95,6 @@ export default function StockProductDetail() {
     <MainLayout>
       <PageHeader
         title={data?.product || 'Stock'}
-        subtitle="Movement history — opening stock + receipts in, used out, running balance"
         breadcrumbs={[
           { label: 'Purchase', href: '/purchase/dashboard' },
           { label: 'Stock', href: '/purchase/stock' },

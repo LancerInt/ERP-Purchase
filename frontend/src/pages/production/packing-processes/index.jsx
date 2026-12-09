@@ -176,7 +176,6 @@ export default function PackingProcessList() {
     <MainLayout>
       <PageHeader
         title="Packing Process"
-        subtitle="Bulk → packed finished good runs"
         breadcrumbs={[{ label: 'Production', href: '/production' }, { label: 'Packing Process' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

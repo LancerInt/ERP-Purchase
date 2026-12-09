@@ -176,7 +176,6 @@ export default function PayrollAdjustments() {
     <MainLayout>
       <PageHeader
         title="Payroll Adjustments"
-        subtitle="Manual earnings and deductions (bonus, incentive, advance recovery, fines, PF/ESI/TDS) applied per employee per month. Each one is rolled into payroll automatically when that month's run is generated."
         breadcrumbs={[{ label: 'HR', href: '/hr' }, { label: 'Payroll', href: '/hr/payroll' }, { label: 'Adjustments' }]}
       />
 

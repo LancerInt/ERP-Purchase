@@ -840,7 +840,6 @@ export default function CreatePackingProcess() {
     <MainLayout>
       <PageHeader
         title={isEditMode ? 'Edit Packing Process' : 'New Packing Process'}
-        subtitle="Capture a bulk → packed finished good run"
         breadcrumbs={[
           { label: 'Production', href: '/production' },
           { label: 'Packing Process', href: '/production/packing-processes' },

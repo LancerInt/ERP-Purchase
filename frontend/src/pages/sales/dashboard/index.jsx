@@ -5591,8 +5591,7 @@ export default function SalesDashboard() {
           <RightDrawer
             open={outstandingDrawer}
             onClose={() => setOutstandingDrawer(false)}
-            title="Outstanding receivables"
-            subtitle="Unpaid invoices by age — click a bucket to see the invoices behind it">
+            title="Outstanding receivables">
             {stats?.outstanding_receivables?.ageing?.length > 0 ? (
               <AgeingPanel
                 ageing={stats.outstanding_receivables.ageing}

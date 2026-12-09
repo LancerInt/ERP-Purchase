@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ListState from '@/components/common/ListState.jsx';
+import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
@@ -13,12 +15,23 @@ import { formatDate } from '@/utils/formatters';
 
 export default function StockDeclarationList() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAdmin, isSuperuser } = usePermissions();
+  const { company } = useGlobalCompany();
+  const period = usePeriodFilter(searchParams.get('period') || 'all', {
+    anchor: searchParams.get('anchor'),
+    customFrom: searchParams.get('cfrom'),
+    customTo: searchParams.get('cto'),
+  });
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const endpoint = statusFilter === 'ALL'
-    ? '/api/inventory/stock-declarations/'
-    : `/api/inventory/stock-declarations/?status=${statusFilter}`;
+  const params = new URLSearchParams();
+  if (statusFilter !== 'ALL') params.set('status', statusFilter);
+  if (company) params.set('company', company);
+  if (period.range?.from) params.set('date_from', period.range.from);
+  if (period.range?.to) params.set('date_to', period.range.to);
+  const qs = params.toString();
+  const endpoint = `/api/inventory/stock-declarations/${qs ? `?${qs}` : ''}`;
   const { data, isLoading, error, refetch } = useApiData(endpoint);
 
   const columns = [
@@ -92,24 +105,23 @@ export default function StockDeclarationList() {
     <MainLayout>
       <PageHeader
         title="Stock Declarations"
-        subtitle="Factory opening stock declarations"
-        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Declarations' },
         ]}
         actions={{
+          right: <PeriodNavigator allowAll {...period.navProps} />,
           createLink: '/inventory/stock-declarations/new',
           createLabel: 'New Declaration',
         }}
       />
 
-      <div className="flex gap-1 mb-4 px-1">
+      <div className="flex flex-wrap items-center gap-1 mb-3">
         {statusTabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setStatusFilter(t.key)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
+            className={`px-3 py-1 text-xs font-medium rounded-lg border transition ${
               statusFilter === t.key
                 ? 'bg-primary-600 text-white border-primary-600'
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'

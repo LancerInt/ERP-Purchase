@@ -100,7 +100,6 @@ export default function CustomerAdvancesList() {
     <MainLayout>
       <PageHeader
         title="Customer Advances"
-        subtitle="Pre-invoice money received from customers — apply to invoices as they're raised"
         breadcrumbs={[{ label: 'Sales' }, { label: 'Customer Advances' }]}
         actions={{
           ...(canCreate('Receivable')

@@ -223,26 +223,26 @@ export default function CreateStaff() {
           { label: 'Create Staff' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Personal Information</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Personal Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Staff ID <span className="text-xs font-normal text-slate-500">(auto)</span>
                 </label>
                 <input
                   type="text"
                   readOnly
                   value={staffIdPreview || (formData.primary_location ? 'Generating…' : 'Pick a primary location below')}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-100 text-slate-500 cursor-not-allowed"
+                  className="w-full px-2 py-1 border border-slate-200 rounded text-sm bg-slate-100 text-slate-500 cursor-not-allowed"
                 />
                 <p className="text-xs text-slate-400 mt-1">Assigned automatically on save, from the primary location.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Staff Type <span className="text-red-500">*</span>
                 </label>
                 <CustomSelect
@@ -250,7 +250,7 @@ export default function CreateStaff() {
                   value={formData.staff_type}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 >
                   <option value="">Select Staff Type</option>
                   <option value="EMPLOYEE">Employee</option>
@@ -258,7 +258,7 @@ export default function CreateStaff() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   First Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -267,12 +267,12 @@ export default function CreateStaff() {
                   value={formData.first_name}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter first name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Last Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -281,17 +281,17 @@ export default function CreateStaff() {
                   value={formData.last_name}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter last name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Gender</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Gender</label>
                 <CustomSelect
                   name="gender"
                   value={formData.gender}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 >
                   <option value="">Select Gender</option>
                   <option value="M">Male</option>
@@ -300,25 +300,25 @@ export default function CreateStaff() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Date of Birth</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Date of Birth</label>
                 <CustomDatePicker
                   name="date_of_birth"
                   value={formData.date_of_birth}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Employment Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Employment Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Company <span className="text-red-500">*</span>
                 </label>
-                <div className="border border-slate-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1 bg-white">
+                <div className="border border-slate-200 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1 bg-white">
                   {companies.length === 0 ? (
                     <p className="text-sm text-slate-400 px-1">Loading companies…</p>
                   ) : companies.map(c => {
@@ -326,7 +326,7 @@ export default function CreateStaff() {
                     const isPrimary = formData.company_ids[0] === c.value;
                     return (
                       <label key={c.value} className="flex items-center gap-2 text-sm px-1 py-0.5 rounded hover:bg-slate-50 cursor-pointer">
-                        <input type="checkbox" checked={checked} onChange={() => toggleCompany(c.value)} className="rounded border-slate-300" />
+                        <input type="checkbox" checked={checked} onChange={() => toggleCompany(c.value)} className="rounded border-slate-200" />
                         <span>{c.label}</span>
                         {isPrimary && <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded">primary</span>}
                       </label>
@@ -336,10 +336,10 @@ export default function CreateStaff() {
                 <p className="text-[11px] text-slate-400 mt-1">Pick one or more — the first is the primary company (drives location & payroll).</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Primary Location <span className="text-red-500">*</span>
                 </label>
-                <div className={`border border-slate-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1 bg-white ${!formData.company ? 'opacity-60' : ''}`}>
+                <div className={`border border-slate-200 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1 bg-white ${!formData.company ? 'opacity-60' : ''}`}>
                   {!formData.company ? (
                     <p className="text-sm text-slate-400 px-1">Select company first…</p>
                   ) : warehouses.length === 0 ? (
@@ -349,7 +349,7 @@ export default function CreateStaff() {
                     const isPrimary = formData.location_ids[0] === w.value;
                     return (
                       <label key={w.value} className="flex items-center gap-2 text-sm px-1 py-0.5 rounded hover:bg-slate-50 cursor-pointer">
-                        <input type="checkbox" checked={checked} onChange={() => toggleLocation(w.value)} className="rounded border-slate-300" />
+                        <input type="checkbox" checked={checked} onChange={() => toggleLocation(w.value)} className="rounded border-slate-200" />
                         <span>{w.label}</span>
                         {isPrimary && <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded">primary</span>}
                       </label>
@@ -365,7 +365,7 @@ export default function CreateStaff() {
               {formData.staff_type === 'STAFF' && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
                       Department <span className="text-red-500">*</span>
                     </label>
                     <CustomSelect
@@ -373,14 +373,14 @@ export default function CreateStaff() {
                       value={formData.department}
                       onChange={handleChange}
                       required
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                     >
                       <option value="">Select Department</option>
                       {DEPARTMENT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
                     </CustomSelect>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
                       Designation <span className="text-red-500">*</span>
                     </label>
                     <CustomSelect
@@ -388,7 +388,7 @@ export default function CreateStaff() {
                       value={formData.designation}
                       onChange={handleChange}
                       required
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                     >
                       <option value="">Select Designation</option>
                       {roleOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -397,7 +397,7 @@ export default function CreateStaff() {
                 </>
               )}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Employment Start Date <span className="text-red-500">*</span>
                 </label>
                 <CustomDatePicker
@@ -405,20 +405,20 @@ export default function CreateStaff() {
                   value={formData.employment_start_date}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Employment End Date</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Employment End Date</label>
                 <CustomDatePicker
                   name="employment_end_date"
                   value={formData.employment_end_date}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Employment Status <span className="text-red-500">*</span>
                 </label>
                 <CustomSelect
@@ -426,7 +426,7 @@ export default function CreateStaff() {
                   value={formData.employment_status}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 >
                   <option value="">Select Status</option>
                   <option value="ACTIVE">Active</option>
@@ -435,7 +435,7 @@ export default function CreateStaff() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Salary Per Day
                 </label>
                 <div className="relative">
@@ -448,34 +448,34 @@ export default function CreateStaff() {
                     min="0"
                     step="0.01"
                     placeholder="0.00"
-                    className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   />
                 </div>
                 <p className="mt-1 text-xs text-slate-400">Base daily wage — multiplied by present-days in payroll.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Shift Assignment
                 </label>
                 <CustomSelect
                   name="shift_assignment"
                   value={formData.shift_assignment}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 >
                   <option value="">— No default shift —</option>
                   {shiftOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </CustomSelect>
                 <p className="mt-1 text-xs text-slate-400">Default roster shift. Auto-fills the Mark Attendance form.</p>
               </div>
-              <div className="flex items-center gap-4 sm:gap-5 col-span-2 lg:col-span-3">
+              <div className="flex items-center gap-x-2 gap-y-1 sm:gap-5 col-span-2 lg:col-span-3">
                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     name="overtime_eligible"
                     checked={formData.overtime_eligible}
                     onChange={handleChange}
-                    className="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                    className="w-4 h-4 rounded border-slate-200 text-primary-600 focus:ring-primary-500"
                   />
                   Overtime Eligible
                 </label>
@@ -485,19 +485,19 @@ export default function CreateStaff() {
                     name="contractor_flag"
                     checked={formData.contractor_flag}
                     onChange={handleChange}
-                    className="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                    className="w-4 h-4 rounded border-slate-200 text-primary-600 focus:ring-primary-500"
                   />
                   Contractor
                 </label>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Face Template ID</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Face Template ID</label>
                 <input
                   type="text"
                   name="face_template_id"
                   value={formData.face_template_id}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter face template ID"
                 />
               </div>
@@ -505,10 +505,10 @@ export default function CreateStaff() {
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Contact Information</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Contact Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   Contact Number <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -517,69 +517,69 @@ export default function CreateStaff() {
                   value={formData.contact_number}
                   onChange={handleChange}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter contact number"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Email</label>
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="name@company.com"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Emergency Contact</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Emergency Contact</label>
                 <input
                   type="text"
                   name="emergency_contact"
                   value={formData.emergency_contact}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter emergency contact"
                 />
               </div>
-              <div className="col-span-2 md:col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
+              <div className="col-span-1 lg:col-span-3">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Address</label>
                 <textarea
                   name="address"
                   value={formData.address}
                   onChange={handleChange}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                 
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter address"
                 />
               </div>
-              <div className="col-span-2 md:col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Remarks</label>
+              <div className="col-span-1 lg:col-span-3">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Remarks</label>
                 <textarea
                   name="remarks"
                   value={formData.remarks}
                   onChange={handleChange}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                 
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   placeholder="Enter remarks"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
+              className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50"
             >
               {isLoading ? 'Saving...' : 'Save'}
             </button>

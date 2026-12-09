@@ -133,7 +133,6 @@ export default function SendQuoteEmail() {
     <MainLayout>
       <PageHeader
         title={`Send Quote Email: ${quote?.quote_no || ''}`}
-        subtitle="Select a template and email the quotation to the customer"
         breadcrumbs={[
           { label: 'Sales', href: '/sales/quotes' },
           { label: 'Quotes', href: '/sales/quotes' },

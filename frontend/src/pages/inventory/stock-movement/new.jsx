@@ -12,7 +12,7 @@ import useLookup from '../../../hooks/useLookup.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const inputDisabled = 'disabled:bg-slate-100 disabled:cursor-not-allowed';
 const lockedInput = `${inputClass} bg-slate-100 cursor-not-allowed`;
 
@@ -205,15 +205,14 @@ export default function StockMovementRequest() {
     <MainLayout>
       <PageHeader
         title="Movement Request"
-        subtitle="Reference request only — raise a Shifting (godown → godown) or a Transfer (warehouse → warehouse). It does not move stock."
         breadcrumbs={[{ label: 'Inventory', path: '/inventory' }, { label: 'Movement Request' }]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Movement type */}
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-4">
-            <label className="block text-sm font-semibold text-slate-800 mb-1">
+          <div className="rounded-lg bg-slate-50 border border-slate-200 overflow-hidden">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">
               <ArrowRightLeft size={15} className="inline mr-1 text-primary-600" /> Movement Type <span className="text-red-500">*</span>
             </label>
             <CustomSelect value={movementType} onChange={(e) => { setMovementType(e.target.value); setFormData(prev => ({ ...prev, to_company: '', to_warehouse: '', to_godown: '' })); }} required className={inputClass} style={{ maxWidth: '340px' }}>
@@ -227,11 +226,11 @@ export default function StockMovementRequest() {
 
           {/* Request details */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Request Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Request Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               {/* ── FROM: company → warehouse → godown ── */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">{isTransfer ? 'From Company' : 'Company'} <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">{isTransfer ? 'From Company' : 'Company'} <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={formData.company}
                   onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value, from_warehouse: '', from_godown: '', ...(isTransfer ? {} : { to_warehouse: '', to_godown: '' }) }))}
@@ -243,7 +242,7 @@ export default function StockMovementRequest() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">From Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">From Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect
                   name="from_warehouse" value={formData.from_warehouse}
                   onChange={(e) => setFormData(prev => ({ ...prev, from_warehouse: e.target.value, from_godown: '', ...(isTransfer ? {} : { to_warehouse: e.target.value, to_godown: '' }) }))}
@@ -255,7 +254,7 @@ export default function StockMovementRequest() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">From Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">From Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="from_godown" value={formData.from_godown} onChange={handleChange} required disabled={!formData.from_warehouse} className={`${inputClass} ${inputDisabled}`}>
                   <option value="">{formData.from_warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                   {fromGodownOptions.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -265,7 +264,7 @@ export default function StockMovementRequest() {
               {/* ── TO: company → warehouse → godown (Transfer shows a To Company; Shifting stays inside the From warehouse) ── */}
               {isTransfer && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">To Company <span className="text-red-500">*</span></label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">To Company <span className="text-red-500">*</span></label>
                   <CustomSelect
                     value={formData.to_company}
                     onChange={(e) => setFormData(prev => ({ ...prev, to_company: e.target.value, to_warehouse: '', to_godown: '' }))}
@@ -278,7 +277,7 @@ export default function StockMovementRequest() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">To Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">To Warehouse <span className="text-red-500">*</span></label>
                 {isTransfer ? (
                   <CustomSelect
                     name="to_warehouse" value={formData.to_warehouse}
@@ -294,7 +293,7 @@ export default function StockMovementRequest() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">To Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">To Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="to_godown" value={formData.to_godown} onChange={handleChange} required disabled={!formData.to_warehouse} className={`${inputClass} ${inputDisabled}`}>
                   <option value="">{formData.to_warehouse ? 'Select Godown' : (isTransfer ? 'Select To warehouse first...' : 'Select From warehouse first...')}</option>
                   {toGodownOptions.filter(g => isTransfer || g.value !== formData.from_godown).map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -302,7 +301,7 @@ export default function StockMovementRequest() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Purpose / Reason</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Purpose / Reason</label>
                 <CustomSelect name="reason_code" value={formData.reason_code} onChange={handleChange} className={inputClass}>
                   <option value="">Select Purpose</option>
                   <option value="PARTY_SAMPLE">Party Sample</option>
@@ -313,16 +312,10 @@ export default function StockMovementRequest() {
               </div>
 
               <div className="col-span-2 lg:col-span-3">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-sm font-medium text-slate-700">Notes</label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400 hidden sm:inline">Speak to add notes →</span>
-                    <VoiceDictation onText={appendDictation} onAudio={setAudioFile} />
-                  </div>
-                </div>
-                <textarea name="remarks" value={formData.remarks} onChange={handleChange} className={inputClass} rows={2} placeholder="Type or dictate a note…" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+                <textarea name="remarks" value={formData.remarks} onChange={handleChange} className={inputClass} placeholder="Type or dictate a note…" />
                 {audioFile && (
-                  <div className="mt-2 inline-flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                  <div className="mt-2 inline-flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded px-2.5 py-1">
                     <Mic size={13} /> Voice note recorded
                     <button type="button" onClick={() => setAudioFile(null)} className="text-slate-400 hover:text-red-600" aria-label="Remove voice note"><X size={13} /></button>
                   </div>
@@ -333,9 +326,9 @@ export default function StockMovementRequest() {
 
           {/* Line items */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Line Items</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Line Items</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
               </button>
             </div>
@@ -343,39 +336,39 @@ export default function StockMovementRequest() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Quantity <span className="text-red-500">*</span></th>
-                    {!isTransfer && <th className="text-right px-3 py-2 font-medium text-slate-600">Available Stock</th>}
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Category</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Quantity <span className="text-red-500">*</span></th>
+                    {!isTransfer && <th className="text-right px-2 py-1 font-medium text-slate-600">Available Stock</th>}
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {lines.map((line, idx) => (
                     <tr key={idx} className="border-b">
-                      <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.category} onChange={(e) => onCategoryChange(idx, e.target.value)} disabled={!formData.from_warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '150px' }}>
                           <option value="">All</option>
                           {CATEGORY_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.product} onChange={(e) => onProductChange(idx, e.target.value)} required disabled={!formData.from_warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '200px' }}>
                           <option value="">{formData.from_warehouse ? 'Select Product' : 'Pick warehouse first…'}</option>
                           {productOptionsFor(line.category).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={line.uom} onChange={(e) => updateLine(idx, { uom: e.target.value })} placeholder="UOM" className={inputClass} style={{ minWidth: '80px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.0001" min="0" value={line.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} required className={`${inputClass} text-right`} style={{ minWidth: '110px' }} />
                       </td>
                       {!isTransfer && (
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-2 py-1 text-right">
                           {(() => {
                             const s = stockFor(line.product);
                             return (s === '' || s === null || s === undefined)
@@ -384,7 +377,7 @@ export default function StockMovementRequest() {
                           })()}
                         </td>
                       )}
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} aria-label="Remove line" title="Remove line" className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
@@ -396,9 +389,9 @@ export default function StockMovementRequest() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Raise Request'}
             </button>
           </div>

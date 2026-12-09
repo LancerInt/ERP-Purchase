@@ -108,7 +108,6 @@ export default function ProfilePage() {
     <MainLayout>
       <PageHeader
         title="Profile"
-        subtitle="Your account details and access"
         breadcrumbs={[{ label: 'Profile' }]}
       />
 

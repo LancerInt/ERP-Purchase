@@ -132,7 +132,6 @@ export default function Gst2B() {
     <MainLayout>
       <PageHeader
         title="GST 2B Reconciliation"
-        subtitle="Upload the government's GSTR-2A / 2B and check it against our purchase bills. Read-only — nothing is created or filed."
         breadcrumbs={[{ label: 'Tax / Compliance' }, { label: 'GST 2B Match' }]}
       />
 

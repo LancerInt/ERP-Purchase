@@ -8,7 +8,6 @@ export default function PettyCashLedger() {
     <GeneralLedger
       endpoint="/api/finance/petty-cash-ledger/"
       title="Petty Cash Ledger"
-      subtitle="Imprest fund top-ups and voucher spends with a running cash balance"
       breadcrumbLabel="Petty Cash Ledger"
       partyLabel="Fund"
       statusLabel="Type"

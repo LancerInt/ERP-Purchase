@@ -114,7 +114,6 @@ export default function FaceSetup() {
     <MainLayout>
       <PageHeader
         title="Set up Face ID"
-        subtitle="Enroll your face so attendance check-in can verify it's really you"
         breadcrumbs={[{ label: 'HR' }, { label: 'Attendance', href: '/hr/attendance' }, { label: 'Face ID' }]}
       />
 

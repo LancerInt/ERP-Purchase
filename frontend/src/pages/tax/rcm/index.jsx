@@ -63,7 +63,6 @@ export default function RcmFreightGst() {
     <MainLayout>
       <PageHeader
         title="RCM / Freight GST"
-        subtitle="Reverse-charge & GTA freight GST across all transporters"
         breadcrumbs={[{ label: 'Tax / Compliance' }, { label: 'RCM / Freight GST' }]}
       />
 

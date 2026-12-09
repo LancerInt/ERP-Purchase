@@ -394,7 +394,6 @@ export default function FinanceDashboard() {
     <MainLayout>
       <PageHeader
         title="Finance Dashboard"
-        subtitle="Payables, receivables and ledgers across Finance, Purchase & Sales"
         breadcrumbs={[{ label: 'Finance', path: '/finance/vendor-ledger' }, { label: 'Dashboard' }]}
         actions={{
           onPrint: () => window.print(),

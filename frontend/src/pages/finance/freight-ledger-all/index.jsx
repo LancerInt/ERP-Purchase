@@ -83,7 +83,6 @@ export default function FreightLedgerAll() {
       <GeneralLedger
         endpoint="/api/finance/freight-ledger-all/"
         title="Freight Ledger"
-        subtitle="Inbound & outbound freight bills and payments with a running balance"
         breadcrumbLabel="Freight Ledger"
         partyLabel="Transporter"
         moduleName="Freight Ledger"

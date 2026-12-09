@@ -127,7 +127,6 @@ export default function StaffMasterList() {
       <div className="space-y-4 sm:space-y-5">
         <PageHeader
           title="Staff Master"
-          subtitle="Manage employees and staff across all companies and locations"
           breadcrumbs={breadcrumbs}
           actions={{
             onFilter: () => setShowFilters(!showFilters),

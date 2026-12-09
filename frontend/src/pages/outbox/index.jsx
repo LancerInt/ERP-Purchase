@@ -91,7 +91,6 @@ export default function OutboxPage() {
     <MainLayout>
       <PageHeader
         title="Outbox"
-        subtitle="Changes saved on this device while offline. They sync to the live site automatically when you're back online."
         breadcrumbs={[{ label: 'Outbox' }]}
         hideCompanyFilter
       />

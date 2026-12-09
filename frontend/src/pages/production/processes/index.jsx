@@ -152,7 +152,6 @@ export default function ProcessList() {
     <MainLayout>
       <PageHeader
         title="Process Master"
-        subtitle="Production process names — scoped to a Company + Warehouse"
         breadcrumbs={[{ label: 'Production', href: '/production' }, { label: 'Processes' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

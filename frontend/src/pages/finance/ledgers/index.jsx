@@ -12,7 +12,6 @@ export default function Ledgers() {
     <GeneralLedger
       endpoint="/api/finance/ledger-entries/"
       title="Ledgers"
-      subtitle="Loans, advances and suspense entries — money that's neither a vendor payable nor an expense"
       breadcrumbLabel="Ledgers"
       partyLabel="Ledger"
       statusLabel="Type"

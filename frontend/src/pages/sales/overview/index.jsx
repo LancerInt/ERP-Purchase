@@ -536,7 +536,6 @@ export default function SalesDashboardOverview() {
       <PageHeader
         compact
         title="Sales Dashboard"
-        subtitle="Top customers & products, month-on-month trend, and exception reports"
         breadcrumbs={[{ label: 'Sales', href: '/sales/orders' }, { label: 'Dashboard' }]}
         actions={{
           right: (

@@ -589,7 +589,6 @@ export default function PurchaseLifecycleDashboard() {
     <MainLayout>
       <PageHeader
         title="Purchase Flow Dashboard"
-        subtitle="Visualize the complete lifecycle of a Purchase Request"
         breadcrumbs={[
           { label: 'Purchase', href: '/purchase/requests' },
           { label: 'Flow Dashboard' },

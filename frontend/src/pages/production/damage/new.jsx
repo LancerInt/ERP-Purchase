@@ -171,7 +171,6 @@ export default function ProductionDamageNew() {
     <MainLayout>
       <PageHeader
         title="New Damage Entry"
-        subtitle="Record products damaged during production / packing"
         breadcrumbs={[{ label: 'Production' }, { label: 'Damage', href: '/production/damage' }, { label: 'New' }]}
       />
       <form onSubmit={submit} className="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">

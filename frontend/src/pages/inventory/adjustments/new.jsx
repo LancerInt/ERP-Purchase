@@ -119,23 +119,23 @@ export default function CreateAdjustment() {
           { label: 'New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Adjustment Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Adjustment Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
-                <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '' })); }} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
+                <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '' })); }} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select Company</option>
                   {companyOptions.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
               </div>
               {!isHidden('warehouse') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
-                <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); }} required disabled={!selectedCompany || isReadOnly('warehouse')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
+                <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); }} required disabled={!selectedCompany || isReadOnly('warehouse')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400 disabled:bg-slate-100 disabled:cursor-not-allowed">
                   <option value="">{selectedCompany ? 'Select Warehouse' : 'Select company first...'}</option>
                   {warehouses.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
                 </CustomSelect>
@@ -143,9 +143,9 @@ export default function CreateAdjustment() {
               )}
               {!isHidden('godown') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Godown</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown</label>
                 <div className="flex items-center gap-1">
-                  <CustomSelect name="godown" value={formData.godown} onChange={handleChange} disabled={!formData.warehouse || isReadOnly('godown')} className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
+                  <CustomSelect name="godown" value={formData.godown} onChange={handleChange} disabled={!formData.warehouse || isReadOnly('godown')} className="flex-1 px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400 disabled:bg-slate-100 disabled:cursor-not-allowed">
                     <option value="">{formData.warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                     {godownOptions.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
                   </CustomSelect>
@@ -164,8 +164,8 @@ export default function CreateAdjustment() {
               )}
               {!isHidden('product') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Product <span className="text-red-500">*</span></label>
-                <CustomSelect name="product" value={formData.product} onChange={handleChange} required disabled={isReadOnly('product')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Product <span className="text-red-500">*</span></label>
+                <CustomSelect name="product" value={formData.product} onChange={handleChange} required disabled={isReadOnly('product')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select Product</option>
                   {products.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </CustomSelect>
@@ -173,8 +173,8 @@ export default function CreateAdjustment() {
               )}
               {!isHidden('adjustment_type') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Adjustment Type <span className="text-red-500">*</span></label>
-                <CustomSelect name="adjustment_type" value={formData.adjustment_type} onChange={handleChange} required disabled={isReadOnly('adjustment_type')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Adjustment Type <span className="text-red-500">*</span></label>
+                <CustomSelect name="adjustment_type" value={formData.adjustment_type} onChange={handleChange} required disabled={isReadOnly('adjustment_type')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select Type</option>
                   <option value="POSITIVE">Increase</option>
                   <option value="NEGATIVE">Decrease</option>
@@ -183,20 +183,20 @@ export default function CreateAdjustment() {
               )}
               {!isHidden('quantity') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Quantity <span className="text-red-500">*</span></label>
-                <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} required disabled={isReadOnly('quantity')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Quantity <span className="text-red-500">*</span></label>
+                <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} required disabled={isReadOnly('quantity')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
               )}
               {!isHidden('batch') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Batch</label>
-                <input type="text" name="batch" value={formData.batch} onChange={handleChange} disabled={isReadOnly('batch')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Batch</label>
+                <input type="text" name="batch" value={formData.batch} onChange={handleChange} disabled={isReadOnly('batch')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
               )}
               {!isHidden('reason_code') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Reason Code <span className="text-red-500">*</span></label>
-                <CustomSelect name="reason_code" value={formData.reason_code} onChange={handleChange} required disabled={isReadOnly('reason_code')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Reason Code <span className="text-red-500">*</span></label>
+                <CustomSelect name="reason_code" value={formData.reason_code} onChange={handleChange} required disabled={isReadOnly('reason_code')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select Reason Code</option>
                   <option value="DAMAGE">Damage</option>
                   <option value="EXPIRY">Expiry</option>
@@ -209,8 +209,8 @@ export default function CreateAdjustment() {
               )}
               {!isHidden('uom') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">UOM</label>
-                <CustomSelect name="uom" value={formData.uom} onChange={handleChange} disabled={isReadOnly('uom')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">UOM</label>
+                <CustomSelect name="uom" value={formData.uom} onChange={handleChange} disabled={isReadOnly('uom')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select UOM</option>
                   <option value="Kg">Kg</option>
                   <option value="Litres">Litres</option>
@@ -220,22 +220,22 @@ export default function CreateAdjustment() {
               </div>
               )}
               {!isHidden('other_reason') && (
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Other Reason</label>
-                <textarea name="other_reason" value={formData.other_reason} onChange={handleChange} rows={3} disabled={isReadOnly('other_reason')} placeholder='Use when Reason Code is "Others", or to add detail' className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Other Reason</label>
+                <textarea name="other_reason" value={formData.other_reason} onChange={handleChange} disabled={isReadOnly('other_reason')} placeholder='Use when Reason Code is "Others", or to add detail' className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
               )}
               {!isHidden('notes') && (
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
-                <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} disabled={isReadOnly('notes')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+                <textarea name="notes" value={formData.notes} onChange={handleChange} disabled={isReadOnly('notes')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
               )}
             </div>
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>
@@ -246,7 +246,7 @@ export default function CreateAdjustment() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md" role="dialog" aria-modal="true" aria-label="Create Godown">
             <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b">
-              <h2 className="text-lg font-semibold text-slate-800">Create Godown</h2>
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Create Godown</h2>
               <button
                 type="button"
                 onClick={() => setGodownModal({ open: false, code: '', name: '', saving: false })}
@@ -256,44 +256,44 @@ export default function CreateAdjustment() {
                 <X size={20} />
               </button>
             </div>
-            <div className="px-4 sm:px-5 py-4 space-y-3">
+            <div className="px-4 sm:px-5 py-4 space-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse</label>
                 <input
                   type="text"
                   value={(warehouses.find(w => String(w.value) === String(formData.warehouse))?.label) || formData.warehouse || ''}
                   readOnly
                   disabled
-                  className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-sm text-slate-600 cursor-not-allowed"
+                  className="w-full border border-slate-200 bg-slate-50 rounded px-2 py-1 text-sm text-slate-600 cursor-not-allowed"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Godown Code <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown Code <span className="text-red-500">*</span></label>
                 <input
                   type="text"
                   value={godownModal.code}
                   onChange={(e) => setGodownModal(prev => ({ ...prev, code: e.target.value }))}
                   placeholder="e.g., G-01"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                   autoFocus
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Godown Name <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown Name <span className="text-red-500">*</span></label>
                 <input
                   type="text"
                   value={godownModal.name}
                   onChange={(e) => setGodownModal(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="e.g., Main Floor Storage"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
                 />
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 px-4 sm:px-5 py-4 border-t bg-slate-50">
+            <div className="flex items-center justify-end gap-x-2.5 gap-y-1 px-4 sm:px-5 py-4 border-t bg-slate-50">
               <button
                 type="button"
                 onClick={() => setGodownModal({ open: false, code: '', name: '', saving: false })}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="px-4 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 Cancel
               </button>
@@ -301,7 +301,7 @@ export default function CreateAdjustment() {
                 type="button"
                 onClick={handleCreateGodown}
                 disabled={godownModal.saving}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
+                className="px-4 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50"
               >
                 {godownModal.saving ? 'Creating…' : 'Create Godown'}
               </button>

@@ -228,9 +228,9 @@ export default function CreatePaymentMade() {
     }
   };
 
-  const inputClass = "w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
+  const inputClass = "w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400";
   const labelClass = "block text-xs font-semibold text-slate-700 mb-0.5";
-  const cellInput = "w-full border border-slate-300 rounded px-2 py-1 text-sm text-right focus:ring-1 focus:ring-primary-500";
+  const cellInput = "w-full border border-slate-200 rounded px-2 py-1 text-sm text-right focus:ring-1 focus:ring-primary-500";
   const hasAdvances = totalAdvanceAvailable > 0;
 
   return (
@@ -243,10 +243,10 @@ export default function CreatePaymentMade() {
           { label: 'New Payment' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-        <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections">
           {/* Header */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
             <div>
               <label className={labelClass}>Vendor <span className="text-red-500">*</span></label>
               <CustomSelect name="vendor" value={header.vendor} onChange={(e) => setHeader(p => ({ ...p, vendor: e.target.value }))} required className={inputClass}>
@@ -286,7 +286,7 @@ export default function CreatePaymentMade() {
           {/* Bills grid */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Outstanding Bills</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Outstanding Bills</h3>
               {(totalApplied > 0) && (
                 <button type="button" onClick={clearApplied} className="text-xs font-medium text-primary-600 hover:underline">Clear Applied Amount</button>
               )}
@@ -307,16 +307,16 @@ export default function CreatePaymentMade() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b text-slate-600">
-                      <th className="px-3 py-2 w-10 text-center">
+                      <th className="px-2 py-1 w-10 text-center">
                         <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all bills" className="cursor-pointer" />
                       </th>
-                      <th className="text-left px-3 py-2 font-medium">Bill Date</th>
-                      <th className="text-left px-3 py-2 font-medium">Bill #</th>
-                      <th className="text-left px-3 py-2 font-medium">Due Date</th>
-                      <th className="text-right px-3 py-2 font-medium">Bill Amount</th>
-                      <th className="text-right px-3 py-2 font-medium">Amount Due</th>
-                      {hasAdvances && <th className="text-right px-3 py-2 font-medium w-36">Advance</th>}
-                      <th className="text-right px-3 py-2 font-medium w-36">Payment</th>
+                      <th className="text-left px-2 py-1 font-medium">Bill Date</th>
+                      <th className="text-left px-2 py-1 font-medium">Bill #</th>
+                      <th className="text-left px-2 py-1 font-medium">Due Date</th>
+                      <th className="text-right px-2 py-1 font-medium">Bill Amount</th>
+                      <th className="text-right px-2 py-1 font-medium">Amount Due</th>
+                      {hasAdvances && <th className="text-right px-2 py-1 font-medium w-36">Advance</th>}
+                      <th className="text-right px-2 py-1 font-medium w-36">Payment</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -330,20 +330,20 @@ export default function CreatePaymentMade() {
                       const sel = isSelected(b.id);
                       return (
                         <tr key={b.id} className={`border-b last:border-0 hover:bg-primary-50/40 transition-colors ${sel ? '' : 'opacity-50'}`}>
-                          <td className="px-3 py-2 text-center">
+                          <td className="px-2 py-1 text-center">
                             <input type="checkbox" checked={sel} onChange={() => toggleBill(b.id)} aria-label={`Select bill ${b.bill_no}`} className="cursor-pointer" />
                           </td>
-                          <td className="px-3 py-2 whitespace-nowrap">{fmtDate(b.bill_date)}</td>
-                          <td className="px-3 py-2 whitespace-nowrap font-medium text-slate-800">{b.bill_no}</td>
-                          <td className="px-3 py-2 whitespace-nowrap text-slate-500">{fmtDate(b.due_date)}</td>
-                          <td className="px-3 py-2 text-right text-slate-600">{inr(b.total_amount)}</td>
-                          <td className="px-3 py-2 text-right text-slate-800 font-medium">{inr(due)}</td>
+                          <td className="px-2 py-1 whitespace-nowrap">{fmtDate(b.bill_date)}</td>
+                          <td className="px-2 py-1 whitespace-nowrap font-medium text-slate-800">{b.bill_no}</td>
+                          <td className="px-2 py-1 whitespace-nowrap text-slate-500">{fmtDate(b.due_date)}</td>
+                          <td className="px-2 py-1 text-right text-slate-600">{inr(b.total_amount)}</td>
+                          <td className="px-2 py-1 text-right text-slate-800 font-medium">{inr(due)}</td>
                           {hasAdvances && (
-                            <td className="px-3 py-2">
+                            <td className="px-2 py-1">
                               <input type="number" step="0.01" min="0" max={advCap} disabled={!sel} value={advApplied[b.id] || ''} onChange={(e) => setAdvance(b.id, e.target.value, advCap)} className={`${cellInput} disabled:bg-slate-100 disabled:cursor-not-allowed`} placeholder="0.00" />
                             </td>
                           )}
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <input type="number" step="0.01" min="0" max={cashCap} disabled={!sel} value={payments[b.id] || ''} onChange={(e) => setCash(b.id, e.target.value, cashCap)} className={`${cellInput} disabled:bg-slate-100 disabled:cursor-not-allowed`} placeholder="0.00" />
                           </td>
                         </tr>
@@ -352,9 +352,9 @@ export default function CreatePaymentMade() {
                   </tbody>
                   <tfoot>
                     <tr className="bg-slate-50 border-t font-semibold text-slate-800">
-                      <td className="px-3 py-2" colSpan={6}>Total</td>
-                      {hasAdvances && <td className="px-3 py-2 text-right">{inr(totalAdvanceUsed)}</td>}
-                      <td className="px-3 py-2 text-right">{inr(totalCash)}</td>
+                      <td className="px-2 py-1" colSpan={6}>Total</td>
+                      {hasAdvances && <td className="px-2 py-1 text-right">{inr(totalAdvanceUsed)}</td>}
+                      <td className="px-2 py-1 text-right">{inr(totalCash)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -374,12 +374,12 @@ export default function CreatePaymentMade() {
 
           <div>
             <label className={labelClass}>Notes</label>
-            <textarea value={header.notes} onChange={(e) => setHeader(p => ({ ...p, notes: e.target.value }))} rows={2} className={inputClass} placeholder="Additional notes..." />
+            <textarea value={header.notes} onChange={(e) => setHeader(p => ({ ...p, notes: e.target.value }))} className={inputClass} placeholder="Additional notes..." />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading || totalApplied <= 0} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading || totalApplied <= 0} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : `Save Payment${totalApplied > 0 ? ` (${inr(totalApplied)})` : ''}`}
             </button>
           </div>

@@ -139,7 +139,6 @@ export default function Gstr1() {
     <MainLayout>
       <PageHeader
         title="GSTR-1 Reconciliation"
-        subtitle="Upload the filed GSTR-1 (JSON for invoice-by-invoice, or the summary PDF for a period totals check) and compare it against our sales books. Read-only — nothing is created or filed."
         breadcrumbs={[{ label: 'Sales' }, { label: 'GSTR-1' }]}
       />
 

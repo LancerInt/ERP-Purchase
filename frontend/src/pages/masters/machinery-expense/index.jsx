@@ -111,7 +111,6 @@ export default function MachineryExpenseList() {
     <MainLayout>
       <PageHeader
         title="Machinery Expense"
-        subtitle="Expense buckets rolled up under a single Expense Category"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Machinery Expense' },

@@ -155,7 +155,6 @@ export default function ManufacturingBatchList() {
     <MainLayout>
       <PageHeader
         title="Manufacturing Batches"
-        subtitle="Azadirachtin extraction batches — kernel input, SLE, LLE, transfers, FFE, ATFE"
         breadcrumbs={[
           { label: 'Production', path: '/production/work-orders' },
           { label: 'Extraction' },

@@ -191,7 +191,6 @@ export default function ImportPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Import Data Module Permissions"
-        subtitle="Dedicated permission controls for the Import Data section — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

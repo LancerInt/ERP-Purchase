@@ -23,7 +23,7 @@ const RETURN_TYPE_OPTIONS = [
   { value: 'QC_RETURN',       label: 'QC Return',       perm: 'return_qc' },
 ];
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
 const inputDisabled = 'disabled:bg-slate-100 disabled:cursor-not-allowed';
 
@@ -556,19 +556,19 @@ export default function CreateReturn() {
           { label: 'New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Header */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Return Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Return Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Return No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Return No</label>
                 <input type="text" value={nextReturnNo || 'Auto Generated'} readOnly className={`${inputClass} bg-slate-50 text-slate-500`} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Return Type <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Return Type <span className="text-red-500">*</span></label>
                 <CustomSelect name="return_type" value={formData.return_type} onChange={handleChange} required className={inputClass}>
                   {allowedReturnTypes.length === 0 ? (
                     <option value="">No return types permitted</option>
@@ -580,7 +580,7 @@ export default function CreateReturn() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">
                   {formData.return_type === 'CUSTOMER_RETURN' ? <>Receipt No <span className="text-red-500">*</span></>
                     : 'Delivery Challan No'}
                 </label>
@@ -615,13 +615,13 @@ export default function CreateReturn() {
               </div>
               {!isHidden('return_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Return Date <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Return Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="return_date" value={formData.return_date} onChange={handleChange} required disabled={isReadOnly('return_date')} className={isReadOnly('return_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {formData.return_type === 'CUSTOMER_RETURN' ? (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Vendor <span className="text-red-500">*</span></label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Vendor <span className="text-red-500">*</span></label>
                   <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required className={inputClass}>
                     <option value="">Select Vendor</option>
                     {vendorOptions.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
@@ -629,7 +629,7 @@ export default function CreateReturn() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Customer <span className="text-red-500">*</span></label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Customer <span className="text-red-500">*</span></label>
                   <CustomSelect name="customer" value={formData.customer} onChange={handleChange} required disabled={dcLocked} className={`${inputClass} ${inputDisabled}`}>
                     <option value="">Select Customer</option>
                     {customerOptions.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -637,7 +637,7 @@ export default function CreateReturn() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={formData.company}
                   onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value, received_warehouse: '' }))}
@@ -650,7 +650,7 @@ export default function CreateReturn() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect
                   name="received_warehouse"
                   value={formData.received_warehouse}
@@ -664,12 +664,12 @@ export default function CreateReturn() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Source Document</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Source Document</label>
                 <input type="text" name="source_document" value={formData.source_document} onChange={handleChange} placeholder="e.g. Invoice / SO / DC" className={inputClass} />
               </div>
               {formData.return_type === 'CUSTOMER_RETURN' && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Bill No</label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Bill No</label>
                   <input
                     type="text"
                     value={formData.original_invoice_no}
@@ -681,7 +681,7 @@ export default function CreateReturn() {
               )}
               {formData.return_type === 'SALES_RETURN' && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Sales Order No</label>
+                  <label className="block text-[10px] font-medium text-slate-500 mb-0">Sales Order No</label>
                   <input
                     type="text"
                     value={formData.sales_order_no}
@@ -693,7 +693,7 @@ export default function CreateReturn() {
               )}
               {!isHidden('reason') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Reason <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Reason <span className="text-red-500">*</span></label>
                 <CustomSelect name="reason" value={formData.reason} onChange={handleChange} required disabled={isReadOnly('reason')} className={isReadOnly('reason') ? lockedInputClass : inputClass}>
                   <option value="">Select Reason</option>
                   <option value="DEFECTIVE">Defective</option>
@@ -708,7 +708,7 @@ export default function CreateReturn() {
               )}
               {!isHidden('freight_terms') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Freight Terms</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Freight Terms</label>
                 <CustomSelect name="freight_terms" value={formData.freight_terms} onChange={handleChange} disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? lockedInputClass : inputClass}>
                   <option value="">Select Freight Terms</option>
                   <option value="PAID">Paid</option>
@@ -718,7 +718,7 @@ export default function CreateReturn() {
               )}
               {!isHidden('transporter') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transporter</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Transporter</label>
                 <CustomSelect name="transporter" value={formData.transporter} onChange={handleChange} disabled={isReadOnly('transporter')} className={isReadOnly('transporter') ? lockedInputClass : inputClass}>
                   <option value="">Select Transporter</option>
                   {transporters.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -727,13 +727,13 @@ export default function CreateReturn() {
               )}
               {!isHidden('vehicle_no') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vehicle No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Vehicle No</label>
                 <input type="text" name="vehicle_no" value={formData.vehicle_no} onChange={handleChange} disabled={isReadOnly('vehicle_no')} className={isReadOnly('vehicle_no') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('qc_requirement') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">QC Requirement</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">QC Requirement</label>
                 <CustomSelect name="qc_requirement" value={formData.qc_requirement} onChange={handleChange} disabled={isReadOnly('qc_requirement')} className={isReadOnly('qc_requirement') ? lockedInputClass : inputClass}>
                   <option value="REQUIRED">Required</option>
                   <option value="OPTIONAL">Optional</option>
@@ -742,7 +742,7 @@ export default function CreateReturn() {
               )}
               {!isHidden('qc_status') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">QC Status</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">QC Status</label>
                 <CustomSelect name="qc_status" value={formData.qc_status} onChange={handleChange} disabled={isReadOnly('qc_status')} className={isReadOnly('qc_status') ? lockedInputClass : inputClass}>
                   <option value="">—</option>
                   <option value="PENDING">Pending</option>
@@ -753,7 +753,7 @@ export default function CreateReturn() {
               )}
               {!isHidden('approval_status') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Approval Status</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Approval Status</label>
                 <CustomSelect name="approval_status" value={formData.approval_status} onChange={handleChange} disabled={isReadOnly('approval_status')} className={isReadOnly('approval_status') ? lockedInputClass : inputClass}>
                   <option value="DRAFT">Draft</option>
                   <option value="PENDING">Pending</option>
@@ -761,13 +761,13 @@ export default function CreateReturn() {
               </div>
               )}
               {!isHidden('remarks') && (
-              <div className="col-span-2 md:col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Remarks</label>
-                <textarea name="remarks" value={formData.remarks} onChange={handleChange} disabled={isReadOnly('remarks')} rows={2} className={isReadOnly('remarks') ? lockedInputClass : inputClass} />
+              <div className="col-span-1 lg:col-span-3">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Remarks</label>
+                <textarea name="remarks" value={formData.remarks} onChange={handleChange} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} />
               </div>
               )}
-              <div className="col-span-2 md:col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Attachment</label>
+              <div className="col-span-1 lg:col-span-3">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Attachment</label>
                 <input
                   type="file"
                   name="attachment"
@@ -785,9 +785,9 @@ export default function CreateReturn() {
 
           {/* Line items */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Line Items</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Line Items</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
               </button>
             </div>
@@ -858,9 +858,9 @@ export default function CreateReturn() {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading || lineErrors.some(Boolean)} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading || lineErrors.some(Boolean)} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

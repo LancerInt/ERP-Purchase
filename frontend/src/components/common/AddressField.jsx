@@ -4,7 +4,7 @@ import CustomSelect from "@/components/ui/CustomSelect";
  * Format: Raw Address, State, District, Pincode, Country
  */
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full border border-slate-200 rounded px-1.5 py-0.5 text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
@@ -255,13 +255,13 @@ export default function AddressField({ value, onChange, label, disabled }) {
 
   return (
     <div>
-      {label && <label className="block text-xs font-medium text-slate-600 mb-1.5">{label}</label>}
-      <div className="space-y-2">
+      {label && <label className="block text-[10px] font-medium text-slate-500 mb-0">{label}</label>}
+      <div className="space-y-1">
         <div>
           <label className="block text-[10px] font-medium text-slate-500 mb-0.5">Address</label>
           <textarea value={addr.raw_address} onChange={(e) => handleFieldChange('raw_address', e.target.value)} disabled={disabled} rows={2} className={`${inputClass} ${disabled ? 'bg-slate-50' : ''}`} placeholder="Door No, Street, Area, Landmark" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
           <div>
             <label className="block text-[10px] font-medium text-slate-500 mb-0.5">State</label>
             <CustomSelect value={addr.state} onChange={(e) => handleFieldChange('state', e.target.value)} disabled={disabled} className={`${inputClass} ${disabled ? 'bg-slate-50' : ''}`}>

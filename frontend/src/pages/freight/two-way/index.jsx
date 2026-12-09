@@ -100,7 +100,6 @@ export default function TwoWayFreight() {
       <div className="space-y-3 sm:space-y-4">
         <PageHeader
           title="Two-way Freight"
-          subtitle="Transporters carrying freight both inward (purchase) and outward (sales)"
           breadcrumbs={[{ label: 'Freight' }, { label: 'Two-way' }]}
           icon={Repeat}
           actions={{ right: (

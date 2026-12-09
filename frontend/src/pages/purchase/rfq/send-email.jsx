@@ -888,7 +888,6 @@ export default function SendRFQEmail() {
     <MainLayout>
       <PageHeader
         title={`Send RFQ Email: ${rfq?.rfq_no || `RFQ #${id}`}`}
-        subtitle="Select vendors and a template, then preview and send the RFQ email"
         breadcrumbs={[
           { label: 'RFQ', href: '/purchase/rfq' },
           { label: rfq?.rfq_no || `#${id}`, href: `/purchase/rfq/${id}` },

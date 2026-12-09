@@ -9,7 +9,6 @@ export default function ExpenseLedger() {
     <GeneralLedger
       endpoint="/api/finance/expense-ledger/"
       title="Expense Ledger"
-      subtitle="Every expense on one line with a running total of spend"
       breadcrumbLabel="Expense Ledger"
       partyLabel="Party"
       statusLabel="Method"
