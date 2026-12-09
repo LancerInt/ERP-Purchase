@@ -2699,6 +2699,7 @@ export default function CreateReceiptAdvice() {
                       onClick={() => { setUploadedFile(null); setExtractResult(null); if (aiFileInputRef.current) aiFileInputRef.current.value = ''; }}
                       className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
                       title="Remove file"
+                      aria-label="Remove uploaded file"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -3022,20 +3023,20 @@ export default function CreateReceiptAdvice() {
                               )}
                               <span>AI</span>
                             </button>
-                            <input type="text" value={line.weighment_name} onChange={(e) => handleWeighmentChange(index, 'weighment_name', e.target.value)} placeholder="Weighbridge name" className={inputClass} style={{ minWidth: '160px' }} />
+                            <input type="text" value={line.weighment_name} onChange={(e) => handleWeighmentChange(index, 'weighment_name', e.target.value)} placeholder="Weighbridge name" aria-label={`Weighbridge name, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '160px' }} />
                           </div>
                         </td>
                         <td className="px-3 py-2">
-                          <input type="text" value={line.weighment_number} onChange={(e) => handleWeighmentChange(index, 'weighment_number', e.target.value)} placeholder="Slip / Ticket No" className={inputClass} style={{ minWidth: '140px' }} />
+                          <input type="text" value={line.weighment_number} onChange={(e) => handleWeighmentChange(index, 'weighment_number', e.target.value)} placeholder="Slip / Ticket No" aria-label={`Slip / ticket number, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '140px' }} />
                         </td>
                         <td className="px-3 py-2">
-                          <input type="number" step="0.001" min="0" value={line.first_weight} onChange={(e) => handleWeighmentChange(index, 'first_weight', e.target.value)} className={inputClass} style={{ minWidth: '110px' }} />
+                          <input type="number" step="0.001" min="0" value={line.first_weight} onChange={(e) => handleWeighmentChange(index, 'first_weight', e.target.value)} aria-label={`First weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
                         </td>
                         <td className="px-3 py-2">
-                          <input type="number" step="0.001" min="0" value={line.second_weight} onChange={(e) => handleWeighmentChange(index, 'second_weight', e.target.value)} className={inputClass} style={{ minWidth: '110px' }} />
+                          <input type="number" step="0.001" min="0" value={line.second_weight} onChange={(e) => handleWeighmentChange(index, 'second_weight', e.target.value)} aria-label={`Second weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
                         </td>
                         <td className="px-3 py-2">
-                          <input type="number" step="0.001" min="0" value={line.tare_weight} onChange={(e) => handleWeighmentChange(index, 'tare_weight', e.target.value)} className={inputClass} style={{ minWidth: '110px' }} />
+                          <input type="number" step="0.001" min="0" value={line.tare_weight} onChange={(e) => handleWeighmentChange(index, 'tare_weight', e.target.value)} aria-label={`Net / tare weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
                         </td>
                         <td className="px-3 py-2">
                           <CustomSelect
@@ -3058,7 +3059,7 @@ export default function CreateReceiptAdvice() {
                           </CustomSelect>
                         </td>
                         <td className="px-3 py-2">
-                          <button type="button" onClick={() => removeWeighment(index)} className="text-red-500 hover:text-red-700">
+                          <button type="button" onClick={() => removeWeighment(index)} className="text-red-500 hover:text-red-700" aria-label={`Remove weighment row ${index + 1}`}>
                             <Trash2 size={16} />
                           </button>
                         </td>
@@ -3197,7 +3198,7 @@ export default function CreateReceiptAdvice() {
                 .filter(x => x.flag);
               if (flagged.length === 0) return null;
               return (
-                <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                   <div className="font-medium mb-1">
                     {flagged.length} line{flagged.length > 1 ? 's' : ''} with quantity deviations — remarks &amp; attachment required
                   </div>
@@ -3626,13 +3627,13 @@ export default function CreateReceiptAdvice() {
                       <td className="px-3 py-2">
                         <div className="flex gap-1.5" style={{ minWidth: '180px' }}>
                           <textarea rows={2} value={line.remarks} onChange={(e) => handleReceiptLineChange(index, 'remarks', e.target.value)} placeholder={getReceiptLineFlag(line) ? 'Reason required' : 'Remarks'} className={`w-full resize-none ${inputClass} ${getReceiptLineFlag(line) && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
-                          <button type="button" onClick={() => toggleLineMic(index)} className={`flex-shrink-0 self-start mt-0.5 p-2 rounded-lg border transition ${listeningLineIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningLineIdx === index ? 'Stop recording' : 'Speak remarks'}>
+                          <button type="button" onClick={() => toggleLineMic(index)} aria-pressed={listeningLineIdx === index} aria-label={listeningLineIdx === index ? `Stop recording remarks, line ${index + 1}` : `Speak remarks, line ${index + 1}`} className={`flex-shrink-0 self-start mt-0.5 p-2 rounded-lg border transition ${listeningLineIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningLineIdx === index ? 'Stop recording' : 'Speak remarks'}>
                             {listeningLineIdx === index ? <MicOff size={14} /> : <Mic size={14} />}
                           </button>
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30">
+                        <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} aria-label={`Remove receipt line ${index + 1}`} className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
                       </td>
@@ -3683,7 +3684,7 @@ export default function CreateReceiptAdvice() {
                                 {f.name?.substring(0, 20)}{f.name?.length > 20 ? '...' : ''}
                                 <button type="button" onClick={() => {
                                   setReceiptLines(prev => prev.map((r, i) => i === index ? { ...r, _deviationFiles: (r._deviationFiles || []).filter((x, j) => j !== fi) } : r));
-                                }} className="p-0.5 text-red-400 hover:text-red-600">
+                                }} className="p-0.5 text-red-400 hover:text-red-600" aria-label="Remove deviation proof file">
                                   <Trash2 size={10} />
                                 </button>
                               </span>
@@ -3706,7 +3707,7 @@ export default function CreateReceiptAdvice() {
                   <div key={`pack-${index}`} className={`border rounded-lg bg-white ${line.condition === 'DAMAGED' ? 'border-red-200' : 'border-slate-200'}`}>
                     <div className={`flex items-center justify-between px-4 py-2 rounded-t-lg border-b ${line.condition === 'DAMAGED' ? 'bg-gradient-to-r from-red-50 to-red-50/40 border-red-100' : 'bg-gradient-to-r from-amber-50/70 to-yellow-50/40 border-slate-100'}`}>
                       <span className={`text-sm font-semibold ${line.condition === 'DAMAGED' ? 'text-red-700' : 'text-amber-700'}`}>PM #{index + 1}{line._itemName ? ` — ${line._itemName}` : ''}{line.condition === 'DAMAGED' ? ' — Damaged' : ''}</span>
-                      <button type="button" onClick={() => removePackingLine(index)} className="text-red-400 hover:text-red-600 p-1 rounded hover:bg-red-50 transition">
+                      <button type="button" onClick={() => removePackingLine(index)} className="text-red-400 hover:text-red-600 p-1 rounded hover:bg-red-50 transition" aria-label={`Remove packing line ${index + 1}`}>
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -3849,7 +3850,7 @@ export default function CreateReceiptAdvice() {
                             </label>
                             <div className="flex gap-1.5">
                               <input type="text" value={line.remarks || ''} onChange={(e) => handlePackingLineChange(index, 'remarks', e.target.value)} disabled={isPackRO('remarks')} placeholder={line.condition === 'DAMAGED' ? 'Reason for damage (required)' : 'Remarks'} className={`w-full ${isPackRO('remarks') ? lockedInputClass : inputClass} ${line.condition === 'DAMAGED' && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
-                              <button type="button" onClick={() => togglePackMic(index)} className={`flex-shrink-0 p-2 rounded-lg border transition ${listeningPackIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningPackIdx === index ? 'Stop recording' : 'Speak remarks'}>
+                              <button type="button" onClick={() => togglePackMic(index)} aria-pressed={listeningPackIdx === index} aria-label={listeningPackIdx === index ? `Stop recording remarks, packing line ${index + 1}` : `Speak remarks, packing line ${index + 1}`} className={`flex-shrink-0 p-2 rounded-lg border transition ${listeningPackIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningPackIdx === index ? 'Stop recording' : 'Speak remarks'}>
                                 {listeningPackIdx === index ? <MicOff size={14} /> : <Mic size={14} />}
                               </button>
                             </div>
@@ -3908,7 +3909,7 @@ export default function CreateReceiptAdvice() {
                                 <div key={fi} className="flex items-center gap-2 px-2.5 py-1.5 bg-red-50/50 border border-red-100 rounded-lg text-xs">
                                   <Paperclip size={12} className="text-red-400 flex-shrink-0" />
                                   <span className="flex-1 truncate text-slate-700">{f.name}</span>
-                                  <button type="button" onClick={() => setPackingLines(prev => prev.map((p, i) => i === index ? { ...p, _damageFiles: (p._damageFiles || []).filter((_, j) => j !== fi) } : p))} className="p-0.5 text-red-400 hover:text-red-600">
+                                  <button type="button" onClick={() => setPackingLines(prev => prev.map((p, i) => i === index ? { ...p, _damageFiles: (p._damageFiles || []).filter((_, j) => j !== fi) } : p))} className="p-0.5 text-red-400 hover:text-red-600" aria-label="Remove damage proof file">
                                     <Trash2 size={12} />
                                   </button>
                                 </div>
@@ -4003,6 +4004,7 @@ export default function CreateReceiptAdvice() {
                 type="button"
                 className="text-slate-500 hover:text-slate-800"
                 onClick={() => !addPoBusy && setAddPoModalOpen(false)}
+                aria-label="Close dialog"
               >×</button>
             </div>
             <div className="p-4 max-h-[60dvh] overflow-y-auto">

@@ -320,7 +320,7 @@ function BillsPopup({ companyId, vendorId, from, to, period, msmeFilter, source,
                 {from && to ? `${fmtDate(from)} — ${fmtDate(to)}` : period || 'All Time'}
               </p>
             </div>
-            <button onClick={onClose}
+            <button onClick={onClose} aria-label="Close"
               className="w-7 h-7 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition">
               <X size={14} />
             </button>
@@ -349,8 +349,8 @@ function BillsPopup({ companyId, vendorId, from, to, period, msmeFilter, source,
               </button>
             </div>
             {tab !== 'aging' && (
-              <select value={catFilter} onChange={(e) => switchCat(e.target.value)}
-                className={`mb-1 text-xs font-medium border rounded-lg px-2.5 py-1.5 bg-white focus:outline-none cursor-pointer
+              <select value={catFilter} onChange={(e) => switchCat(e.target.value)} aria-label="Filter bills by category"
+                className={`mb-1 text-xs font-medium border rounded-lg px-2.5 py-1.5 bg-white focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer
                   ${catFilter ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : 'border-slate-200 text-slate-500'}`}>
                 {BILL_CATS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
@@ -1515,9 +1515,9 @@ function BucketsModal({ companyId, vendorId: vendorId0, productId: productId0, i
                         <div className="flex items-center justify-between px-3 py-2 border-t border-slate-100 text-xs text-slate-500">
                           <span>Showing {(cp - 1) * PAGE + 1}–{Math.min(cp * PAGE, selSub.rows.length)} of {selSub.rows.length}</span>
                           <div className="flex items-center gap-1">
-                            <button onClick={() => setBucketPage(p => Math.max(1, p - 1))} disabled={cp <= 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><ChevronLeft size={15} /></button>
+                            <button onClick={() => setBucketPage(p => Math.max(1, p - 1))} disabled={cp <= 1} aria-label="Previous page" className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><ChevronLeft size={15} /></button>
                             <span className="px-2 tabular-nums">{cp} / {totalPages}</span>
-                            <button onClick={() => setBucketPage(p => Math.min(totalPages, p + 1))} disabled={cp >= totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={15} /></button>
+                            <button onClick={() => setBucketPage(p => Math.min(totalPages, p + 1))} disabled={cp >= totalPages} aria-label="Next page" className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={15} /></button>
                           </div>
                         </div>
                       )}
@@ -1737,7 +1737,7 @@ function VendorLedgerModal({ vendorId, vendorName, period0, anchor0, from0, to0,
                   <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search date, type, doc no or amount…"
                     className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400" />
-                  {q && <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X size={13} /></button>}
+                  {q && <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X size={13} /></button>}
                 </div>
                 {ledgerTypes.length > 1 && (
                   <div className="flex gap-0.5 bg-slate-100 rounded-md p-0.5 flex-wrap">
