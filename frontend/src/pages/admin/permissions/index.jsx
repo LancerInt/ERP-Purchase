@@ -54,6 +54,7 @@ export default function PermissionManagement() {
       <PageHeader
         title="Role Permission Management"
         subtitle="Pick a module to manage its role-based permissions"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Admin' }, { label: 'Permissions' }]}
       />
 

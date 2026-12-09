@@ -82,6 +82,7 @@ export default function EmailTemplateList() {
       <PageHeader
         title="Email Templates"
         subtitle="Manage email templates for RFQ and communications"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Email Templates' },

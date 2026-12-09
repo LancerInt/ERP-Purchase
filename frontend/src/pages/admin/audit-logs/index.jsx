@@ -204,6 +204,7 @@ export default function AuditLogViewer() {
         <PageHeader
           title="Audit Logs"
           subtitle="Every user, their current role, and their most recent activity"
+          hideCompanyFilter
           breadcrumbs={[{ label: 'Admin' }, { label: 'Audit Logs' }]}
         />
         <ListState error={summary.error} onRetry={summary.refetch}>
@@ -246,6 +247,7 @@ export default function AuditLogViewer() {
       <PageHeader
         title={filterValues.user ? `Full history — ${filterValues.user}` : 'Audit Logs — full history'}
         subtitle="Every recorded event. Nothing here is pruned or overwritten."
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Admin' }, { label: 'Audit Logs' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

@@ -146,6 +146,7 @@ export default function UserDetail() {
     <MainLayout>
       <PageHeader
         title={`User: ${user.username}`}
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin', href: '/admin' },
           { label: 'Users', href: '/admin/users' },

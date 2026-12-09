@@ -113,6 +113,7 @@ export default function CreateAdminUser() {
       <PageHeader
         title="Create User"
         subtitle="Add a new ERP user account"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Users', href: '/admin/users' },

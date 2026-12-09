@@ -105,6 +105,7 @@ export default function EditAdminUser() {
       <PageHeader
         title={`Edit User: ${formData.username}`}
         subtitle="Update user account and role"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Users', href: '/admin/users' },

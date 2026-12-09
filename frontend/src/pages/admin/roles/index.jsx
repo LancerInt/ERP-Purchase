@@ -81,6 +81,7 @@ export default function AdminRoleList() {
       <PageHeader
         title="Roles"
         subtitle="View all system roles and descriptions"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Admin' }, { label: 'Roles' }]}
         actions={{ createLink: '/admin/roles/new', createLabel: 'Add Role' }}
       />
