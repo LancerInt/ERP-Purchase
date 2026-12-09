@@ -148,7 +148,7 @@ export default function TaxMasterList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable dense
+        <DataTable dense heightCap
           persistKey="tax-masters"
           exportFileName="tax-masters"
           canExport={canExport('Tax Master')}
