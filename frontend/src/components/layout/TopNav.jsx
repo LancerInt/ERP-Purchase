@@ -118,7 +118,7 @@ export default function TopNav() {
   };
 
   return (
-    <div ref={rootRef} className="relative z-30 shrink-0 border-b border-slate-200 bg-white">
+    <div ref={rootRef} className="relative z-50 shrink-0 border-b border-slate-200 bg-white">
       <div className="flex items-center gap-2 px-3 py-2">
         {/* Launcher */}
         <button onClick={() => { setLauncherOpen((v) => !v); setMegaFor(null); }} title="All modules"
