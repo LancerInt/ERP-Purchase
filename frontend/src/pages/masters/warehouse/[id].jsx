@@ -132,6 +132,7 @@ export default function WarehouseDetail() {
       <PageHeader
         title={formData.name || 'Warehouse'}
         subtitle={`Code: ${formData.warehouse_code}`}
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Warehouse', href: '/masters/warehouse' },
