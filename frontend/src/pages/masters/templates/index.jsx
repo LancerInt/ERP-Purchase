@@ -145,7 +145,7 @@ export default function TemplateLibraryList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable dense
+        <DataTable dense heightCap
           persistKey="templates"
           exportFileName="templates"
           canExport={canExport('Template')}

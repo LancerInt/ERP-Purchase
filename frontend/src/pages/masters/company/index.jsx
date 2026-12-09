@@ -165,7 +165,7 @@ export default function CompanyList() {
       />
 
       <div className="hidden sm:block">
-        <DataTable dense
+        <DataTable dense heightCap
           persistKey="companies"
           exportFileName="companies"
           canExport={canExport('Company')}
