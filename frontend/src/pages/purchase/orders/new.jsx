@@ -45,6 +45,7 @@ export default function CreatePurchaseOrder() {
     .filter(p => p.approval_status === 'APPROVED' || p.approval_status === 'PARTIALLY_APPROVED')
     .map(p => ({ value: p.id, label: p.pr_no }));
   const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState({});
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
   const [skipRfqData, setSkipRfqData] = useState(null);
@@ -166,6 +167,7 @@ export default function CreatePurchaseOrder() {
       return;
     }
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    if (errors[name]) setErrors(prev => { const n = { ...prev }; delete n[name]; return n; });
   };
 
   const handleLineChange = (index, field, value) => {
@@ -204,7 +206,9 @@ export default function CreatePurchaseOrder() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSkipRfq && !formData.vendor) {
-      toast.error('Vendor is required. Please select a vendor before creating the PO.');
+      const msg = 'Vendor is required. Please select a vendor before creating the PO.';
+      setErrors(prev => ({ ...prev, vendor: msg }));
+      toast.error(msg);
       return;
     }
     setIsLoading(true);
@@ -303,17 +307,18 @@ export default function CreatePurchaseOrder() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             {!isHidden('vendor') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Vendor *</label>
-              <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? floatLocked : floatInput}>
+              <label htmlFor="po-vendor" className={floatLabel}>Vendor *</label>
+              <CustomSelect id="po-vendor" name="vendor" value={formData.vendor} onChange={handleChange} required aria-invalid={!!errors.vendor} disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? floatLocked : floatInput}>
                 <option value="">Select Vendor</option>
                 {filteredVendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
+              {errors.vendor && <p role="alert" className="mt-0.5 text-[10px] font-medium text-red-600">{errors.vendor}</p>}
             </div>
             )}
             {!isHidden('company') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Company *</label>
-              <CustomSelect name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
+              <label htmlFor="po-company" className={floatLabel}>Company *</label>
+              <CustomSelect id="po-company" name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
                 <option value="">Select Company</option>
                 {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
@@ -321,8 +326,8 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('warehouse') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Warehouse *</label>
-              <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
+              <label htmlFor="po-warehouse" className={floatLabel}>Warehouse *</label>
+              <CustomSelect id="po-warehouse" name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                 <option value="">{formData.company ? 'Select Warehouse' : 'Select company first...'}</option>
                 {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
@@ -330,11 +335,11 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('linked_prs') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Linked PR</label>
+              <label htmlFor="po-linked-prs" className={floatLabel}>Linked PR</label>
               {isSkipRfq ? (
-                <input type="text" name="linked_prs" value={skipRfqData?.pr_no || formData.linked_prs} readOnly className={floatLocked} />
+                <input id="po-linked-prs" type="text" name="linked_prs" value={skipRfqData?.pr_no || formData.linked_prs} readOnly className={floatLocked} />
               ) : (
-                <CustomSelect name="linked_prs" value={formData.linked_prs} onChange={handleChange} disabled={isReadOnly('linked_prs')} className={isReadOnly('linked_prs') ? floatLocked : floatInput}>
+                <CustomSelect id="po-linked-prs" name="linked_prs" value={formData.linked_prs} onChange={handleChange} disabled={isReadOnly('linked_prs')} className={isReadOnly('linked_prs') ? floatLocked : floatInput}>
                   <option value="">Select Purchase Request</option>
                   {prOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
@@ -343,13 +348,13 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('linked_rfq') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Linked RFQ</label>
+              <label htmlFor="po-linked-rfq" className={floatLabel}>Linked RFQ</label>
               {isSkipRfq ? (
                 <div className={`${floatInput} border-amber-300 bg-amber-50 text-amber-700 font-semibold`}>
                   <span className="invisible text-[8px]">x</span>SKIP RFQ
                 </div>
               ) : (
-                <CustomSelect name="linked_rfq" value={formData.linked_rfq} onChange={handleChange} disabled={isReadOnly('linked_rfq')} className={isReadOnly('linked_rfq') ? floatLocked : floatInput}>
+                <CustomSelect id="po-linked-rfq" name="linked_rfq" value={formData.linked_rfq} onChange={handleChange} disabled={isReadOnly('linked_rfq')} className={isReadOnly('linked_rfq') ? floatLocked : floatInput}>
                   <option value="">Select RFQ</option>
                   {rfqOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
@@ -358,26 +363,26 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('po_date') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>PO Date *</label>
-              <CustomDatePicker name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={isReadOnly('po_date') ? floatLocked : floatInput} />
+              <label htmlFor="po-date" className={floatLabel}>PO Date *</label>
+              <CustomDatePicker id="po-date" name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={isReadOnly('po_date') ? floatLocked : floatInput} />
             </div>
             )}
             {!isHidden('expected_delivery_start') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Delivery Start</label>
-              <CustomDatePicker name="expected_delivery_start" value={formData.expected_delivery_start} onChange={handleChange} disabled={isReadOnly('expected_delivery_start')} className={isReadOnly('expected_delivery_start') ? floatLocked : floatInput} />
+              <label htmlFor="po-del-start" className={floatLabel}>Delivery Start</label>
+              <CustomDatePicker id="po-del-start" name="expected_delivery_start" value={formData.expected_delivery_start} onChange={handleChange} disabled={isReadOnly('expected_delivery_start')} className={isReadOnly('expected_delivery_start') ? floatLocked : floatInput} />
             </div>
             )}
             {!isHidden('expected_delivery_end') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Delivery End</label>
-              <CustomDatePicker name="expected_delivery_end" value={formData.expected_delivery_end} onChange={handleChange} disabled={isReadOnly('expected_delivery_end')} className={isReadOnly('expected_delivery_end') ? floatLocked : floatInput} />
+              <label htmlFor="po-del-end" className={floatLabel}>Delivery End</label>
+              <CustomDatePicker id="po-del-end" name="expected_delivery_end" value={formData.expected_delivery_end} onChange={handleChange} disabled={isReadOnly('expected_delivery_end')} className={isReadOnly('expected_delivery_end') ? floatLocked : floatInput} />
             </div>
             )}
             {!isHidden('freight_terms') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Freight Terms *</label>
-              <CustomSelect name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? floatLocked : floatInput}>
+              <label htmlFor="po-freight" className={floatLabel}>Freight Terms *</label>
+              <CustomSelect id="po-freight" name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? floatLocked : floatInput}>
                 <option value="">Select Freight Terms</option>
                 {withCurrent(FREIGHT_TERM_OPTIONS, formData.freight_terms).map(o => <option key={o} value={o}>{o}</option>)}
               </CustomSelect>
@@ -385,8 +390,8 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('payment_terms') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Payment Terms</label>
-              <CustomSelect name="payment_terms" value={formData.payment_terms} onChange={handleChange} disabled={isReadOnly('payment_terms')} className={isReadOnly('payment_terms') ? floatLocked : floatInput}>
+              <label htmlFor="po-payment" className={floatLabel}>Payment Terms</label>
+              <CustomSelect id="po-payment" name="payment_terms" value={formData.payment_terms} onChange={handleChange} disabled={isReadOnly('payment_terms')} className={isReadOnly('payment_terms') ? floatLocked : floatInput}>
                 <option value="">Select Payment Terms</option>
                 {withCurrent(PAYMENT_TERM_OPTIONS, formData.payment_terms).map(o => <option key={o} value={o}>{o}</option>)}
               </CustomSelect>
@@ -394,8 +399,8 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('currency') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Currency *</label>
-              <CustomSelect name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={isReadOnly('currency') ? floatLocked : floatInput}>
+              <label htmlFor="po-currency" className={floatLabel}>Currency *</label>
+              <CustomSelect id="po-currency" name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={isReadOnly('currency') ? floatLocked : floatInput}>
                 <option value="">Select Currency</option>
                 <option value="INR">INR</option>
                 <option value="USD">USD</option>
@@ -404,8 +409,8 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('broker_name') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Broker Name</label>
-              <CustomSelect name="broker_name" value={formData.broker_name} onChange={handleChange} disabled={isReadOnly('broker_name')} className={isReadOnly('broker_name') ? floatLocked : floatInput}>
+              <label htmlFor="po-broker" className={floatLabel}>Broker Name</label>
+              <CustomSelect id="po-broker" name="broker_name" value={formData.broker_name} onChange={handleChange} disabled={isReadOnly('broker_name')} className={isReadOnly('broker_name') ? floatLocked : floatInput}>
                 <option value="">Select broker (optional)</option>
                 {(brokerList || []).map((b) => (
                   <option key={b.id} value={b.broker_name}>
@@ -417,13 +422,13 @@ export default function CreatePurchaseOrder() {
             )}
             {!isHidden('terms_and_conditions') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Terms & Conditions</label>
-              <input type="text" name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleChange} disabled={isReadOnly('terms_and_conditions')} className={isReadOnly('terms_and_conditions') ? floatLocked : floatInput} placeholder=" " />
+              <label htmlFor="po-tnc" className={floatLabel}>Terms & Conditions</label>
+              <input id="po-tnc" type="text" name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleChange} disabled={isReadOnly('terms_and_conditions')} className={isReadOnly('terms_and_conditions') ? floatLocked : floatInput} placeholder=" " />
             </div>
             )}
             <div className={floatWrap}>
-              <label className={floatLabel}>Notes</label>
-              <input type="text" name="notes" value={formData.notes} onChange={handleChange} className={floatInput} placeholder=" " />
+              <label htmlFor="po-notes" className={floatLabel}>Notes</label>
+              <input id="po-notes" type="text" name="notes" value={formData.notes} onChange={handleChange} className={floatInput} placeholder=" " />
             </div>
           </div>
         </div>
@@ -477,6 +482,7 @@ export default function CreatePurchaseOrder() {
                             applyLastTerms(index, id, type);
                           }}
                           required
+                          aria-label={`Item, line ${index + 1}`}
                           disabled={isLineRO('product_service')}
                           className="w-full px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]"
                           style={{ minWidth: 160 }}
@@ -500,7 +506,7 @@ export default function CreatePurchaseOrder() {
                       </td>
                       )}
                       <td className="px-2 py-1">
-                        <CustomSelect value={item.category || ''} onChange={e => handleLineChange(index, 'category', e.target.value)} className="w-full px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]">
+                        <CustomSelect value={item.category || ''} onChange={e => handleLineChange(index, 'category', e.target.value)} aria-label={`Category, line ${index + 1}`} className="w-full px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]">
                           <option value="">-</option>
                           <option value="RAW_MATERIAL">Raw Material</option>
                           <option value="PACKING_MATERIAL">Packing Material</option>
@@ -510,26 +516,26 @@ export default function CreatePurchaseOrder() {
                       </td>
                       {!isLineHidden('quantity_ordered') && (
                       <td className="px-2 py-1">
-                        <input type="number" step="0.01" min="0.01" value={item.quantity} onChange={e => handleLineChange(index, 'quantity', e.target.value)} required disabled={isLineRO('quantity_ordered')} className="w-20 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
+                        <input type="number" step="0.01" min="0.01" value={item.quantity} onChange={e => handleLineChange(index, 'quantity', e.target.value)} required aria-label={`Quantity, line ${index + 1}`} disabled={isLineRO('quantity_ordered')} className="w-20 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
                       </td>
                       )}
                       {!isLineHidden('uom') && (
                       <td className="px-2 py-1">
-                        <input type="text" value={item.uom} onChange={e => handleLineChange(index, 'uom', e.target.value)} disabled={isLineRO('uom')} className="w-16 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
+                        <input type="text" value={item.uom} onChange={e => handleLineChange(index, 'uom', e.target.value)} aria-label={`Unit of measure, line ${index + 1}`} disabled={isLineRO('uom')} className="w-16 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
                       </td>
                       )}
                       {!isLineHidden('unit_price') && (
                       <td className="px-2 py-1">
-                        <input type="number" step="0.01" min="0" value={item.unit_price} onChange={e => handleLineChange(index, 'unit_price', e.target.value)} disabled={isLineRO('unit_price')} className="w-24 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
+                        <input type="number" step="0.01" min="0" value={item.unit_price} onChange={e => handleLineChange(index, 'unit_price', e.target.value)} aria-label={`Unit price, line ${index + 1}`} disabled={isLineRO('unit_price')} className="w-24 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
                       </td>
                       )}
                       {!isLineHidden('gst') && (
                       <td className="px-2 py-1">
-                        <input type="number" step="0.01" min="0" max="100" value={item.gst} onChange={e => handleLineChange(index, 'gst', e.target.value)} disabled={isLineRO('gst')} className="w-16 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
+                        <input type="number" step="0.01" min="0" max="100" value={item.gst} onChange={e => handleLineChange(index, 'gst', e.target.value)} aria-label={`GST percent, line ${index + 1}`} disabled={isLineRO('gst')} className="w-16 px-1.5 py-1 border border-slate-300 rounded-[4px] text-[11px]" />
                       </td>
                       )}
                       <td className="px-2 py-1 text-center">
-                        <button type="button" onClick={() => removeLineItem(index)} className="p-0.5 text-red-500 hover:bg-red-50 rounded transition" title="Remove line">
+                        <button type="button" onClick={() => removeLineItem(index)} className="p-0.5 text-red-500 hover:bg-red-50 rounded transition" title="Remove line" aria-label={`Remove line item ${index + 1}`}>
                           <Trash2 size={13} />
                         </button>
                       </td>

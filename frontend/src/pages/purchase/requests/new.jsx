@@ -95,6 +95,7 @@ export default function CreatePurchaseRequest() {
   });
   const [nextPrNo, setNextPrNo] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
   const attachInputRef = useRef(null);
@@ -313,7 +314,12 @@ export default function CreatePurchaseRequest() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.warehouse) { toast.error('Warehouse is required'); return; }
+    if (!formData.warehouse) {
+      setErrors({ warehouse: 'Warehouse is required' });
+      toast.error('Warehouse is required');
+      return;
+    }
+    setErrors({});
 
     setIsSubmitting(true);
     try {
@@ -350,6 +356,8 @@ export default function CreatePurchaseRequest() {
       const validLines = lineItems.filter(l => l.product && l.product.trim() !== '');
       if (validLines.length === 0) {
         toast.error('No products selected in line items. Please select at least one product.');
+        setIsSubmitting(false);
+        return;
       }
       // Validate category on every line before sending
       const isGoods = (formData.requirement_type || 'GOODS').toUpperCase() === 'GOODS';
@@ -499,8 +507,8 @@ export default function CreatePurchaseRequest() {
             {/* Row 1: Company, Warehouse, Godown, Type (chips), Priority (chips) */}
             {!isHidden('company') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Company *</label>
-              <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '', godowns: [] })); }} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
+              <label htmlFor="pr-company" className={floatLabel}>Company *</label>
+              <CustomSelect id="pr-company" value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '', godowns: [] })); }} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
                 <option value="">Select...</option>
                 {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
@@ -508,22 +516,25 @@ export default function CreatePurchaseRequest() {
             )}
             {!isHidden('warehouse') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Warehouse *</label>
-              <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '', godowns: [] })); }} required disabled={isReadOnly('warehouse') || !selectedCompany} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
+              <label htmlFor="pr-warehouse" className={floatLabel}>Warehouse *</label>
+              <CustomSelect id="pr-warehouse" name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '', godowns: [] })); if (errors.warehouse) setErrors(prev => { const n = { ...prev }; delete n.warehouse; return n; }); }} required aria-invalid={!!errors.warehouse} disabled={isReadOnly('warehouse') || !selectedCompany} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                 <option value="">{selectedCompany ? 'Select...' : 'Company first...'}</option>
                 {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
+              {errors.warehouse && <p role="alert" className="mt-0.5 text-[10px] font-medium text-red-600">{errors.warehouse}</p>}
             </div>
             )}
             {!isHidden('godown') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Godown(s)</label>
+              <label htmlFor="pr-godowns" className={floatLabel}>Godown(s)</label>
               {!formData.warehouse ? (
                 <div className={`${floatInput} bg-slate-100 text-slate-400 text-[10px]`}>Select warehouse...</div>
               ) : godownOptions.length === 0 ? (
                 <div className={`${floatInput} bg-slate-100 text-slate-400 text-[10px]`}>No godowns</div>
               ) : (
                 <MultiSelect
+                    id="pr-godowns"
+                    aria-label="Godowns"
                     options={godownOptions}
                     value={formData.godowns}
                     onChange={(arr) => setFormData(prev => ({ ...prev, godowns: arr, godown: arr[0] || '' }))}
@@ -535,12 +546,13 @@ export default function CreatePurchaseRequest() {
             )}
             {!isHidden('requirement_type') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Type *</label>
-              <div className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
+              <span className={floatLabel} id="pr-type-label">Type *</span>
+              <div role="group" aria-labelledby="pr-type-label" className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
                 {[{ value: 'GOODS', label: 'Goods' }, { value: 'MACHINERY', label: 'Machinery' }].map(opt => (
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={formData.requirement_type === opt.value}
                     onClick={() => !isReadOnly('requirement_type') && handleChange({ target: { name: 'requirement_type', value: opt.value } })}
                     className={`px-[4px] py-[2px] text-[9px] font-bold rounded-[4px] uppercase tracking-wide transition-colors ${
                       formData.requirement_type === opt.value
@@ -556,8 +568,8 @@ export default function CreatePurchaseRequest() {
             )}
             {!isHidden('priority') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Priority</label>
-              <div className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
+              <span className={floatLabel} id="pr-priority-label">Priority</span>
+              <div role="group" aria-labelledby="pr-priority-label" className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
                 {[
                   { value: 'LOW', label: 'Low', active: 'bg-emerald-500 text-white', idle: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' },
                   { value: 'MEDIUM', label: 'Med', active: 'bg-amber-500 text-white', idle: 'bg-amber-50 text-amber-600 hover:bg-amber-100' },
@@ -566,6 +578,7 @@ export default function CreatePurchaseRequest() {
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={formData.priority === opt.value}
                     onClick={() => !isReadOnly('priority') && handleChange({ target: { name: 'priority', value: opt.value } })}
                     className={`px-[4px] py-[2px] text-[9px] font-bold rounded-[4px] uppercase tracking-wide transition-colors ${
                       formData.priority === opt.value ? opt.active : opt.idle
@@ -581,22 +594,22 @@ export default function CreatePurchaseRequest() {
             {/* Row 2: Required By, SO Ref, Justification (span 2 + mic), Upload Files */}
             {!isHidden('required_by_date') && (
             <div className={floatWrap}>
-              <label className={floatLabel}>Required By</label>
-              <CustomDatePicker name="required_by_date" value={formData.required_by_date} onChange={handleChange} disabled={isReadOnly('required_by_date')} className={isReadOnly('required_by_date') ? floatLocked : floatInput} />
+              <label htmlFor="pr-required-by" className={floatLabel}>Required By</label>
+              <CustomDatePicker id="pr-required-by" name="required_by_date" value={formData.required_by_date} onChange={handleChange} disabled={isReadOnly('required_by_date')} className={isReadOnly('required_by_date') ? floatLocked : floatInput} />
             </div>
             )}
             <div className={floatWrap}>
-              <label className={floatLabel}>SO Ref</label>
-              <CustomSelect name="sales_order" value={formData.sales_order} onChange={handleChange} className={floatInput}>
+              <label htmlFor="pr-so-ref" className={floatLabel}>SO Ref</label>
+              <CustomSelect id="pr-so-ref" name="sales_order" value={formData.sales_order} onChange={handleChange} className={floatInput}>
                 <option value="">None</option>
                 {soOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
             </div>
             {!isHidden('justification') && (
             <div className={`${floatWrap} col-span-2 lg:col-span-2 xl:col-span-3`}>
-              <label className={floatLabel}>Justification</label>
+              <label htmlFor="pr-justification" className={floatLabel}>Justification</label>
               <div className="w-full flex items-center border border-slate-300 rounded-[6px] bg-white focus-within:ring-1 focus-within:ring-primary-500 focus-within:border-primary-500">
-                <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="flex-1 min-w-0 pt-[14px] pb-[3px] px-[7px] text-[11.5px] bg-transparent outline-none border-none" style={{ boxShadow: 'none' }} />
+                <input id="pr-justification" type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="flex-1 min-w-0 pt-[14px] pb-[3px] px-[7px] text-[11.5px] bg-transparent outline-none border-none" style={{ boxShadow: 'none' }} />
                 <div className="flex items-center gap-1 pr-[6px] shrink-0">
                   {!isReadOnly('justification') && (
                     <VoiceDictation compact hideLangPicker onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
@@ -666,7 +679,7 @@ export default function CreatePurchaseRequest() {
                 <div key={`m-${idx}`} className="border border-slate-200 rounded-[6px] bg-white overflow-hidden">
                   <div className="flex items-center justify-between px-2 py-1 bg-slate-50 border-b border-slate-100">
                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">#{idx + 1}</span>
-                    <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} className="p-0.5 text-red-400 hover:bg-red-50 rounded disabled:opacity-30">
+                    <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} aria-label={`Remove line ${idx + 1}`} className="p-0.5 text-red-400 hover:bg-red-50 rounded disabled:opacity-30">
                       <Trash2 size={11} />
                     </button>
                   </div>
@@ -674,7 +687,7 @@ export default function CreatePurchaseRequest() {
                     {!isLineHidden('category') && (
                     <div className={floatWrap}>
                       <label className={floatLabel}>Category *</label>
-                      <CustomSelect key={`mcat-${idx}-${rtKey}`} value={safeCategoryEncoded} onChange={(e) => handleLineChange(idx, 'category', e.target.value)} disabled={isLineRO('category')} className={floatInput}>
+                      <CustomSelect key={`mcat-${idx}-${rtKey}`} value={safeCategoryEncoded} onChange={(e) => handleLineChange(idx, 'category', e.target.value)} aria-label={`Category, line ${idx + 1}`} disabled={isLineRO('category')} className={floatInput}>
                         <option value="">Select...</option>
                         {categoryOptions.map(c => <option key={encodeCategoryOption(c)} value={encodeCategoryOption(c)}>{c.label}</option>)}
                       </CustomSelect>
@@ -683,7 +696,7 @@ export default function CreatePurchaseRequest() {
                     {!isLineHidden('product_service') && (
                     <div className={floatWrap}>
                       <label className={floatLabel}>Product</label>
-                      <CustomSelect key={`mp-${idx}-${rtKey}-${src}`} value={safeProduct} onChange={(e) => handleLineChange(idx, 'product', e.target.value)} disabled={isLineRO('product_service') || (!!item.category && prodOptions.length === 0)} className={`${floatInput} disabled:bg-slate-50 disabled:text-slate-400`}>
+                      <CustomSelect key={`mp-${idx}-${rtKey}-${src}`} value={safeProduct} onChange={(e) => handleLineChange(idx, 'product', e.target.value)} aria-label={`Product, line ${idx + 1}`} disabled={isLineRO('product_service') || (!!item.category && prodOptions.length === 0)} className={`${floatInput} disabled:bg-slate-50 disabled:text-slate-400`}>
                         <option value="">{!item.category ? 'Category first…' : (prodOptions.length === 0 ? 'None found' : `Select ${noun}`)}</option>
                         {prodOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
                       </CustomSelect>
@@ -706,13 +719,13 @@ export default function CreatePurchaseRequest() {
                     {!isLineHidden('quantity_requested') && (
                     <div className={floatWrap}>
                       <label className={floatLabel}>Qty *</label>
-                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} disabled={isLineRO('quantity_requested')} className={floatInput} />
+                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} aria-label={`Quantity, line ${idx + 1}`} disabled={isLineRO('quantity_requested')} className={floatInput} />
                     </div>
                     )}
                     {!isLineHidden('uom') && (
                     <div className={floatWrap}>
                       <label className={floatLabel}>UOM</label>
-                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} disabled={isLineRO('uom')} className={floatInput}>
+                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} aria-label={`Unit of measure, line ${idx + 1}`} disabled={isLineRO('uom')} className={floatInput}>
                         {item.uom && !UOM_VALUES.includes(item.uom) && (
                           <option value={item.uom}>{item.uom}</option>
                         )}
@@ -725,7 +738,7 @@ export default function CreatePurchaseRequest() {
                     {!isLineHidden('description_override') && (
                     <div className={`${floatWrap} col-span-2`}>
                       <label className={floatLabel}>Description</label>
-                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} disabled={isLineRO('description_override')} placeholder="Optional" className={floatInput} />
+                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} aria-label={`Description, line ${idx + 1}`} disabled={isLineRO('description_override')} placeholder="Optional" className={floatInput} />
                     </div>
                     )}
                   </div>
@@ -778,6 +791,7 @@ export default function CreatePurchaseRequest() {
                         key={`category-${idx}-${rtKey}`}
                         value={safeCategoryEncoded}
                         onChange={(e) => handleLineChange(idx, 'category', e.target.value)}
+                        aria-label={`Category, line ${idx + 1}`}
                         disabled={isLineRO('category')}
                         className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500"
                       >
@@ -854,6 +868,7 @@ export default function CreatePurchaseRequest() {
                             key={`product-${idx}-${rt}-${src}`}
                             value={safeProduct}
                             onChange={(e) => handleLineChange(idx, 'product', e.target.value)}
+                            aria-label={`Product, line ${idx + 1}`}
                             disabled={isLineRO('product_service') || (!!item.category && options.length === 0)}
                             className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-50 disabled:text-slate-400"
                           >
@@ -895,12 +910,12 @@ export default function CreatePurchaseRequest() {
                     </td>
                     {!isLineHidden('quantity_requested') && (
                     <td className="px-3 py-2">
-                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} disabled={isLineRO('quantity_requested')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
+                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} aria-label={`Quantity, line ${idx + 1}`} disabled={isLineRO('quantity_requested')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
                     )}
                     {!isLineHidden('uom') && (
                     <td className="px-3 py-2">
-                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} disabled={isLineRO('uom')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
+                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} aria-label={`Unit of measure, line ${idx + 1}`} disabled={isLineRO('uom')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
                         {item.uom && !UOM_VALUES.includes(item.uom) && (
                           <option value={item.uom}>{item.uom}</option>
                         )}
@@ -912,11 +927,11 @@ export default function CreatePurchaseRequest() {
                     )}
                     {!isLineHidden('description_override') && (
                     <td className="px-3 py-2">
-                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
+                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} aria-label={`Description, line ${idx + 1}`} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
                     )}
                     <td className="px-3 py-2 text-center">
-                      <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} className="p-1 text-red-500 hover:bg-red-50 rounded disabled:opacity-30 disabled:cursor-not-allowed">
+                      <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} aria-label={`Remove line ${idx + 1}`} className="p-1 text-red-500 hover:bg-red-50 rounded disabled:opacity-30 disabled:cursor-not-allowed">
                         <Trash2 size={16} />
                       </button>
                     </td>
