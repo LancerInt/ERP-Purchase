@@ -692,22 +692,21 @@ export default function DataTable({
 
         <div className="order-1 sm:order-2 flex items-center gap-2">
           {!serverPaged && effectiveTotalRecords > 10 && (
-            <label className="flex items-center gap-1.5 mr-1 text-xs text-slate-600 cursor-pointer">
+            <div className="flex items-center gap-1.5 mr-1 text-xs text-slate-600">
               <span className="hidden sm:inline">Rows</span>
-              <select
+              <CustomSelect
                 aria-label="Rows per page"
                 value={rowsPerPage}
                 onChange={(e) => { setRowsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                className="border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 cursor-pointer"
+                className="w-[76px]"
               >
                 {/* Always include the caller's initial pageSize (e.g. 15) so the
-                    active value has a matching option — otherwise the select
-                    shows a mismatched/blank selection. */}
+                    active value has a matching option. */}
                 {[...new Set([pageSize, 10, 25, 50, 100])]
                   .sort((a, b) => a - b)
                   .map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
+              </CustomSelect>
+            </div>
           )}
           {footerExtra && <div className="hidden sm:block mr-2">{footerExtra}</div>}
           <button
