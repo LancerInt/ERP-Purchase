@@ -51,17 +51,14 @@ from .selectors import (
 from .quote_parser import QuoteParser
 
 
-def _compress_and_convert(att):
-    """Compress image/PDF attachments before storing.
-
-    Images: resize to max 1200px wide, compress JPEG quality, convert to PDF.
-    PDFs: re-render pages at reduced quality to shrink file size.
-    Target: keep each file well under 500KB.
-    """
+def _compress_file(att):
+    """Compress a single attachment in-place: images → compressed PDF,
+    PDFs → re-compressed with deflate. Each file stays individual."""
     ext = (att.file_name or '').rsplit('.', 1)[-1].lower()
 
     if ext in ('jpg', 'jpeg', 'png', 'webp'):
         try:
+            import fitz
             from PIL import Image as PILImage
             from io import BytesIO
             from django.core.files.base import ContentFile
@@ -73,16 +70,25 @@ def _compress_and_convert(att):
             if img.width > max_w:
                 ratio = max_w / img.width
                 img = img.resize((max_w, int(img.height * ratio)), PILImage.LANCZOS)
+            img_buf = BytesIO()
+            img.save(img_buf, format='JPEG', quality=60, optimize=True)
+            img_bytes = img_buf.getvalue()
+            doc = fitz.open()
+            w_pt = img.width * 72 / 96
+            h_pt = img.height * 72 / 96
+            page = doc.new_page(width=w_pt, height=h_pt)
+            page.insert_image(page.rect, stream=img_bytes)
             buf = BytesIO()
-            img.save(buf, format='PDF', resolution=72.0)
+            doc.save(buf, garbage=4, deflate=True)
+            doc.close()
             pdf_name = att.file_name.rsplit('.', 1)[0] + '.pdf'
             att.file.save(pdf_name, ContentFile(buf.getvalue()), save=False)
             att.file_name = pdf_name
-            att.file_size = buf.tell()
+            att.file_size = len(buf.getvalue())
             att.file_type = 'application/pdf'
             att.save(update_fields=['file', 'file_name', 'file_size', 'file_type'])
         except Exception:
-            pass
+            logger.debug('Image compress failed for att %s', att.id)
 
     elif ext == 'pdf':
         try:
@@ -90,31 +96,69 @@ def _compress_and_convert(att):
             from io import BytesIO
             from django.core.files.base import ContentFile
             att.file.seek(0)
-            doc = fitz.open(stream=att.file.read(), filetype='pdf')
+            raw = att.file.read()
+            original_size = len(raw)
+            doc = fitz.open(stream=raw, filetype='pdf')
             if len(doc) == 0:
                 doc.close()
                 return
-            new_doc = fitz.open()
-            for page in doc:
-                pix = page.get_pixmap(dpi=120)
-                img_doc = fitz.open()
-                img_page = img_doc.new_page(width=pix.width, height=pix.height)
-                img_page.insert_image(img_page.rect, pixmap=pix)
-                new_doc.insert_pdf(img_doc)
-                img_doc.close()
-            doc.close()
             buf = BytesIO()
-            new_doc.save(buf, garbage=4, deflate=True)
-            new_doc.close()
+            doc.save(buf, garbage=4, deflate=True, clean=True)
+            doc.close()
             compressed = buf.getvalue()
-            att.file.seek(0, 2)
-            original_size = att.file.tell()
             if len(compressed) < original_size:
                 att.file.save(att.file_name, ContentFile(compressed), save=False)
                 att.file_size = len(compressed)
                 att.save(update_fields=['file', 'file_size'])
         except Exception:
-            pass
+            logger.debug('PDF compress failed for att %s', att.id)
+
+
+def _merge_document_attachments(module, record_id):
+    """Merge all attachments for a document into one combined.pdf in R2.
+
+    Individual attachment rows keep their own files for the UI.
+    The combined PDF is stored alongside them in the same folder
+    for organized browsing in R2: Module/DocNo/combined.pdf
+    """
+    import fitz
+    from io import BytesIO
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    atts = list(
+        PurchaseAttachment.objects
+        .filter(module=module, record_id=record_id, is_active=True)
+        .order_by('created_at')
+    )
+    if not atts:
+        return
+
+    merged = fitz.open()
+    for att in atts:
+        try:
+            att.file.seek(0)
+            raw = att.file.read()
+            doc = fitz.open(stream=raw, filetype='pdf')
+            if len(doc) > 0:
+                merged.insert_pdf(doc)
+            doc.close()
+        except Exception:
+            logger.debug('Skipping attachment %s in merge', att.id)
+
+    if len(merged) == 0:
+        merged.close()
+        return
+
+    buf = BytesIO()
+    merged.save(buf, garbage=4, deflate=True)
+    merged.close()
+
+    first_path = atts[0].file.name
+    folder = '/'.join(first_path.rsplit('/', 1)[:-1]) if '/' in first_path else f'{module}'
+    combined_path = f'{folder}/combined.pdf'
+
+    default_storage.save(combined_path, ContentFile(buf.getvalue()))
 
 
 def get_user_role_name(user):
@@ -9176,11 +9220,23 @@ class PurchaseAttachmentViewSet(viewsets.ModelViewSet):
             file_type=f.content_type or '',
             uploaded_by=self.request.user,
         )
-        _compress_and_convert(serializer.instance)
+        try:
+            _compress_file(serializer.instance)
+        except Exception:
+            logger.exception('Compress failed for att %s', serializer.instance.id)
+        try:
+            _merge_document_attachments(module, record_id)
+        except Exception:
+            logger.exception('Merge failed for %s/%s', module, record_id)
 
     def perform_destroy(self, instance):
         self._check_pr_editable(instance.module, str(instance.record_id))
+        mod, rid = instance.module, instance.record_id
         instance.soft_delete()
+        try:
+            _merge_document_attachments(mod, rid)
+        except Exception:
+            logger.exception('Re-merge after delete failed for %s/%s', mod, rid)
 
 
 class MaterialRejectionViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):

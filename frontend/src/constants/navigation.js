@@ -351,7 +351,7 @@ const SECTION_BY_ID = Object.fromEntries(NAV_SECTIONS.map((s) => [s.id, s]));
 
 // Role name (lowercased) -> section id the role primarily works in.
 export const ROLE_PRIMARY = {
-  'purchase manager': 'purchase',
+  'purchase manager': 'sourcing',
   // Sourcing (PR -> RFQ -> quotes -> evaluate -> PO -> receive) is owned by the
   // purchase coordinator and warehouse staff, so they land there on login.
   'purchase coordinator': 'sourcing',
@@ -373,7 +373,7 @@ export const ROLE_PRIMARY = {
   'warehouse hr coordinator': 'hr',
   'office manager': 'sales',
   'office management (purchase)': 'purchase',
-  'it admin': 'admin',
+  'it admin': 'sourcing',
 };
 
 // Default left-to-right order of the bottom tabs (before the role's
