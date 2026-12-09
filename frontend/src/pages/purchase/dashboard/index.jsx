@@ -4116,8 +4116,7 @@ export default function PurchaseDashboard() {
       <RightDrawer
         open={payablesDrawer}
         onClose={() => setPayablesDrawer(false)}
-        title="Outstanding payables"
-        subtitle="Unpaid bills by age — click a bucket to see the bills behind it">
+        title="Outstanding payables">
         <AgingBucketsPanel companyId={companyId} vendorId={vendorId} includeTransfers={includeTransfers} />
       </RightDrawer>
       {/* Vendor detail — summary card in the same right-side slide-over.

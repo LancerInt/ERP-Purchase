@@ -135,7 +135,6 @@ export default function PaymentsList() {
       <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Payment Advice"
-          subtitle="Process vendor payments with 2-step approval"
           actions={{ createLink: '/finance/payments/new', createLabel: 'New Payment' }}
         />
 

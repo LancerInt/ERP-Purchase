@@ -153,7 +153,6 @@ export default function MaterialIssueList() {
     <MainLayout>
       <PageHeader
         title="Material Usage Ledger"
-        subtitle="Products used across Work Orders and Packing Processes"
         breadcrumbs={[{ label: 'Production', href: '/production' }, { label: 'Material Usage' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

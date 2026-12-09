@@ -116,7 +116,6 @@ export default function MachineryDivisionDetail() {
     <MainLayout>
       <PageHeader
         title={formData.name || 'Division'}
-        subtitle="Machinery division"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Machinery Division', href: '/masters/machinery-division' },

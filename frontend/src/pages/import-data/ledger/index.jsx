@@ -120,7 +120,7 @@ export default function ImportLedger() {
 
   return (
     <MainLayout>
-      <PageHeader title="Triage Inbox" subtitle="Triage incoming documents, route them, and approve the results" />
+      <PageHeader title="Triage Inbox" />
 
       <div className="flex gap-6 border-b border-slate-200 mb-3 px-1">
         <TabBtn id="inbox" label="📥 Inbox" n={rows.length} tone="bg-rose-50 text-rose-600" />

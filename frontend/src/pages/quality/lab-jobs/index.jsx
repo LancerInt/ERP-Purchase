@@ -104,7 +104,6 @@ export default function QCLabJobList() {
     <MainLayout>
       <PageHeader
         title="QC Lab Jobs"
-        subtitle="Track laboratory testing and analysis jobs"
         breadcrumbs={[{ label: 'Quality', href: '/quality' }, { label: 'Lab Jobs' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

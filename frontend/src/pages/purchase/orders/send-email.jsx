@@ -286,7 +286,6 @@ export default function SendPOEmail() {
     <MainLayout>
       <PageHeader
         title={`Send PO: ${po?.po_no || ''}`}
-        subtitle="Send the PO to the vendor by email, or share it on WhatsApp"
         breadcrumbs={[
           { label: 'Orders', href: '/purchase/orders' },
           { label: po?.po_no || `#${id}`, href: `/purchase/orders/${id}` },

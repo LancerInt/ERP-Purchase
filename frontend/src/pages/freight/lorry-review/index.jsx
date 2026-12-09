@@ -47,7 +47,6 @@ export default function LorryFreightReview() {
     <MainLayout>
       <PageHeader
         title="Lorry Freight Review"
-        subtitle="All DCs on a lorry with SO & Invoice references, separated by company — review before approving freight"
         breadcrumbs={[{ label: 'Freight', path: '/freight/outward' }, { label: 'Lorry Review' }]}
       />
 

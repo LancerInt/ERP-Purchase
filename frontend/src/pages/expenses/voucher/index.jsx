@@ -40,7 +40,6 @@ export default function VoucherPage() {
     <MainLayout>
       <PageHeader
         title="Voucher"
-        subtitle="Fund balances and cash movement"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Voucher' }]}
       />
 

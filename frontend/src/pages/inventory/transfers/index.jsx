@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import FilterPanel, { matchesSelect } from '../../../components/common/FilterPanel';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
-import { Pencil, Trash2, RefreshCw } from 'lucide-react';
+import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
+import { Pencil, Trash2 } from 'lucide-react';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
-import { useUrlFilters } from '../../../hooks/useUrlState.js';
 import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import { confirm } from '@/components/common/confirm';
@@ -20,13 +20,21 @@ import ListState from '@/components/common/ListState.jsx';
 export default function StockTransferDCList() {
   const { canCreate, can, canExport } = usePermissions();
   const { isHidden } = useFieldPermissions('Stock Transfer');
-  const { data, isLoading, error, refetch } = useApiData('/api/inventory/transfers/');
   const navigate = useNavigate();
-  const [showFilters, setShowFilters] = useState(false);
-  // Filters live in the URL so Back / refresh / sharing restore the filtered view.
-  const { values: filterValues, setValue: setFilterValue, reset: clearFilters } = useUrlFilters({
-    from_warehouse_name: '', to_warehouse_name: '', status: '', date_from: '',
+  const [searchParams] = useSearchParams();
+  const { company } = useGlobalCompany();
+  const period = usePeriodFilter(searchParams.get('period') || 'all', {
+    anchor: searchParams.get('anchor'),
+    customFrom: searchParams.get('cfrom'),
+    customTo: searchParams.get('cto'),
   });
+
+  const params = new URLSearchParams();
+  if (company) params.set('company', company);
+  if (period.range?.from) params.set('date_from', period.range.from);
+  if (period.range?.to) params.set('date_to', period.range.to);
+  const qs = params.toString();
+  const { data, isLoading, error, refetch } = useApiData(`/api/inventory/transfers/${qs ? `?${qs}` : ''}`);
   const [deletingId, setDeletingId] = useState(null);
   const canDelete = can('Stock Transfer', 'delete');
 
@@ -48,19 +56,6 @@ export default function StockTransferDCList() {
       setDeletingId(null);
     }
   };
-
-  // The list already has an always-visible search bar (DataTable's built-in
-  // search across every column), so a "Search" filter here was just a
-  // duplicate. Real column filters instead — options are derived from the
-  // loaded rows so they always match what's actually present.
-  const optsFrom = (key) => [...new Set((data || []).map((r) => r[key]).filter(Boolean))]
-    .sort().map((v) => ({ value: v, label: v }));
-  const filters = [
-    { key: 'from_warehouse_name', label: 'From Warehouse', type: 'select', options: optsFrom('from_warehouse_name') },
-    { key: 'to_warehouse_name', label: 'To Warehouse', type: 'select', options: optsFrom('to_warehouse_name') },
-    { key: 'status', label: 'Status', type: 'select', options: optsFrom('status') },
-    { key: 'date_from', label: 'Date From', type: 'date' },
-  ];
 
   const columns = [
     { key: 'transfer_no', label: 'Transfer No', sortable: true },
@@ -124,45 +119,26 @@ export default function StockTransferDCList() {
     (c) => c.key === 'transfer_no' || c.key === 'actions' || !isHidden(keyFor(c))
   );
 
-  const filteredData = (data || []).filter((row) => {
-    if (!matchesSelect(row.from_warehouse_name, filterValues.from_warehouse_name)) return false;
-    if (!matchesSelect(row.to_warehouse_name, filterValues.to_warehouse_name)) return false;
-    if (!matchesSelect(row.status, filterValues.status)) return false;
-    if (filterValues.date_from && row.created_date < filterValues.date_from) {
-      return false;
-    }
-    return true;
-  });
-
   return (
     <MainLayout>
       <PageHeader
         title="Stock Transfer"
-        subtitle="Manage stock transfers between warehouses"
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Transfer' },
         ]}
         actions={{
-          onFilter: () => setShowFilters(!showFilters),
+          right: <PeriodNavigator allowAll {...period.navProps} />,
           ...(canCreate('Stock Transfer') ? { createLink: '/inventory/transfers/new', createLabel: 'New Transfer' } : {}),
         }}
       />
-      {showFilters && (
-        <FilterPanel
-          filters={filters}
-          values={filterValues}
-          onChange={(key, value) => setFilterValue(key, value)}
-          onReset={clearFilters}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
+
       <ListState error={error} onRetry={refetch}>
         <DataTable dense persistKey="inventory-transfers"
           exportFileName="stock-transfers"
           canExport={canExport('Stock Transfer')}
           columns={visibleColumns}
-          data={filteredData}
+          data={data || []}
           isLoading={isLoading}
           onRowClick={(row) => navigate(`/inventory/transfers/${row.id}`)}
         />

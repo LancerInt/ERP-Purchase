@@ -158,25 +158,26 @@ export default function Stock() {
     <MainLayout>
       <PageHeader
         title="Stock"
-        subtitle="On-hand per product — opening stock + receipts − used. 'Unused' means nothing issued yet."
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Stock' }]}
+        actions={{
+          right: <PeriodNavigator allowAll {...period.navProps} />,
+        }}
       />
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         <select value={cat} onChange={(e) => setCat(e.target.value)}
-          className="h-9 pl-3 pr-8 rounded-lg border border-slate-300 text-sm bg-white min-w-[130px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
+          className="h-8 pl-3 pr-8 rounded-lg border border-slate-300 text-xs bg-white min-w-[130px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
           <option value="">All categories</option>
           <option value="RM">RM</option>
           <option value="PM">PM</option>
         </select>
         <select value={wh} onChange={(e) => setWh(e.target.value)}
-          className="h-9 pl-3 pr-8 rounded-lg border border-slate-300 text-sm bg-white min-w-[160px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
+          className="h-8 pl-3 pr-8 rounded-lg border border-slate-300 text-xs bg-white min-w-[160px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
           <option value="">All warehouses</option>
           {whOpts.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
         <select value={gd} onChange={(e) => setGd(e.target.value)}
-          className="h-9 pl-3 pr-8 rounded-lg border border-slate-300 text-sm bg-white min-w-[150px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
+          className="h-8 pl-3 pr-8 rounded-lg border border-slate-300 text-xs bg-white min-w-[150px] focus:outline-none focus:ring-2 focus:ring-indigo-200">
           <option value="">All godowns</option>
           {gdOpts.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>

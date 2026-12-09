@@ -41,7 +41,6 @@ export default function SpendByCategoryPage() {
     <MainLayout>
       <PageHeader
         title="Spend by Category"
-        subtitle="Total expense spend grouped by category"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Spend by Category' }]}
       />
 

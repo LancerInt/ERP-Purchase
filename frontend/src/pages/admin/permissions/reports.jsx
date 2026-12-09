@@ -167,7 +167,6 @@ export default function ReportsPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Reports Module Permissions"
-        subtitle="Dedicated permission controls for the Reports group — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

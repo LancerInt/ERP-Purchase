@@ -11,8 +11,8 @@ import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
-const label = 'block text-sm font-medium text-slate-700 mb-1';
+const inputClass = 'w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
+const label = 'block text-[10px] font-medium text-slate-500 mb-0';
 const today = () => new Date().toISOString().slice(0, 10);
 
 const TYPE_OPTIONS = [
@@ -86,11 +86,11 @@ export default function LocalFreightNew() {
     <MainLayout>
       <PageHeader title="New Local Freight" breadcrumbs={[{ label: 'Freight', href: '/freight/local' }, { label: 'Local Freight', href: '/freight/local' }, { label: 'New' }]} />
       <form onSubmit={handleSubmit}>
-        <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
-        <div className="bg-white rounded-lg border border-slate-200 p-3.5 sm:p-5">
+        <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             {/* Left column */}
-            <div className="space-y-4">
+            <div className="divide-y divide-slate-100 compact-sections">
               <div>
                 <label className={label}>Received</label>
                 {receivedSrc ? (
@@ -127,7 +127,7 @@ export default function LocalFreightNew() {
             </div>
 
             {/* Right column */}
-            <div className="space-y-4">
+            <div className="divide-y divide-slate-100 compact-sections">
               <div>
                 <label className={label}>Select Type <span className="text-red-500">*</span></label>
                 <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
@@ -167,9 +167,9 @@ export default function LocalFreightNew() {
         </div>
 
         {/* Payment & adjustments */}
-        <div className="bg-white rounded-lg border border-slate-200 p-3.5 sm:p-5">
-          <h3 className="text-base font-semibold text-slate-800 mb-3 pb-2 border-b">Payment & Adjustments</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Payment & Adjustments</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-2 gap-y-1">
             <div>
               <label className={label}>Amount Pay <span className="text-red-500">*</span></label>
               <input type="number" step="any" value={form.amount_pay} onChange={(e) => set('amount_pay', e.target.value)} className={inputClass} />
@@ -200,13 +200,13 @@ export default function LocalFreightNew() {
           </div>
           <div className="mt-4">
             <label className={label}>Remarks</label>
-            <textarea value={form.remarks} onChange={(e) => set('remarks', e.target.value)} rows={3} className={inputClass} />
+            <textarea value={form.remarks} onChange={(e) => set('remarks', e.target.value)} className={inputClass} />
           </div>
         </div>
 
-        <div className="flex justify-end gap-3">
-          <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/freight/local')} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={saving} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Local Freight'}</button>
+        <div className="flex justify-end gap-x-2.5 gap-y-1">
+          <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/freight/local')} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" disabled={saving} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save Local Freight'}</button>
         </div>
         </EditGate>
       </form>

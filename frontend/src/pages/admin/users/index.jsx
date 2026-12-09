@@ -227,7 +227,6 @@ export default function AdminUserList() {
     <MainLayout>
       <PageHeader
         title="User Management"
-        subtitle="Manage ERP user accounts and role assignments"
         breadcrumbs={[{ label: 'Admin' }, { label: 'Users' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

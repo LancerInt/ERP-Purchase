@@ -235,7 +235,6 @@ export default function PaymentsMadeList() {
     <MainLayout>
       <PageHeader
         title="Payments Made"
-        subtitle="Track payments made to vendors"
         breadcrumbs={[{ label: 'Finance' }, { label: 'Payments Made' }]}
         actions={{
           // Standalone (no Tally): Overview, Reconcile from Tally, Upload Bank

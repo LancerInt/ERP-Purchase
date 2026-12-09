@@ -97,7 +97,6 @@ export default function LocalFreightList() {
       <div className="space-y-3 sm:space-y-4">
         <PageHeader
           title="Local Freight"
-          subtitle="Standalone freight & charges bills"
           breadcrumbs={[{ label: 'Freight' }, { label: 'Local Freight' }]}
           actions={canCreate('Local Freight')
             ? { createLink: '/freight/local/new', createLabel: 'New Local Freight' }

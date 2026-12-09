@@ -107,7 +107,7 @@ export default function CreateVendorPaymentAdvice() {
     }
   };
 
-  const inputClass = "w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
+  const inputClass = "w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400";
   const readonlyClass = `${inputClass} bg-slate-50 cursor-not-allowed`;
   const labelClass = "block text-xs font-semibold text-slate-700 mb-0.5";
 
@@ -121,12 +121,12 @@ export default function CreateVendorPaymentAdvice() {
           { label: 'Create Vendor Payment Advice' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-        <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections">
           {/* Section 1: Bill Details */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Bill Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Bill Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               <div>
                 <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
                 <CustomSelect name="receipt_advice" value={formData.receipt_advice} onChange={handleReceiptChange} required className={inputClass}>
@@ -180,9 +180,9 @@ export default function CreateVendorPaymentAdvice() {
           {/* Section 2: Linked References (auto-filled) */}
           {receiptData && (
             <div>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Linked References</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Linked References</h3>
               <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2 text-sm">
                   <div>
                     <span className="text-blue-600 font-medium">PO Numbers:</span>
                     <span className="ml-1">{(receiptData.linked_po_numbers || []).join(', ') || '-'}</span>
@@ -207,31 +207,31 @@ export default function CreateVendorPaymentAdvice() {
           {/* Section 3: Product Line Items from Receipt */}
           {receiptData && (receiptData.receipt_lines || []).length > 0 && (
             <div>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Product Line Items (from Receipt)</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Product Line Items (from Receipt)</h3>
               <div className="overflow-x-auto ios-scroll">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Product</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Qty Received</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Product</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Qty Received</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
                     </tr>
                   </thead>
                   <tbody>
                     {receiptData.receipt_lines.map((line, idx) => (
                       <tr key={line.id || idx} className="border-b">
-                        <td className="px-3 py-2 text-slate-500">{line.line_no || idx + 1}</td>
-                        <td className="px-3 py-2 font-medium">{line.product_name || '-'}</td>
-                        <td className="px-3 py-2">{line.quantity_received}</td>
-                        <td className="px-3 py-2">{line.uom || '-'}</td>
+                        <td className="px-2 py-1 text-slate-500">{line.line_no || idx + 1}</td>
+                        <td className="px-2 py-1 font-medium">{line.product_name || '-'}</td>
+                        <td className="px-2 py-1">{line.quantity_received}</td>
+                        <td className="px-2 py-1">{line.uom || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
                     <tr className="bg-slate-50 font-semibold">
-                      <td colSpan="2" className="px-3 py-2 text-right">Total Qty:</td>
-                      <td className="px-3 py-2">{receiptData.receipt_lines.reduce((sum, l) => sum + (parseFloat(l.quantity_received) || 0), 0)}</td>
+                      <td colSpan="2" className="px-2 py-1 text-right">Total Qty:</td>
+                      <td className="px-2 py-1">{receiptData.receipt_lines.reduce((sum, l) => sum + (parseFloat(l.quantity_received) || 0), 0)}</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -242,8 +242,8 @@ export default function CreateVendorPaymentAdvice() {
 
           {/* Section 4: Amount Details */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Amount Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Amount Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               <div>
                 <label className={labelClass}>Total Invoice Amount <span className="text-red-500">*</span></label>
                 <input type="number" step="0.01" name="amount" value={formData.amount} onChange={handleChange} required className={inputClass} placeholder="0.00" />
@@ -282,8 +282,8 @@ export default function CreateVendorPaymentAdvice() {
 
           {/* Section 5: Payment Information */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Payment Information</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Payment Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               <div>
                 <label className={labelClass}>Payment Reference No</label>
                 <input type="text" name="payment_reference" value={formData.payment_reference} onChange={handleChange} className={inputClass} placeholder="UTR / Reference number" />
@@ -303,15 +303,15 @@ export default function CreateVendorPaymentAdvice() {
             </div>
             <div className="mt-3">
               <label className={labelClass}>Remarks</label>
-              <textarea name="notes" value={formData.notes} onChange={handleChange} rows={2} className={inputClass} placeholder="Additional notes..." />
+              <textarea name="notes" value={formData.notes} onChange={handleChange} className={inputClass} placeholder="Additional notes..." />
             </div>
           </div>
 
           <FileAttachments module="PAYMENT" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
         </form>
       </div>

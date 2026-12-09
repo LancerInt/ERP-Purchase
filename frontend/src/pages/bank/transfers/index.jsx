@@ -136,7 +136,6 @@ export default function OwnAccountTransfers() {
     <MainLayout>
       <PageHeader
         title="Own-Account Transfers"
-        subtitle="Money swept between your own accounts (recorded from bank statements)"
         breadcrumbs={[{ label: 'Bank' }, { label: 'Transfers' }]}
       />
 

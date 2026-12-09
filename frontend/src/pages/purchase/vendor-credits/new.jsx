@@ -299,7 +299,7 @@ export default function CreateVendorCredit() {
     }
   };
 
-  const inputClass = "w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
+  const inputClass = "w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400";
   const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
   const labelClass = "block text-xs font-semibold text-slate-700 mb-0.5";
 
@@ -363,12 +363,12 @@ export default function CreateVendorCredit() {
           { label: 'New Credit' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-        <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections">
           {/* Credit Details */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Credit Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Credit Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
               {!isHidden('vendor') && (
               <div>
                 <label className={labelClass}>Vendor <span className="text-red-500">*</span></label>
@@ -397,7 +397,7 @@ export default function CreateVendorCredit() {
             </div>
             {/* Bill No - for Credit Note and Debit Note types */}
             {(formData.credit_type === 'CREDIT' || formData.credit_type === 'DEBIT') && !isHidden('bill') && (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2 mt-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2 mt-3">
                 <div>
                   <label className={labelClass}>Bill No</label>
                   <CustomSelect name="bill" value={formData.bill || ''} onChange={handleBillSelect} disabled={isReadOnly('bill')} className={isReadOnly('bill') ? lockedInputClass : inputClass}>
@@ -421,7 +421,7 @@ export default function CreateVendorCredit() {
             {!isHidden('reason') && (
             <div className="mt-3">
               <label className={labelClass}>Reason</label>
-              <textarea name="reason" value={formData.reason} onChange={handleChange} rows={2} disabled={isReadOnly('reason')} className={isReadOnly('reason') ? lockedInputClass : inputClass} placeholder="Reason for credit/debit note..." />
+              <textarea name="reason" value={formData.reason} onChange={handleChange} disabled={isReadOnly('reason')} className={isReadOnly('reason') ? lockedInputClass : inputClass} placeholder="Reason for credit/debit note..." />
             </div>
             )}
           </div>
@@ -429,8 +429,8 @@ export default function CreateVendorCredit() {
           {/* Advance Amount (only for ADVANCE type) */}
           {formData.credit_type === 'ADVANCE' && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-3 sm:p-4">
-              <h3 className="text-sm sm:text-base font-semibold text-green-800 mb-2 pb-1.5 border-b border-green-200">Advance Payment Details</h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-green-800 mb-1 pb-0.5 border-b border-green-200">Advance Payment Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
                 <div>
                   <label className={labelClass}>Advance Amount <span className="text-red-500">*</span></label>
                   <input type="number" step="0.01" min="0" name="advance_amount" value={formData.advance_amount || ''} onChange={(e) => {
@@ -473,7 +473,7 @@ export default function CreateVendorCredit() {
 
           {/* Line Items (hidden for ADVANCE type) */}
           {formData.credit_type !== 'ADVANCE' && <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Line Items</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Line Items</h3>
             <div className="hidden md:block overflow-x-auto ios-scroll">
               <table className="w-full text-sm">
                 <thead>
@@ -514,7 +514,7 @@ export default function CreateVendorCredit() {
             </div>
 
             {/* mobile: each line as a stacked card */}
-            <div className="md:hidden space-y-3">
+            <div className="md:hidden space-y-1.5">
               {lines.map((line, idx) => (
                 <div key={idx} className="rounded-lg border border-slate-200 p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -531,7 +531,7 @@ export default function CreateVendorCredit() {
                     <label className="block text-xs text-slate-500 mb-1">Description</label>
                     <input type="text" value={line.description} onChange={e => handleLineChange(idx, 'description', e.target.value)} className={inputClass} />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs text-slate-500 mb-1">Qty</label>
                       <input type="number" step="0.01" min="0.01" max={line.max_quantity || undefined} value={line.quantity} onChange={e => handleLineChange(idx, 'quantity', e.target.value)} className={inputClass} title={line.max_quantity ? `Max: ${line.max_quantity}` : ''} />
@@ -564,7 +564,7 @@ export default function CreateVendorCredit() {
 
           {/* Summary */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Summary</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Summary</h3>
             <div className="max-w-md ml-auto space-y-2 text-sm">
               {formData.credit_type === 'ADVANCE' ? (
                 <>
@@ -572,7 +572,7 @@ export default function CreateVendorCredit() {
                     <span className="text-slate-600">Advance Amount:</span>
                     <span className="font-medium">{'\u20B9'}{(parseFloat(formData.advance_amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between pt-2 border-t border-slate-300 text-base font-bold">
+                  <div className="flex justify-between pt-2 border-t border-slate-200 text-base font-bold">
                     <span>Total:</span>
                     <span>{'\u20B9'}{(parseFloat(formData.advance_amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
@@ -587,7 +587,7 @@ export default function CreateVendorCredit() {
                     <span className="text-slate-600">Tax:</span>
                     <span>{'\u20B9'}{totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between pt-2 border-t border-slate-300 text-base font-bold">
+                  <div className="flex justify-between pt-2 border-t border-slate-200 text-base font-bold">
                     <span>Total:</span>
                     <span>{'\u20B9'}{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
@@ -600,15 +600,15 @@ export default function CreateVendorCredit() {
           {!isHidden('notes') && (
           <div>
             <label className={labelClass}>Notes</label>
-            <textarea name="notes" value={formData.notes} onChange={handleChange} rows={2} disabled={isReadOnly('notes')} className={isReadOnly('notes') ? lockedInputClass : inputClass} placeholder="Additional notes..." />
+            <textarea name="notes" value={formData.notes} onChange={handleChange} disabled={isReadOnly('notes')} className={isReadOnly('notes') ? lockedInputClass : inputClass} placeholder="Additional notes..." />
           </div>
           )}
 
           <FileAttachments module="CREDIT" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Save Credit Note'}
             </button>
           </div>

@@ -13,7 +13,7 @@ import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const inputDisabled = 'disabled:bg-slate-100 disabled:cursor-not-allowed';
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
 
@@ -207,12 +207,12 @@ export default function CreateShifting() {
           { label: 'New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Load an approved Movement Request → auto-fill this shifting */}
-          <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4">
-            <label className="block text-sm font-semibold text-slate-800 mb-1">Load from Movement Request</label>
+          <div className="rounded bg-slate-50 border border-slate-200 p-2">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">Load from Movement Request</label>
             <CustomSelect value={selectedRequestId} onChange={(e) => applyRequest(e.target.value)} className={inputClass} style={{ maxWidth: '560px' }}>
               <option value="">— Select an approved request —</option>
               {(approvedRequests || []).map(r => (
@@ -228,10 +228,10 @@ export default function CreateShifting() {
             </p>
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Shifting Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Shifting Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={selectedCompany}
                   onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', from_godown: '', to_godown: '' })); }}
@@ -244,7 +244,7 @@ export default function CreateShifting() {
               </div>
               {!isHidden('warehouse') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect
                   name="warehouse"
                   value={formData.warehouse}
@@ -266,7 +266,7 @@ export default function CreateShifting() {
               )}
               {!isHidden('from_godown') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">From Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">From Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="from_godown" value={formData.from_godown} onChange={handleChange} required disabled={!formData.warehouse || isReadOnly('from_godown')} className={`${isReadOnly('from_godown') ? lockedInputClass : inputClass} ${inputDisabled}`}>
                   <option value="">{formData.warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                   {godownOptions.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -275,7 +275,7 @@ export default function CreateShifting() {
               )}
               {!isHidden('to_godown') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">To Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">To Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="to_godown" value={formData.to_godown} onChange={handleChange} required disabled={!formData.warehouse || isReadOnly('to_godown')} className={`${isReadOnly('to_godown') ? lockedInputClass : inputClass} ${inputDisabled}`}>
                   <option value="">{formData.warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                   {godownOptions.filter(g => g.value !== formData.from_godown).map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -284,7 +284,7 @@ export default function CreateShifting() {
               )}
               {!isHidden('reason_code') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Reason Code</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Reason Code</label>
                 <CustomSelect name="reason_code" value={formData.reason_code} onChange={handleChange} disabled={isReadOnly('reason_code')} className={isReadOnly('reason_code') ? lockedInputClass : inputClass}>
                   <option value="">Select Reason Code</option>
                   <option value="DAMAGE">Damage</option>
@@ -296,8 +296,8 @@ export default function CreateShifting() {
               </div>
               )}
               {!isHidden('other_reason') && (
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Other Reason / Notes</label>
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Other Reason / Notes</label>
                 <textarea name="other_reason" value={formData.other_reason} onChange={handleChange} disabled={isReadOnly('other_reason')} className={isReadOnly('other_reason') ? lockedInputClass : inputClass} />
               </div>
               )}
@@ -306,9 +306,9 @@ export default function CreateShifting() {
 
           {/* Line Items */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Line Items</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Line Items</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
               </button>
             </div>
@@ -316,14 +316,14 @@ export default function CreateShifting() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Batch No</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Available Stock</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Shift Qty <span className="text-red-500">*</span></th>
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Category</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Batch No</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Available Stock</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Shift Qty <span className="text-red-500">*</span></th>
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -333,14 +333,14 @@ export default function CreateShifting() {
                     const overdraft = qty > avail && line.product && formData.warehouse;
                     return (
                       <tr key={idx} className="border-b">
-                        <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                        <td className="px-2 py-1">
                           <CustomSelect value={line.category} onChange={(e) => onCategoryChange(idx, e.target.value)} disabled={!formData.warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '150px' }}>
                             <option value="">All</option>
                             {CATEGORY_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                           </CustomSelect>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <CustomSelect
                             value={line.product}
                             onChange={(e) => onProductChange(idx, e.target.value)}
@@ -353,10 +353,10 @@ export default function CreateShifting() {
                             {productOptionsFor(line.category).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                           </CustomSelect>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="text" value={line.batch} onChange={(e) => updateLine(idx, 'batch', e.target.value)} placeholder="Batch No" className={inputClass} style={{ minWidth: '120px' }} />
                         </td>
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-2 py-1 text-right">
                           {line.available_stock === 'ERR' ? (
                             <span className="text-red-500 text-xs" title="Failed to fetch — check console">err</span>
                           ) : line.available_stock !== '' ? (
@@ -367,10 +367,10 @@ export default function CreateShifting() {
                             <span className="text-slate-400">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="text" value={line.uom} onChange={(e) => updateLine(idx, 'uom', e.target.value)} placeholder="UOM" className={inputClass} style={{ minWidth: '80px' }} />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input
                             type="number"
                             step="0.0001"
@@ -385,7 +385,7 @@ export default function CreateShifting() {
                             <p className="text-xs text-red-600 mt-1">Exceeds available</p>
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} aria-label="Remove line" title="Remove line" className="text-red-500 hover:text-red-700 disabled:opacity-30">
                             <Trash2 size={16} />
                           </button>
@@ -398,9 +398,9 @@ export default function CreateShifting() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

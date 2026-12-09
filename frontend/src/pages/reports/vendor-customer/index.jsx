@@ -73,7 +73,6 @@ export default function VendorCustomerReport() {
         <PageHeader
           compact
           title="Vendor-Customer"
-          subtitle="Parties that are both a vendor and a customer — purchase vs sales, netted"
           breadcrumbs={[{ label: 'Reports' }, { label: 'Vendor-Customer' }]}
           icon={Handshake}
         />

@@ -10,6 +10,7 @@ import { cleanFormData, getApiErrorMessage } from '../../../utils/formHelpers.js
 import useLookup from '../../../hooks/useLookup.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
+import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 import useAllProducts from '../components/useAllProducts.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
@@ -55,7 +56,12 @@ export default function CreateVendorBill() {
   const { isHidden, isReadOnly } = useFieldPermissions('Vendor Bill');
   const { canCreate } = usePermissions();
   const editable = canCreate('Vendor Bill');
+  const { company: globalCompany, companies } = useGlobalCompany();
   const { options: vendorOptions } = useLookup('/api/vendors/');
+  const { raw: warehouseRaw } = useLookup(
+    globalCompany ? `/api/warehouses/?company=${globalCompany}&scope=true` : '/api/warehouses/?scope=true'
+  );
+  const warehouseOptions = warehouseRaw.map(w => ({ value: w.id, label: w.name }));
   const { raw: poRaw } = useLookup('/api/purchase/orders/');
   const { raw: receiptRaw } = useLookup('/api/purchase/receipts/');
   const { raw: productRaw } = useAllProducts();
@@ -113,14 +119,20 @@ export default function CreateVendorBill() {
     due_date: addDays(todayStr, 15),
     purchase_order: '',
     receipt_advice: '',
+    warehouse: '',
+    purchase_category: '',
     notes: '',
     terms_and_conditions: '',
     status: 'DRAFT',
-    // Pre-flag as an expense when launched from Expenses › New Expense
-    // (/purchase/bills/new?is_expense=true) so the booked bill lands in the
-    // Expense Register and is excluded from the purchase totals.
     is_expense: searchParams.get('is_expense') === 'true',
   });
+
+  // Auto-default warehouse when the company has exactly one.
+  useEffect(() => {
+    if (!formData.warehouse && warehouseOptions.length === 1) {
+      setFormData(prev => ({ ...prev, warehouse: warehouseOptions[0].value }));
+    }
+  }, [warehouseOptions]);
 
   const emptyLine = { item_type: 'PRODUCT', product: '', item_name: '', description: '', quantity: '1', max_quantity: null, uom: '', rate: '0', po_rate: null, discount_percent: '0', tax_percent: '0', amount: '0' };
   const [lines, setLines] = useState([{ ...emptyLine }]);
@@ -326,11 +338,7 @@ export default function CreateVendorBill() {
         receipt_advice: receiptId,
         vendor: r.vendor || prev.vendor,
         purchase_order: poId,
-        // Carry the vendor invoice number forward from the receipt
-        // (set there by OCR or by the operator when the receipt was
-        // created). Without this, the operator has to re-type the
-        // same number on the bill. Don't clobber a value the operator
-        // already typed.
+        warehouse: r.warehouse || prev.warehouse,
         vendor_invoice_no: prev.vendor_invoice_no || r.invoice_no || '',
         bill_date: prev.bill_date || r.invoice_date || prev.bill_date,
       }));
@@ -493,7 +501,7 @@ export default function CreateVendorBill() {
     }
   };
 
-  const inputClass = "w-full border border-slate-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500";
+  const inputClass = "w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-400";
   const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
   const labelClass = "block text-[11px] font-semibold text-slate-600 mb-0.5";
 
@@ -513,7 +521,7 @@ export default function CreateVendorBill() {
           { label: 'New Bill' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-2.5 sm:p-3">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
           <EditGate canEdit={editable} className="space-y-2">
           <div className="lg:grid lg:grid-cols-[1fr_260px] lg:gap-3">
@@ -522,7 +530,7 @@ export default function CreateVendorBill() {
           {/* Bill Details */}
           <div>
             <h3 className="text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b">Bill Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-x-2 gap-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-x-2 gap-y-1">
               {!isHidden('receipt_advice') && (
               <div>
                 <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
@@ -574,6 +582,31 @@ export default function CreateVendorBill() {
               <div>
                 <label className={labelClass}>Due Date</label>
                 <CustomDatePicker name="due_date" value={formData.due_date} onChange={handleChange} disabled={isReadOnly('due_date')} className={isReadOnly('due_date') ? lockedInputClass : inputClass} />
+              </div>
+              )}
+              {!isHidden('warehouse') && (
+              <div>
+                <label className={labelClass}>Warehouse <span className="text-red-500">*</span></label>
+                <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleChange} required className={inputClass}>
+                  <option value="">Select Warehouse</option>
+                  {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
+              </div>
+              )}
+              {!isHidden('purchase_category') && (
+              <div>
+                <label className={labelClass}>Category</label>
+                <CustomSelect name="purchase_category" value={formData.purchase_category} onChange={handleChange} className={inputClass}>
+                  <option value="">— Unclassified —</option>
+                  <option value="RM">RM Purchase</option>
+                  <option value="PACKING">Packing Material</option>
+                  <option value="MAIZE">Maize Purchase</option>
+                  <option value="BOUGHT_NOTE">Bought Note (Exempt)</option>
+                  <option value="FRUIT">Fruit Purchase</option>
+                  <option value="FREIGHT">Freight / Transport</option>
+                  <option value="EXPENSES">Expenses</option>
+                  <option value="MACHINERY">Machinery / Capital</option>
+                </CustomSelect>
               </div>
               )}
             </div>
@@ -729,7 +762,7 @@ export default function CreateVendorBill() {
             <div className="lg:sticky lg:top-2 space-y-2">
           {/* Summary */}
           <div className="bg-slate-50/80 border border-slate-200 rounded-lg p-2.5">
-            <h3 className="text-xs font-semibold text-slate-800 mb-1.5 pb-1 border-b">Summary</h3>
+            <h3 className="text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b">Summary</h3>
             <div className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-500">Subtotal</span>
@@ -749,7 +782,7 @@ export default function CreateVendorBill() {
                   <span className="tabular-nums">{'\u20B9'}{chargesTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
-              <div className="flex justify-between pt-1.5 border-t border-slate-300 font-bold text-sm">
+              <div className="flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm">
                 <span>Total</span>
                 <span className="tabular-nums">{'\u20B9'}{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
@@ -757,17 +790,17 @@ export default function CreateVendorBill() {
           </div>
 
           {/* Notes & Attachments — stacked in sidebar */}
-          <div className="space-y-1.5">
+          <div className="divide-y divide-slate-100 compact-sections">
               {!isHidden('terms_and_conditions') && (
               <div>
                 <label className={labelClass}>Terms & Conditions</label>
-                <textarea name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleChange} rows={2} disabled={isReadOnly('terms_and_conditions')} className={isReadOnly('terms_and_conditions') ? lockedInputClass : inputClass} />
+                <textarea name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleChange} disabled={isReadOnly('terms_and_conditions')} className={isReadOnly('terms_and_conditions') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('notes') && (
               <div>
                 <label className={labelClass}>Notes</label>
-                <textarea name="notes" value={formData.notes} onChange={handleChange} rows={2} disabled={isReadOnly('notes')} className={isReadOnly('notes') ? lockedInputClass : inputClass} />
+                <textarea name="notes" value={formData.notes} onChange={handleChange} disabled={isReadOnly('notes')} className={isReadOnly('notes') ? lockedInputClass : inputClass} />
               </div>
               )}
               <div>
@@ -793,7 +826,7 @@ export default function CreateVendorBill() {
             <button type="submit" disabled={isLoading} className="w-full px-4 py-2 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Save Bill'}
             </button>
-            <button type="button" onClick={() => navigate(-1)} className="w-full px-4 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="button" onClick={() => navigate(-1)} className="w-full px-3 py-1 border border-slate-200 rounded text-[11px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           </div>
             </div>
           </div>{/* end RIGHT COLUMN */}

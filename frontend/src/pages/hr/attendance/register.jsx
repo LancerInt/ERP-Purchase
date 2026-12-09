@@ -65,7 +65,6 @@ export default function AttendanceRegister() {
     <MainLayout>
       <PageHeader
         title="Attendance Register"
-        subtitle="Monthly muster — staff × day"
         breadcrumbs={[{ label: 'HR' }, { label: 'Attendance', href: '/hr/attendance' }, { label: 'Register' }]}
       />
 

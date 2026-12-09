@@ -149,7 +149,6 @@ export default function GateEntryForm() {
     <MainLayout>
       <PageHeader
         title={isEdit ? `Gate Entry ${entryNo || ''}` : 'New Gate Entry'}
-        subtitle="Record one vehicle in / out of the factory gate"
         breadcrumbs={[
           { label: 'Production' },
           { label: 'Gate Register', href: '/production/gate-register' },

@@ -71,52 +71,51 @@ export default function CreateGodown() {
     <MainLayout>
       <PageHeader
         title="Create Godown"
-        subtitle="Add a new godown record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Godown', href: '/masters/godown' },
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Section: Basic Information */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Basic Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Basic Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Godown Code <span className="text-red-500">*</span></label>
-                <input type="text" name="godown_code" value={formData.godown_code} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter godown code" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown Code <span className="text-red-500">*</span></label>
+                <input type="text" name="godown_code" value={formData.godown_code} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter godown code" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company</label>
-                <CustomSelect value={selectedCompany} onChange={(e) => setSelectedCompany(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company</label>
+                <CustomSelect value={selectedCompany} onChange={(e) => setSelectedCompany(e.target.value)} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   {companies.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
-                <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
+                <CustomSelect name="warehouse" value={formData.warehouse} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   {warehouses.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Godown Name <span className="text-red-500">*</span></label>
-                <input type="text" name="godown_name" value={formData.godown_name} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter godown name" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Godown Name <span className="text-red-500">*</span></label>
+                <input type="text" name="godown_name" value={formData.godown_name} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter godown name" />
               </div>
             </div>
           </div>
 
           {/* Section: Storage Details */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Storage Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Storage Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Storage Condition</label>
-                <CustomSelect name="storage_condition" value={formData.storage_condition} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Storage Condition</label>
+                <CustomSelect name="storage_condition" value={formData.storage_condition} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   <option value="AMBIENT">Ambient Temperature</option>
                   <option value="COLD">Cold Storage</option>
@@ -124,8 +123,8 @@ export default function CreateGodown() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Capacity UOM</label>
-                <CustomSelect name="capacity_uom" value={formData.capacity_uom} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Capacity UOM</label>
+                <CustomSelect name="capacity_uom" value={formData.capacity_uom} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   <option value="CBM">Cubic Meter</option>
                   <option value="SQM">Square Meter</option>
@@ -134,46 +133,46 @@ export default function CreateGodown() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Capacity Value</label>
-                <input type="number" step="any" name="capacity_value" value={formData.capacity_value} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter capacity value" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Capacity Value</label>
+                <input type="number" step="any" name="capacity_value" value={formData.capacity_value} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter capacity value" />
               </div>
             </div>
           </div>
 
           {/* Section: Settings */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Settings</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Settings</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div className="flex items-center gap-2">
-                <input type="checkbox" name="batch_tracking_enabled" checked={formData.batch_tracking_enabled} onChange={handleChange} className="rounded border-slate-300" />
-                <label className="text-sm text-slate-700">Batch Tracking Enabled</label>
+                <input type="checkbox" name="batch_tracking_enabled" checked={formData.batch_tracking_enabled} onChange={handleChange} className="rounded border-slate-200" />
+                <label className="text-xs text-slate-600">Batch Tracking Enabled</label>
               </div>
               <div className="flex items-center gap-2">
-                <input type="checkbox" name="default_qc_hold_area" checked={formData.default_qc_hold_area} onChange={handleChange} className="rounded border-slate-300" />
-                <label className="text-sm text-slate-700">Default QC Hold Area</label>
+                <input type="checkbox" name="default_qc_hold_area" checked={formData.default_qc_hold_area} onChange={handleChange} className="rounded border-slate-200" />
+                <label className="text-xs text-slate-600">Default QC Hold Area</label>
               </div>
               <div className="flex items-center gap-2">
-                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-300" />
-                <label className="text-sm text-slate-700">Active</label>
+                <input type="checkbox" name="active_flag" checked={formData.active_flag} onChange={handleChange} className="rounded border-slate-200" />
+                <label className="text-xs text-slate-600">Active</label>
               </div>
             </div>
           </div>
 
           {/* Section: Additional */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Additional</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
-                <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Additional</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+                <textarea name="notes" value={formData.notes} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

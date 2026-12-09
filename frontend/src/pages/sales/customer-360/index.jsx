@@ -138,7 +138,6 @@ export default function Customer360List() {
     <MainLayout>
       <PageHeader
         title="Customer 360"
-        subtitle="Search and explore customer insights"
         icon={Users}
         breadcrumbs={[{ label: 'Sales', href: '/sales/dashboard' }, { label: 'Customer 360' }]}
         actions={{

@@ -53,7 +53,6 @@ export default function PermissionManagement() {
     <MainLayout>
       <PageHeader
         title="Role Permission Management"
-        subtitle="Pick a module to manage its role-based permissions"
         breadcrumbs={[{ label: 'Admin' }, { label: 'Permissions' }]}
       />
 

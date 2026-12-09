@@ -119,7 +119,6 @@ export default function BrokerList() {
     <MainLayout>
       <PageHeader
         title="Brokers"
-        subtitle="Manage broker / agent records"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Brokers' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

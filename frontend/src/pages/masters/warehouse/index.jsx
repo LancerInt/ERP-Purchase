@@ -134,7 +134,6 @@ export default function WarehouseList() {
     <MainLayout>
       <PageHeader
         title="Warehouses"
-        subtitle="Manage warehouse locations and types"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Warehouses' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

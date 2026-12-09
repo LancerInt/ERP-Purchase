@@ -208,7 +208,6 @@ export default function HRPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="HR Module Permissions"
-        subtitle="Dedicated permission controls for HR — page, button and field-level access (salary, bank, PII, payroll figures) per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

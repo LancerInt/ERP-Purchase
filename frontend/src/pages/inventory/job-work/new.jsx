@@ -13,7 +13,7 @@ import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const inputDisabled = 'disabled:bg-slate-100 disabled:cursor-not-allowed';
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
 
@@ -345,20 +345,20 @@ export default function CreateJobWork() {
           { label: 'New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Header */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Job Work Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Job Work Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Job Work No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Job Work No</label>
                 <input type="text" value={nextOrderNo || 'Auto Generated'} readOnly className={`${inputClass} bg-slate-50 text-slate-500`} />
               </div>
               {!isHidden('company') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={formData.company}
                   onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value, warehouse: '' }))}
@@ -373,7 +373,7 @@ export default function CreateJobWork() {
               )}
               {!isHidden('vendor') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Vendor <span className="text-red-500">*</span></label>
                 <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? lockedInputClass : inputClass}>
                   <option value="">Select Vendor</option>
                   {vendors.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
@@ -382,7 +382,7 @@ export default function CreateJobWork() {
               )}
               {!isHidden('warehouse') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect
                   name="warehouse"
                   value={formData.warehouse}
@@ -404,25 +404,25 @@ export default function CreateJobWork() {
               )}
               {!isHidden('job_work_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Job Work Date <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Job Work Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="job_work_date" value={formData.job_work_date} onChange={handleChange} required disabled={isReadOnly('job_work_date')} className={isReadOnly('job_work_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('start_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Issue Date <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Issue Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="start_date" value={formData.start_date} onChange={handleChange} required disabled={isReadOnly('start_date')} className={isReadOnly('start_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('expected_completion_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Expected Completion Date</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Expected Completion Date</label>
                 <CustomDatePicker name="expected_completion_date" value={formData.expected_completion_date} onChange={handleChange} disabled={isReadOnly('expected_completion_date')} className={isReadOnly('expected_completion_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('job_work_type') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Job Work Type</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Job Work Type</label>
                 <CustomSelect name="job_work_type" value={formData.job_work_type} onChange={handleChange} disabled={isReadOnly('job_work_type')} className={isReadOnly('job_work_type') ? lockedInputClass : inputClass}>
                   <option value="">Select Type</option>
                   <option value="PROCESSING">Processing</option>
@@ -437,13 +437,13 @@ export default function CreateJobWork() {
               )}
               {!isHidden('reference_no') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Reference No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Reference No</label>
                 <input type="text" name="reference_no" value={formData.reference_no} onChange={handleChange} disabled={isReadOnly('reference_no')} className={isReadOnly('reference_no') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('priority') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Priority</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Priority</label>
                 <CustomSelect name="priority" value={formData.priority} onChange={handleChange} disabled={isReadOnly('priority')} className={isReadOnly('priority') ? lockedInputClass : inputClass}>
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
@@ -453,7 +453,7 @@ export default function CreateJobWork() {
               )}
               {!isHidden('qc_requirement') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">QC Requirement</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">QC Requirement</label>
                 <CustomSelect name="qc_requirement" value={formData.qc_requirement} onChange={handleChange} disabled={isReadOnly('qc_requirement')} className={isReadOnly('qc_requirement') ? lockedInputClass : inputClass}>
                   <option value="REQUIRED">Required</option>
                   <option value="OPTIONAL">Optional</option>
@@ -466,11 +466,11 @@ export default function CreateJobWork() {
 
           {/* Logistics */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Logistics</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Logistics</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               {!isHidden('transporter') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transporter</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Transporter</label>
                 <CustomSelect name="transporter" value={formData.transporter} onChange={handleChange} disabled={isReadOnly('transporter')} className={isReadOnly('transporter') ? lockedInputClass : inputClass}>
                   <option value="">Select Transporter</option>
                   {transporters.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -479,13 +479,13 @@ export default function CreateJobWork() {
               )}
               {!isHidden('vehicle_no') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vehicle No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Vehicle No</label>
                 <input type="text" name="vehicle_no" value={formData.vehicle_no} onChange={handleChange} disabled={isReadOnly('vehicle_no')} className={isReadOnly('vehicle_no') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('lr_no') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">LR No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">LR No</label>
                 <input type="text" name="lr_no" value={formData.lr_no} onChange={handleChange} disabled={isReadOnly('lr_no')} className={isReadOnly('lr_no') ? lockedInputClass : inputClass} />
               </div>
               )}
@@ -494,9 +494,9 @@ export default function CreateJobWork() {
 
           {/* Line items */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Line Items</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Line Items</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
               </button>
             </div>
@@ -504,27 +504,27 @@ export default function CreateJobWork() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Godown</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Division</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Batch No</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Available Stock</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Issue Qty <span className="text-red-500">*</span></th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Exp. Return Qty</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Rate</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Amount</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Category</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Godown</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Division</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Batch No</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Available Stock</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Issue Qty <span className="text-red-500">*</span></th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Exp. Return Qty</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Rate</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Amount</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Remarks</th>
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {lines.map((line, idx) => (
                     <tr key={idx} className="border-b">
-                      <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                      <td className="px-2 py-1">
                         <CustomSelect
                           value={line.category || ''}
                           onChange={(e) => onCategoryChange(idx, e.target.value)}
@@ -535,13 +535,13 @@ export default function CreateJobWork() {
                           {GOODS_CATEGORIES.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.godown} onChange={(e) => onGodownChange(idx, e.target.value)} disabled={!formData.warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '150px' }}>
                           <option value="">{!formData.warehouse ? 'Pick warehouse...' : isMachineSpares(line.category) ? 'All Godowns' : 'Select Godown'}</option>
                           {lineGodownOptions(line).map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {/* Division narrows machine spares only; goods carry none. */}
                         {isMachineSpares(line.category) ? (
                           <CustomSelect value={line.division} onChange={(e) => onDivisionChange(idx, e.target.value)} disabled={!formData.warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '150px' }}>
@@ -552,7 +552,7 @@ export default function CreateJobWork() {
                           <span className="text-slate-300 text-xs pl-2" title="Only machine spares are classified by division">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect
                           value={line.product}
                           onChange={(e) => onProductChange(idx, e.target.value)}
@@ -565,10 +565,10 @@ export default function CreateJobWork() {
                           {lineProductOptions(line).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={line.batch} onChange={(e) => updateLine(idx, 'batch', e.target.value)} placeholder="Batch No" className={inputClass} style={{ minWidth: '120px' }} />
                       </td>
-                      <td className="px-3 py-2 text-right" style={{ minWidth: '90px' }}>
+                      <td className="px-2 py-1 text-right" style={{ minWidth: '90px' }}>
                         {line.available_stock === 'ERR' ? (
                           <span className="text-red-500 text-xs" title="Failed to fetch — check console">err</span>
                         ) : line.available_stock !== '' && line.available_stock !== undefined ? (
@@ -579,23 +579,23 @@ export default function CreateJobWork() {
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={line.uom} onChange={(e) => updateLine(idx, 'uom', e.target.value)} placeholder="UOM" className={inputClass} style={{ minWidth: '70px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.0001" min="0" value={line.issue_qty} onChange={(e) => updateLine(idx, 'issue_qty', e.target.value)} required className={`${inputClass} text-right`} style={{ minWidth: '100px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.0001" min="0" value={line.expected_return_qty} onChange={(e) => updateLine(idx, 'expected_return_qty', e.target.value)} className={`${inputClass} text-right`} style={{ minWidth: '100px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateLine(idx, 'rate', e.target.value)} className={`${inputClass} text-right`} style={{ minWidth: '90px' }} />
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-700 font-medium" style={{ minWidth: '100px' }}>{line.amount || '—'}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1 text-right text-slate-700 font-medium" style={{ minWidth: '100px' }}>{line.amount || '—'}</td>
+                      <td className="px-2 py-1">
                         <input type="text" value={line.remarks} onChange={(e) => updateLine(idx, 'remarks', e.target.value)} className={inputClass} style={{ minWidth: '140px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} aria-label="Remove line" title="Remove line" className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
@@ -609,28 +609,28 @@ export default function CreateJobWork() {
 
           {/* Costs */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Costs</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Costs</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
               {!isHidden('freight_charges') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Freight Charges</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Freight Charges</label>
                 <input type="number" step="0.01" min="0" name="freight_charges" value={formData.freight_charges} onChange={handleChange} disabled={isReadOnly('freight_charges')} className={isReadOnly('freight_charges') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('loading_charges') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Loading Charges</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Loading Charges</label>
                 <input type="number" step="0.01" min="0" name="loading_charges" value={formData.loading_charges} onChange={handleChange} disabled={isReadOnly('loading_charges')} className={isReadOnly('loading_charges') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('vendor_processing_charges') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Processing Charges</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Vendor Processing Charges</label>
                 <input type="number" step="0.01" min="0" name="vendor_processing_charges" value={formData.vendor_processing_charges} onChange={handleChange} disabled={isReadOnly('vendor_processing_charges')} className={isReadOnly('vendor_processing_charges') ? lockedInputClass : inputClass} />
               </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Total Cost</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Total Cost</label>
                 <input type="text" value={totalCost ? totalCost.toFixed(2) : '0.00'} readOnly className={`${inputClass} bg-slate-50 font-semibold text-slate-800`} />
               </div>
             </div>
@@ -638,18 +638,18 @@ export default function CreateJobWork() {
 
           {/* Notes */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Notes</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Notes</h3>
             {!isHidden('remarks') && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Remarks / Notes</label>
-              <textarea name="remarks" value={formData.remarks} onChange={handleChange} rows={3} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} />
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Remarks / Notes</label>
+              <textarea name="remarks" value={formData.remarks} onChange={handleChange} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} />
             </div>
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save as Draft'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save as Draft'}</button>
           </div>
           </EditGate>
         </form>

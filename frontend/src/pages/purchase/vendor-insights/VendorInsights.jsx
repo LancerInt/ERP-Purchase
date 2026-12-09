@@ -463,7 +463,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
 
       {/* Payables ledger + buckets */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Card title="Payables" subtitle="Running ledger · reconciles to Tally">
+        <Card title="Payables">
           <div className="grid grid-cols-2 gap-2.5">
             <MiniStat label="Opening" value={ledger ? bal(ledger.opening_balance) : '—'} />
             <MiniStat label="Billed (Cr)" value={ledger ? fmtFull(ledger.current_credit) : '—'} />
@@ -474,7 +474,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
           <p className="text-[11px] text-slate-400 mt-2.5">Outstanding payable · <span className="font-semibold text-orange-700">{fmtRup(outstanding)}</span></p>
         </Card>
 
-        <Card title="Payment Buckets" subtitle="Bills by due date · this period · click a row to see the bills">
+        <Card title="Payment Buckets">
           {subs.length ? (
             <>
               <div className="relative mb-3">
@@ -521,7 +521,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
       {/* The backend's mom_trend is a fixed rolling 12 months — it takes no
           start/end — so this chart does NOT follow the period picker. Say so
           rather than labelling it with a period it doesn't honour. */}
-      <Card title="Purchase Trend" subtitle="Billed vs paid · last 12 months · click a month to filter">
+      <Card title="Purchase Trend">
         {hasTrend ? (
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={trend} margin={{ top: 8, right: 24, bottom: 4, left: 8 }}
@@ -557,7 +557,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
           ) : <p className="text-sm text-slate-400 py-12 text-center">No billed items in {periodLabel}.</p>}
         </Card>
 
-        <Card title="Activity Timeline" subtitle="Most recent transactions">
+        <Card title="Activity Timeline">
           {timeline.length ? (
             <div className="space-y-0">
               {timeline.map((t, i) => {
@@ -594,7 +594,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
 
       {/* Recent bills + payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Card title="Recent Bills" subtitle="Latest vendor bills / credit notes">
+        <Card title="Recent Bills">
           {recentBills.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -622,7 +622,7 @@ function Vendor360({ vendors, vendLoading, company, id, setId, from, to, periodL
           ) : <p className="text-sm text-slate-400 py-8 text-center">No bills in this period.</p>}
         </Card>
 
-        <Card title="Recent Payments" subtitle="Latest payments made">
+        <Card title="Recent Payments">
           {recentPayments.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -934,7 +934,6 @@ export default function VendorInsights() {
     <MainLayout>
       <PageHeader
         title="Vendor Insights"
-        subtitle="360° view of a vendor — purchases, payables & payment history"
         icon={Sparkles}
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Vendor Insights' }]}
         /* company chips now come from the global header filter */

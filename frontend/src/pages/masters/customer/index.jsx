@@ -228,7 +228,6 @@ export default function CustomerList() {
     <MainLayout>
       <PageHeader
         title="Customers"
-        subtitle="Manage customer master records"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Customers' }]}
         actions={{
           ...(canCreate('Customer') ? { right: <TallyImportButton what="parties" partyKind="customer" onDone={refetch} /> } : {}),

@@ -16,8 +16,7 @@ export default function PurchaseTallyImport() {
   return (
     <MainLayout>
       <PageHeader
-        title="Purchase Tally Import"
-        subtitle="Import purchase bills, opening balances, creditors & TDS from a Tally Day Book" />
+        title="Purchase Tally Import" />
 
       <div className="flex gap-5 border-b border-slate-200 mb-4 text-sm">
         <button onClick={() => setTab('import')}

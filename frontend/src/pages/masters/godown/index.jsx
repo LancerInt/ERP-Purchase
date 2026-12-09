@@ -123,7 +123,6 @@ export default function GodownList() {
     <MainLayout>
       <PageHeader
         title="Godowns"
-        subtitle="Manage godown and storage locations"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Godowns' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

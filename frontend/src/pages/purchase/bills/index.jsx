@@ -885,9 +885,6 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
       )}
       <PageHeader
         title={expenseOnly ? 'Expense Bills' : 'Vendor Bills'}
-        subtitle={expenseOnly
-          ? 'Direct & indirect expense bookings (journals / GST journals)'
-          : 'Manage vendor invoices and bills'}
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: expenseOnly ? 'Expense Bills' : 'Bills' }]}
         actions={expenseOnly ? {
           right: (

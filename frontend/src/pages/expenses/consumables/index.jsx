@@ -90,7 +90,6 @@ export default function ConsumablesPage() {
     <MainLayout>
       <PageHeader
         title="Consumables"
-        subtitle="Consumable stock — buy adds, usage reduces"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Consumables' }]}
         actions={{
           right: canCreate('Consumables') ? (

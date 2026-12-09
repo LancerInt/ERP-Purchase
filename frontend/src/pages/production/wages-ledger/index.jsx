@@ -199,7 +199,6 @@ export default function WagesLedgerPage() {
     <MainLayout>
       <PageHeader
         title="Wages Ledger"
-        subtitle="Unified wage report across Production, Packing, and Additional Wages — mirror of the weekly Budjet sheet"
         breadcrumbs={[{ label: 'Production' }, { label: 'Wages Ledger' }]}
       />
 

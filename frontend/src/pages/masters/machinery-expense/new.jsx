@@ -65,13 +65,12 @@ export default function CreateMachineryExpense() {
   };
 
   const inputClass =
-    'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+    'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 
   return (
     <MainLayout>
       <PageHeader
         title="Create Machinery Expense"
-        subtitle="Attach an Expense to a company / warehouse and a category."
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Machinery Expense', href: '/masters/machinery-expense' },
@@ -80,15 +79,15 @@ export default function CreateMachineryExpense() {
       />
 
       <form onSubmit={handleSubmit}>
-        <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+        <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <header className="px-4 sm:px-6 py-4 border-b border-slate-100">
-            <h3 className="text-[15px] sm:text-base font-semibold text-slate-900">Expense details</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Expense details</h3>
           </header>
 
-          <div className="px-4 sm:px-6 py-5 grid grid-cols-2 md:grid-cols-2 gap-3 sm:gap-4">
+          <div className="px-4 sm:px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
               <CustomSelect name="company" value={formData.company} onChange={handleCompanyChange} required className={inputClass}>
                 <option value="">Select…</option>
                 {companies.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -96,7 +95,7 @@ export default function CreateMachineryExpense() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Warehouse <span className="text-red-500">*</span></label>
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Warehouse <span className="text-red-500">*</span></label>
               <CustomSelect
                 name="warehouse" value={formData.warehouse} onChange={handleChange}
                 required disabled={!formData.company}
@@ -107,8 +106,8 @@ export default function CreateMachineryExpense() {
               </CustomSelect>
             </div>
 
-            <div className="col-span-2 md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+            <div className="col-span-1">
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Category</label>
               <CustomSelect name="category" value={formData.category} onChange={handleChange} className={inputClass}>
                 <option value="">{categories.length === 0 ? 'No categories — add via Django admin' : 'Select…'}</option>
                 {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -118,34 +117,34 @@ export default function CreateMachineryExpense() {
               </p>
             </div>
 
-            <div className="col-span-2 md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Expense Name <span className="text-red-500">*</span></label>
+            <div className="col-span-1">
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Expense Name <span className="text-red-500">*</span></label>
               <input
                 type="text" name="name" value={formData.name} onChange={handleChange}
                 required className={inputClass} placeholder="Enter expense name"
               />
             </div>
 
-            <div className="col-span-2 md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
-              <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} className={inputClass} />
+            <div className="col-span-1">
+              <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+              <textarea name="notes" value={formData.notes} onChange={handleChange} className={inputClass} />
             </div>
           </div>
         </div>
 
         <div className="sm:hidden flex gap-2 pt-3 border-t border-slate-200">
           <button type="button" onClick={() => navigate(-1)}
-            className="flex-1 px-4 py-2.5 border border-slate-300 rounded-lg text-sm font-medium text-slate-700">Cancel</button>
+            className="flex-1 px-4 py-2.5 border border-slate-200 rounded text-xs font-medium text-slate-700">Cancel</button>
           <button type="submit" disabled={isSaving}
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
+            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded text-xs font-medium disabled:opacity-50">
             {isSaving ? 'Saving…' : 'Save'}
           </button>
         </div>
-        <div className="hidden sm:flex justify-end gap-3 pt-2">
+        <div className="hidden sm:flex justify-end gap-x-2.5 gap-y-1 pt-2">
           <button type="button" onClick={() => navigate(-1)}
-            className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           <button type="submit" disabled={isSaving}
-            className="px-4 sm:px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+            className="px-4 sm:px-5 py-2 bg-blue-600 text-white rounded text-xs font-medium hover:bg-blue-700 disabled:opacity-50">
             {isSaving ? 'Saving…' : 'Save'}
           </button>
         </div>

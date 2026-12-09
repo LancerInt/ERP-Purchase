@@ -162,7 +162,6 @@ export default function GateRegisterList() {
     <MainLayout>
       <PageHeader
         title="Gate Register"
-        subtitle="Factory gate loading / unloading log — replaces the paper truck register"
         breadcrumbs={[{ label: 'Production' }, { label: 'Gate Register' }]}
         actions={{
           ...(canCreate('Gate Register')

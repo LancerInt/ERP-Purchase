@@ -119,7 +119,6 @@ export default function VendorPaymentAdviceList() {
     <MainLayout>
       <PageHeader
         title="Vendor Payment Advice"
-        subtitle="Manage vendor bills and payment schedules"
         breadcrumbs={[{ label: 'Vendor Payment Advice' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

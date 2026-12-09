@@ -10,10 +10,12 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, ChevronDown, X, Plus, Trash2, Loader2, Receipt, Building2, Check,
-  FileSpreadsheet, FileText, ArrowUp, ArrowDown, Image as ImageIcon,
+  FileSpreadsheet, FileText, ArrowUp, ArrowDown, Image as ImageIcon, Search, Download, Calendar,
 } from 'lucide-react';
 import apiClient from '../../../utils/api.js';
 import TopNav from '../../../components/layout/TopNav.jsx';
+import { useNavLayout } from '../../../hooks/useNavLayout.js';
+import NavLayoutSwitcher from '../../../components/common/NavLayoutSwitcher.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
@@ -33,6 +35,42 @@ const fyWindow = () => {
   return { from: `${y}-04-01`, to: `${y + 1}-03-31`, startYear: y, label: `FY ${y}-${String((y + 1) % 100).padStart(2, '0')}` };
 };
 
+// ── Date range presets (same as Purchase Workspace) ──────────────────
+const _today = new Date();
+const _isoDate = (d) => d.toISOString().slice(0, 10);
+const _fyYear = (d) => d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+const _monthStart = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
+const _monthEnd = (y, m) => _isoDate(new Date(y, m + 1, 0));
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDateShort = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  return `${d.getDate()} ${MONTH_ABBR[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+function buildDatePresets() {
+  const ty = _today.getFullYear(), tm = _today.getMonth();
+  const fy = _fyYear(_today);
+  const presets = [];
+  presets.push({ key: 'fy', label: `FY ${fy}-${String(fy + 1).slice(2)}`, from: `${fy}-04-01`, to: `${fy + 1}-03-31` });
+  presets.push({ key: 'pfy', label: `FY ${fy - 1}-${String(fy).slice(2)}`, from: `${fy - 1}-04-01`, to: `${fy}-03-31` });
+  presets.push({ key: 'cm', label: MONTH_ABBR[tm] + ' ' + ty, from: _monthStart(ty, tm), to: _isoDate(_today) });
+  for (let i = 1; i <= 5; i++) {
+    const d = new Date(ty, tm - i, 1);
+    presets.push({ key: `m${i}`, label: MONTH_ABBR[d.getMonth()] + ' ' + d.getFullYear(), from: _monthStart(d.getFullYear(), d.getMonth()), to: _monthEnd(d.getFullYear(), d.getMonth()) });
+  }
+  const qStarts = [[fy, 3], [fy, 6], [fy, 9], [fy + 1, 0]];
+  const qLabels = ['Q1 (Apr-Jun)', 'Q2 (Jul-Sep)', 'Q3 (Oct-Dec)', 'Q4 (Jan-Mar)'];
+  for (let i = 0; i < 4; i++) {
+    const [qy, qm] = qStarts[i];
+    const qEnd = new Date(qy, qm + 3, 0);
+    if (qEnd <= _today) presets.push({ key: `q${i}`, label: qLabels[i], from: _monthStart(qy, qm), to: _isoDate(qEnd) });
+    else if (new Date(qy, qm, 1) <= _today) presets.push({ key: `q${i}`, label: qLabels[i] + ' (so far)', from: _monthStart(qy, qm), to: _isoDate(_today) });
+  }
+  return presets;
+}
+const DATE_PRESETS = buildDatePresets();
+
 // Grouped sub-nav (dropdowns), mirroring the Purchase Workspace's four groups:
 // Analytics · Payables · Ledgers (the expense analogue of Vendors) · Accounts.
 const NAV_GROUPS = [
@@ -42,16 +80,14 @@ const NAV_GROUPS = [
     { id: 'budget', label: 'Budget vs Actual' },
   ] },
   { title: 'Payables', items: [
-    { id: 'payables', label: 'Outstanding' },
-    { id: 'due', label: 'Due & Overdue' },
+    { id: 'pay_all', label: 'All Payables' },
+    { id: 'pay_week', label: 'This Week' },
+    { id: 'pay_aged', label: 'Overdue Ageing' },
+    { id: 'pay_upcoming', label: 'Upcoming' },
     { id: 'payments', label: 'Payments' },
   ] },
-  { title: 'Ledgers', items: [
-    { id: 'by_ledger', label: 'By Ledger' },
-    { id: 'top_spend', label: 'Top Spend' },
-  ] },
-  { title: 'Accounts', items: [
-    { id: 'register', label: 'Register' },
+{ title: 'Accounts', items: [
+    { id: 'register', label: 'Ledger & By Categories' },
     { id: 'entries', label: 'All Entries' },
   ] },
 ];
@@ -66,7 +102,11 @@ const REASONS = [
 export default function ExpenseWorkspace() {
   const navigate = useNavigate();
   const { company, companies, setCompany } = useGlobalCompany();
+  const { layout: navLayout } = useNavLayout();
+  const isSidebar = navLayout === 'side';
   const fy = useMemo(fyWindow, []);
+
+
   const [section, setSection] = useState('by_cat');
   const [openGroup, setOpenGroup] = useState(null);
   const [view, setView] = useState('all');           // all | DIRECT | INDIRECT
@@ -80,6 +120,20 @@ export default function ExpenseWorkspace() {
   const toggleNav = useCallback(() => {
     setNavOpen((v) => { const n = !v; try { localStorage.setItem('ew-nav-open', n ? '1' : '0'); } catch { /* ignore */ } return n; });
   }, []);
+
+  // Date range filtering (same as Purchase workspace)
+  const [dateFrom, setDateFrom] = useState(fy.from);
+  const [dateTo, setDateTo] = useState(fy.to);
+  const [activePeriod, setActivePeriod] = useState('fy');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [filterGroup, setFilterGroup] = useState('');   // '' | DIRECT | INDIRECT
+  const applyPreset = (p) => { setDateFrom(p.from); setDateTo(p.to); setActivePeriod(p.key); setShowDatePicker(false); };
+  const fyButtons = useMemo(() => DATE_PRESETS.filter(p => p.key === 'fy' || p.key === 'pfy'), []);
+  const periodLabel = useMemo(() => {
+    const p = DATE_PRESETS.find(x => x.key === activePeriod);
+    if (p) return p.label;
+    return `${fmtDateShort(dateFrom)} — ${fmtDateShort(dateTo)}`;
+  }, [activePeriod, dateFrom, dateTo]);
 
   const [loading, setLoading] = useState(true);
   const [erpGroups, setErpGroups] = useState([]);       // from expense-entries/summary
@@ -96,8 +150,9 @@ export default function ExpenseWorkspace() {
 
   const load = useCallback(() => {
     setLoading(true);
-    const p = new URLSearchParams({ from: fy.from, to: fy.to });
+    const p = new URLSearchParams({ from: dateFrom, to: dateTo });
     if (company) p.set('company', company);
+    if (filterGroup) p.set('group_type', filterGroup);
     Promise.all([
       apiClient.get(`/api/purchase/expense-entries/summary/?${p.toString()}`).then((r) => r.data).catch(() => null),
       apiClient.get(`/api/purchase/expense-entries/?${p.toString()}&page_size=200`).then((r) => r.data).catch(() => null),
@@ -106,16 +161,18 @@ export default function ExpenseWorkspace() {
       setEntries(reg?.results || []);
       setLoading(false);
     });
-  }, [company, fy.from, fy.to]);
+  }, [company, dateFrom, dateTo, filterGroup]);
   useEffect(load, [load]);
 
   // Per-section insight data (payables / by-ledger / monthly / top-spend /
   // payments / due / budget-vs-actual).
   const SECTION_EP = {
     top_spend: 'top-spend', by_ledger: 'by-ledger', monthly: 'monthly',
-    payables: 'payables', payments: 'payments-list', due: 'due',
-    budget: 'budget-vs-actual',
+    pay_all: 'payables', pay_week: 'payables', pay_aged: 'payables', pay_upcoming: 'payables',
+    payments: 'payments-list', budget: 'budget-vs-actual',
   };
+  const [payView, setPayView] = useState('bills');       // bills | ledgers
+  const [payLedgerOpen, setPayLedgerOpen] = useState(null);
   const [secData, setSecData] = useState(null);
   const [secLoading, setSecLoading] = useState(false);
   const [secReload, setSecReload] = useState(0);  // bump to refetch after edits
@@ -126,12 +183,13 @@ export default function ExpenseWorkspace() {
     const p = new URLSearchParams();
     if (company) p.set('company', company);
     // Budget vs Actual is FY-scoped (not date-range); others take from/to.
-    if (section === 'budget') p.set('fy_start_year', String(fy.startYear));
-    else { p.set('from', fy.from); p.set('to', fy.to); }
+    if (section === 'budget') p.set('fy_start_year', String(_fyYear(new Date(dateFrom))));
+    else { p.set('from', dateFrom); p.set('to', dateTo); }
+    if (filterGroup) p.set('group_type', filterGroup);
     apiClient.get(`/api/purchase/expense-entries/${ep}/?${p.toString()}`)
       .then((r) => setSecData(r.data)).catch(() => setSecData(null))
       .finally(() => setSecLoading(false));
-  }, [section, company, fy.from, fy.to, fy.startYear, secReload]);
+  }, [section, company, dateFrom, dateTo, filterGroup, secReload]);
 
   // ERP-only tree: {DIRECT,INDIRECT} -> {subs:{[sub]:{sub,value,count}}, value}.
   const merged = useMemo(() => {
@@ -170,26 +228,26 @@ export default function ExpenseWorkspace() {
   const groupsToShow = view === 'all' ? ['DIRECT', 'INDIRECT'] : [view];
 
   const shell = (
-    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px]">
-      {/* Module bar — same top nav as a normal page (launcher, module pages,
-          theme + layout switch, logout). Matches the Purchase workspace. */}
-      <TopNav />
+    <div className="fixed inset-0 z-[60] bg-slate-50 flex flex-col text-[13px]">
+      {/* Module bar — TopNav mode only; in Sidebar mode the main layout
+          already renders the sidebar outside the portal. */}
+      {!isSidebar && <TopNav />}
       {/* Top bar — relative z-50 so its company/profile dropdowns (z-[61]) paint
           above the nav row below (relative z-40) instead of being clipped. */}
       <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition" aria-label="Back">
           <ChevronLeft size={18} />
         </button>
-        {/* min-w-0 (not shrink-0): on a phone the company name truncates so
-            the New button and the close ✕ stay on screen. */}
-        <div className="relative min-w-0 shrink">
-          <button onClick={() => setCompanyMenu((o) => !o)}
-            className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-primary-50/70 transition max-w-full">
-            <div className="w-9 h-9 shrink-0 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-white grid place-items-center font-extrabold text-[13px]">{initials}</div>
+        <div className="relative flex-1 min-w-0">
+          <button type="button" onClick={() => setCompanyMenu((o) => !o)}
+            className="flex items-center gap-2.5 max-w-full rounded-lg px-1.5 py-1 -mx-1.5 odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70 transition">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px]">{initials}</div>
             <div className="min-w-0 text-left">
-              <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1"><span className="truncate">{coName}</span>
-                <ChevronDown size={13} className={`shrink-0 text-slate-400 transition-transform ${companyMenu ? 'rotate-180' : ''}`} /></div>
-              <div className="hidden sm:block text-[10px] text-slate-400 truncate">{fy.label} · Expense workspace</div>
+              <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">
+                {coName}
+                <ChevronDown size={13} className={`text-slate-400 transition-transform ${companyMenu ? 'rotate-180' : ''}`} />
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">{[co?.gstin && `GSTIN: ${co.gstin}`, periodLabel, 'Expense workspace'].filter(Boolean).join(' · ')}</div>
             </div>
           </button>
           {companyMenu && (
@@ -217,21 +275,22 @@ export default function ExpenseWorkspace() {
           <span>Indirect <b className="ml-1 text-violet-600">{fmtC(totals.indirect)}</b></span>
           <span>Total <b className="ml-1 text-primary-600">{fmtC(totals.total)}</b></span>
         </div>
-        <div className="flex-1" />
         <button onClick={() => setDrawer(true)}
           className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-primary-600 text-white text-[12.5px] font-semibold hover:bg-primary-700 transition shrink-0">
           <Plus size={15} /> <span className="hidden sm:inline">New Expense</span><span className="sm:hidden">New</span>
         </button>
-        <button onClick={toggleNav} title={navOpen ? 'Collapse menu' : 'Expand menu'}
-          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-1">
-          <ChevronDown size={18} className={`transition-transform ${navOpen ? '' : '-rotate-90'}`} />
-        </button>
+        {isSidebar && <NavLayoutSwitcher className="hidden sm:inline-flex" />}
+        {!isSidebar && (
+          <button onClick={toggleNav} title={navOpen ? 'Collapse menu' : 'Expand menu'}
+            className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-1">
+            <ChevronDown size={18} className={`transition-transform ${navOpen ? '' : '-rotate-90'}`} />
+          </button>
+        )}
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition" aria-label="Close"><X size={16} /></button>
       </div>
 
-      {/* Collapsed indicator — when the sub-nav is hidden, show the active
-          section + a quick expand, so context isn't lost. */}
-      {!navOpen && (
+      {/* Collapsed indicator — TopNav mode only, when the sub-nav is hidden */}
+      {!isSidebar && !navOpen && (
         <button onClick={toggleNav}
           className="flex items-center gap-2 px-4 py-1 bg-primary-50/60 border-b border-primary-100 text-[11px] font-semibold text-primary-700 hover:bg-primary-50 transition shrink-0">
           <ChevronDown size={13} className="-rotate-90" />
@@ -242,8 +301,8 @@ export default function ExpenseWorkspace() {
         </button>
       )}
 
-      {/* Sub-nav — grouped dropdowns, like the Purchase Workspace. */}
-      {navOpen && (
+      {/* Sub-nav — TopNav mode: grouped dropdowns, like the Purchase Workspace. */}
+      {!isSidebar && navOpen && (
       <nav className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b border-slate-200 shrink-0">
         {NAV_GROUPS.map((g) => {
           const groupActive = SECTION_GROUP[section] === g.title;
@@ -280,40 +339,160 @@ export default function ExpenseWorkspace() {
       </nav>
       )}
 
+      {/* Content header — section title + filters, matching Purchase Workspace */}
+      {(isSidebar || navOpen) && (
+      <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
+        <h2 className="text-base font-bold text-slate-900 shrink-0">{SECTION_LABEL[section]}</h2>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
+          {/* Category (Direct/Indirect) dropdown — global filter */}
+          <select value={filterGroup} onChange={(e) => setFilterGroup(e.target.value)}
+            className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+            <option value="">All Categories</option>
+            <option value="DIRECT">Direct Expenses</option>
+            <option value="INDIRECT">Indirect Expenses</option>
+          </select>
+
+          {/* By Category section — extra inline filters */}
+          {section === 'by_cat' && (
+            <div className="relative">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter ledgers…"
+                className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-[12px] w-48 max-w-[46vw] focus:border-primary-400 focus:ring-1 focus:ring-primary-100" />
+            </div>
+          )}
+
+          {/* FY / Month / More date filters — matching Purchase Workspace */}
+          <div className="relative flex flex-wrap items-center gap-1.5">
+            {fyButtons.map((p) => (
+              <button key={p.key} type="button" onClick={() => applyPreset(p)}
+                className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === p.key ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
+                {p.label}
+              </button>
+            ))}
+            {(() => {
+              const monthPresets = DATE_PRESETS.filter((p) => p.key === 'cm' || p.key.startsWith('m'));
+              const isMonth = activePeriod === 'cm' || String(activePeriod).startsWith('m');
+              return (
+                <select value={isMonth ? activePeriod : ''}
+                  onChange={(e) => { const p = monthPresets.find((x) => x.key === e.target.value); if (p) applyPreset(p); }}
+                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap cursor-pointer focus:outline-none ${isMonth ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
+                  {!isMonth && <option value="" disabled>Month</option>}
+                  {monthPresets.map((p) => <option key={p.key} value={p.key} className="text-slate-700 bg-white">{p.label}</option>)}
+                </select>
+              );
+            })()}
+            <button type="button" onClick={() => setShowDatePicker((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition whitespace-nowrap ${activePeriod === 'custom' || showDatePicker ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400'}`}>
+              <Calendar size={11} /> {activePeriod === 'custom' ? `${fmtDateShort(dateFrom)} — ${fmtDateShort(dateTo)}` : 'More'}
+            </button>
+            {showDatePicker && (
+              <div className="absolute right-0 top-full mt-1 z-30 bg-white rounded-lg border border-slate-200 shadow-lg p-3 w-[340px] max-w-[calc(100vw-24px)]">
+                <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Month</div>
+                <div className="flex flex-wrap gap-1 mb-3">
+                  {DATE_PRESETS.filter((p) => p.key === 'cm' || p.key.startsWith('m')).map((p) => (
+                    <button key={p.key} type="button" onClick={() => applyPreset(p)}
+                      className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Quarter</div>
+                <div className="flex flex-wrap gap-1 mb-3">
+                  {DATE_PRESETS.filter((p) => p.key.startsWith('q')).map((p) => (
+                    <button key={p.key} type="button" onClick={() => applyPreset(p)}
+                      className={`px-2 py-1 rounded text-[10px] font-medium border transition ${activePeriod === p.key ? 'bg-primary-100 text-primary-800 border-primary-300' : 'bg-slate-50 text-slate-600 border-slate-100 hover:border-primary-300'}`}>
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="text-[9px] font-semibold text-primary-700 uppercase tracking-wide mb-1.5">Custom Range</div>
+                <div className="flex items-center gap-2">
+                  <input type="date" defaultValue={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setActivePeriod('custom'); }}
+                    className="border border-slate-200 rounded px-2 py-1 text-xs flex-1" />
+                  <span className="text-xs text-slate-400">to</span>
+                  <input type="date" defaultValue={dateTo} onChange={(e) => { setDateTo(e.target.value); setActivePeriod('custom'); }}
+                    className="border border-slate-200 rounded px-2 py-1 text-xs flex-1" />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      )}
+
       {/* Body */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-[1120px] mx-auto w-full px-4 py-4">
+      <div className="flex flex-1 min-h-0">
+      {/* ── Sidebar mode: vertical nav panel on the left ── */}
+      {isSidebar && (
+        <aside className="w-52 flex-shrink-0 bg-white border-r border-slate-200 overflow-y-auto">
+          <div className="py-2">
+            {NAV_GROUPS.map((g) => {
+              const groupActive = SECTION_GROUP[section] === g.title;
+              return (
+                <div key={g.title} className="mb-1">
+                  <button onClick={() => setOpenGroup(openGroup === g.title ? null : g.title)}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${groupActive ? 'text-primary-700 bg-primary-50/60' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
+                    <span>{g.title}</span>
+                    <ChevronDown size={11} className={`transition-transform ${openGroup === g.title || groupActive ? 'rotate-180' : ''}`} />
+                  </button>
+                  {(openGroup === g.title || groupActive) && (
+                    <div className="py-0.5">
+                      {g.items.map((it) => {
+                        const isActive = section === it.id;
+                        return (
+                          <button key={it.id} onClick={() => { setSection(it.id); setOpenGroup(null); }}
+                            className={`w-full flex items-center gap-2 px-4 py-1.5 text-[12px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold border-r-2 border-primary-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+                            <span className="truncate">{it.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="border-t border-slate-100 px-3 py-2">
+            <NavLayoutSwitcher className="w-full justify-center" />
+          </div>
+        </aside>
+      )}
+      {/* ── Main content ── */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+      <div className="flex-1 overflow-y-auto px-5 py-4">
           {loading ? (
             <div className="flex items-center justify-center py-20 text-slate-400"><Loader2 className="animate-spin mr-2" size={18} /> Loading…</div>
           ) : section === 'by_cat' ? (
-            <ByCategory merged={merged} view={view} setView={setView} q={q} setQ={setQ}
-              openGroups={openGroups} setOpenGroups={setOpenGroups} groupsToShow={groupsToShow} totals={totals} />
+            <ByCategory merged={merged} view={view} q={q}
+              openGroups={openGroups} setOpenGroups={setOpenGroups} groupsToShow={groupsToShow} totals={totals}
+              companyName={coName} period={periodLabel} />
           ) : section === 'entries' ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
               <p className="text-slate-600 mb-3">The full bill-style list, filters and settlement live on the Expense Entries page.</p>
               <button onClick={() => navigate('/expenses/entries')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white text-[13px] font-semibold hover:bg-primary-700">Open Expense Entries</button>
             </div>
           ) : section === 'register' ? (
-            <Register entries={entries} onChanged={load} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
+            <Register entries={entries} onChanged={load} onOpen={(id) => setQuickId(id)} companyName={coName} period={periodLabel} />
           ) : secLoading ? (
             <div className="flex items-center justify-center py-20 text-slate-400"><Loader2 className="animate-spin mr-2" size={18} /> Loading…</div>
           ) : section === 'top_spend' ? (
-            <TopSpend data={secData} onLedger={(l) => navigate(`/expenses/entries?ledger=${encodeURIComponent(l)}`)} companyName={coName} period={fy.label} />
+            <TopSpend data={secData} onLedger={(l) => navigate(`/expenses/entries?ledger=${encodeURIComponent(l)}`)} companyName={coName} period={periodLabel} />
           ) : section === 'by_ledger' ? (
-            <ByLedger data={secData} company={company} from={fy.from} to={fy.to} companyName={coName} period={fy.label} />
+            <ByLedger data={secData} company={company} from={dateFrom} to={dateTo} companyName={coName} period={periodLabel} />
           ) : section === 'monthly' ? (
-            <MonthlyTrend data={secData} companyName={coName} period={fy.label} />
-          ) : section === 'payables' ? (
-            <Payables data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
+            <MonthlyTrend data={secData} companyName={coName} period={periodLabel} />
+          ) : (section === 'pay_all' || section === 'pay_week' || section === 'pay_aged' || section === 'pay_upcoming') ? (
+            <PayablesView section={section} data={secData} onOpen={(id) => setQuickId(id)}
+              companyName={coName} period={periodLabel} payView={payView} setPayView={setPayView}
+              payLedgerOpen={payLedgerOpen} setPayLedgerOpen={setPayLedgerOpen} />
           ) : section === 'payments' ? (
-            <Payments data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
-          ) : section === 'due' ? (
-            <DueOverdue data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={fy.label} />
+            <Payments data={secData} onOpen={(id) => setQuickId(id)} companyName={coName} period={periodLabel} />
           ) : section === 'budget' ? (
             <BudgetVsActual data={secData} company={company} fy={fy}
               onSaved={() => setSecReload((n) => n + 1)} companyName={coName} />
           ) : null}
-        </div>
+      </div>
+      </div>
       </div>
 
       {drawer && (
@@ -336,84 +515,136 @@ export default function ExpenseWorkspace() {
 }
 
 /* ─────────────── By Category tree ─────────────── */
-function ByCategory({ merged, view, setView, q, setQ, openGroups, setOpenGroups, groupsToShow, totals }) {
-  const tile = (k, v, cls) => kpiTile(k, v, cls);
+function ByCategory({ merged, view, q, openGroups, setOpenGroups, groupsToShow, totals, companyName, period }) {
+  const allRows = useMemo(() => {
+    const out = [];
+    groupsToShow.forEach((g) => {
+      const data = merged[g] || { subs: {} };
+      const subsArr = Object.values(data.subs)
+        .filter((s) => s.sub.toLowerCase().includes((q || '').toLowerCase()))
+        .sort((a, b) => (b.value || 0) - (a.value || 0));
+      if (!subsArr.length) return;
+      const tot = subsArr.reduce((s, r) => s + (r.value || 0), 0);
+      out.push({ _group: true, key: g, label: GROUP_LABEL[g], count: subsArr.length, value: tot, subs: subsArr });
+    });
+    return out;
+  }, [merged, groupsToShow, q]);
+
+  const totalCategories = allRows.reduce((s, g) => s + g.count, 0);
+
+  const exportRows = useMemo(() => {
+    const rows = [];
+    allRows.forEach((g) => {
+      g.subs.forEach((r) => {
+        rows.push({ group: g.key === 'DIRECT' ? 'Direct' : 'Indirect', category: r.sub, entries: r.count || 0, amount: r.value || 0 });
+      });
+    });
+    return rows;
+  }, [allRows]);
+  const exportCols = [
+    { field: 'group', header: 'Group' },
+    { field: 'category', header: 'Category' },
+    { field: 'entries', header: 'Entries' },
+    { field: 'amount', header: 'Amount' },
+  ];
+
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-        {tile('Direct', fmt(totals.direct), 'border-l-[3px] border-l-amber-500')}
-        {tile('Indirect', fmt(totals.indirect), 'border-l-[3px] border-l-violet-500')}
-        {tile('Total expense', fmt(totals.total), 'border-l-[3px] border-l-primary-500')}
-        {tile('Groups', '2', '')}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 mb-3">
-        <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-white">
-          {['all', 'DIRECT', 'INDIRECT'].map((v) => (
-            <button key={v} onClick={() => setView(v)}
-              className={`px-3.5 py-1.5 text-[12.5px] font-semibold ${view === v ? 'bg-primary-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
-              {v === 'all' ? 'All' : v === 'DIRECT' ? 'Direct' : 'Indirect'}
-            </button>
-          ))}
-        </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter ledgers…"
-          className="px-3 py-1.5 rounded-lg border border-slate-200 text-[13px] w-52 max-w-[48vw]" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+        <Card label="Direct" value={fmt(totals.direct)} color="text-amber-600" borderColor="border-amber-400" />
+        <Card label="Indirect" value={fmt(totals.indirect)} color="text-violet-600" borderColor="border-violet-400" />
+        <Card label="Total Expense" value={fmt(totals.total)} color="text-primary-600" borderColor="border-primary-400" />
+        <Card label="Categories" value={String(totalCategories)} sub={`${allRows.length} groups`} />
       </div>
 
       <div className="bg-white border border-slate-300 rounded-lg shadow-sm overflow-hidden">
-        <div className="px-3 py-2.5 border-b-2 border-slate-300 bg-slate-100 flex items-center justify-between">
-          <h3 className="font-bold uppercase tracking-wider text-slate-700 text-[10px]">Expenses by Category</h3>
-        </div>
-        {groupsToShow.map((g) => {
-          const data = merged[g] || { subs: {} };
-          const subsArr = Object.values(data.subs)
-            .filter((s) => s.sub.toLowerCase().includes(q.toLowerCase()));
-          if (!subsArr.length) return null;
-          const isD = g === 'DIRECT';
-          const maxV = subsArr.reduce((m, r) => Math.max(m, r.value || 0), 0) || 1;
-          const tot = subsArr.reduce((s, r) => s + (r.value || 0), 0);
-          const open = openGroups[g];
-          return (
-            <div key={g} className="border-t border-slate-100 first:border-t-0">
-              <div role="button" tabIndex={0}
-                onClick={() => setOpenGroups((o) => ({ ...o, [g]: !o[g] }))}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenGroups((o) => ({ ...o, [g]: !o[g] })); } }}
-                className="px-4 py-3.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <ChevronRight size={14} className={`text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`} />
-                  <span className={`w-2.5 h-2.5 rounded-full ${isD ? 'bg-amber-500' : 'bg-violet-500'}`} />
-                  <span className={`font-bold ${isD ? 'text-amber-700' : 'text-violet-700'}`}>{GROUP_LABEL[g]}</span>
-                  <span className="text-[11px] text-slate-400">{subsArr.length} categories</span>
-                </div>
-                <span className="tabular-nums font-bold text-slate-800">{fmt(tot)}</span>
-              </div>
-              {open && (
-                <div className="bg-slate-50/40">
-                  {subsArr.map((r) => {
-                    const pct = ((r.value || 0) / maxV) * 100;
-                    return (
-                      <div key={r.sub} className="px-4 pl-11 py-2.5 border-t border-slate-100/70">
-                        <div className="flex items-center justify-between gap-3 mb-1">
-                          <span className="text-[13px] text-slate-700 truncate">{r.sub}
-                            {r.count ? <span className="text-[11px] text-slate-400"> · {r.count} entries</span> : null}</span>
-                          <span className="tabular-nums font-medium text-slate-800 shrink-0">{fmt(r.value)}</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                          <div className={`h-full rounded-full ${isD ? 'bg-amber-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+        {exportRows.length > 0 && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 bg-slate-50/70">
+            <span className="text-[11px] font-semibold text-slate-500">{totalCategories} categories</span>
+            <TableTools cols={exportCols} data={exportRows} filename="expenses-by-category"
+              title="Expenses by Category" companyName={companyName} period={period}
+              kpis={[
+                { label: 'Direct', value: fmt(totals.direct), tone: 'amber' },
+                { label: 'Indirect', value: fmt(totals.indirect), tone: 'violet' },
+                { label: 'Total Expense', value: fmt(totals.total), tone: 'primary' },
+                { label: 'Categories', value: String(totalCategories), tone: 'indigo' },
+              ]}
+              chartSpec={{ labelField: 'category', valueField: 'amount' }} />
+          </div>
+        )}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[500px] border-collapse">
+            <thead>
+              <tr>
+                <th className="sticky top-0 z-10 w-8 bg-primary-50 border-b-2 border-slate-300" />
+                <th className="text-left sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 border-b-2 border-slate-300">Category</th>
+                <th className="text-right sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 border-b-2 border-slate-300 border-l border-primary-100">Entries</th>
+                <th className="text-right sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 border-b-2 border-slate-300 border-l border-primary-100">Amount</th>
+                <th className="sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 border-b-2 border-slate-300 border-l border-primary-100 w-[180px]">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allRows.map((g) => {
+                const isD = g.key === 'DIRECT';
+                const open = openGroups[g.key];
+                const maxV = g.subs.reduce((m, r) => Math.max(m, r.value || 0), 0) || 1;
+                return (
+                  <Fragment key={g.key}>
+                    <tr onClick={() => setOpenGroups((o) => ({ ...o, [g.key]: !o[g.key] }))}
+                      className="cursor-pointer hover:bg-primary-50/70 bg-slate-50/60 border-b border-slate-200">
+                      <td className="w-8 px-1 py-2 text-center text-slate-400">
+                        <ChevronDown size={13} className={`inline transition-transform ${open ? '' : '-rotate-90'}`} />
+                      </td>
+                      <td className="px-3 py-2 text-[12px] font-bold">
+                        <span className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${isD ? 'bg-amber-500' : 'bg-violet-500'}`} />
+                          <span className={isD ? 'text-amber-700' : 'text-violet-700'}>{g.label}</span>
+                          <span className="text-[10px] text-slate-400 font-medium">{g.count} categories</span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-[11px] font-semibold tabular-nums text-slate-600 border-l border-slate-100">
+                        {g.subs.reduce((s, r) => s + (r.count || 0), 0)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[12px] font-bold tabular-nums text-slate-900 border-l border-slate-100">{fmt(g.value)}</td>
+                      <td className="px-3 py-2 border-l border-slate-100" />
+                    </tr>
+                    {open && g.subs.map((r, i) => {
+                      const pct = ((r.value || 0) / maxV) * 100;
+                      return (
+                        <tr key={r.sub} className={`transition-colors duration-150 ${i % 2 ? 'bg-primary-50/40' : 'bg-white'} hover:bg-primary-50`}>
+                          <td className="w-8 border-b border-slate-100" />
+                          <td className="px-3 pl-10 py-1.5 text-[11px] text-slate-700 border-b border-slate-100">{r.sub}</td>
+                          <td className="px-3 py-1.5 text-right text-[11px] tabular-nums font-semibold text-slate-600 border-b border-slate-100 border-l border-slate-100">{r.count || '—'}</td>
+                          <td className="px-3 py-1.5 text-right text-[11px] tabular-nums font-semibold text-slate-800 border-b border-slate-100 border-l border-slate-100">{fmt(r.value)}</td>
+                          <td className="px-3 py-1.5 border-b border-slate-100 border-l border-slate-100">
+                            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div className={`h-full rounded-full ${isD ? 'bg-amber-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </Fragment>
+                );
+              })}
+              {allRows.length === 0 && (
+                <tr><td colSpan={5} className="text-center py-10 text-slate-400 text-[12px]">No expense categories found.</td></tr>
               )}
-            </div>
-          );
-        })}
-        <p className="text-[11px] text-slate-400 px-4 py-3 border-t border-slate-100">
-          Direct &amp; Indirect expense groups, split by ledger / sub-category, from expense entries recorded in the ERP.
-        </p>
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
+  );
+}
+
+function Card({ label, value, sub, color, borderColor }) {
+  return (
+    <div className={`bg-white border border-slate-300 rounded-lg px-3 py-2.5 shadow-sm ${borderColor ? `border-l-[3px] ${borderColor}` : ''}`}>
+      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-600">{label}</div>
+      <div className={`text-lg font-extrabold tabular-nums mt-0.5 ${color || 'text-slate-900'}`}>{value}</div>
+      {sub && <div className="text-[10px] font-medium text-slate-500 mt-0.5">{sub}</div>}
+    </div>
   );
 }
 
@@ -424,12 +655,13 @@ function Register({ entries, onChanged, onOpen, companyName, period }) {
       .then(() => { toast.success(label); onChanged(); })
       .catch((e) => toast.error(getApiErrorMessage(e)));
   };
-  const rows = (entries || []).map((e) => ({ ...e, __sort: { entry_no: e.entry_no, expense_date: e.expense_date, ledger_name: e.ledger_name, group_type: e.group_type, amount: Number(e.amount), status: e.status } }));
+  const rows = (entries || []).map((e) => ({ ...e, __sort: { entry_no: e.entry_no, expense_date: e.expense_date, ledger_name: e.ledger_name, sub_category: e.sub_category || '', group_type: e.group_type, amount: Number(e.amount), status: e.status } }));
   if (!rows.length) return <Empty msg="No expense entries yet. Click New Expense to add one." />;
   const cols = [
     { field: 'entry_no', header: 'Entry', cell: (e) => <span className="font-semibold text-slate-800">{e.entry_no}</span> },
     { field: 'expense_date', header: 'Date', cell: (e) => <span className="text-slate-600">{e.expense_date}</span> },
     { field: 'ledger_name', header: 'Ledger', cell: (e) => <span className="text-slate-700">{e.ledger_name}</span> },
+    { field: 'sub_category', header: 'Category', cell: (e) => <span className="text-slate-600">{e.sub_category || '—'}</span> },
     { field: 'group_type', header: 'Group', cell: (e) => (
       <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${e.group_type === 'DIRECT' ? 'text-amber-600' : 'text-violet-600'}`}>
         <span className={`w-2 h-2 rounded-full ${e.group_type === 'DIRECT' ? 'bg-amber-500' : 'bg-violet-500'}`} />{e.group_display}</span>
@@ -578,9 +810,268 @@ function AttachmentCell({ has, onView }) {
     </button>
   );
 }
-// Export toolbar — Excel (shared util) + PDF (styled print window). Same place
-// and look as the Purchase Workspace's TableExport.
-function TableTools({ cols, data, filename, title, companyName, period }) {
+// ── PDF report builder (same as Purchase Workspace) ───────────────────
+const _esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const _INDIGO_SHADES = ['#4f46e5', '#6366f1', '#818cf8', '#a5b4fc', '#c7d2fe', '#4338ca', '#3730a3', '#6d28d9'];
+const _PIE_COLORS = ['#4f46e5', '#059669', '#d97706', '#dc2626', '#0284c7', '#7c3aed', '#94a3b8'];
+
+function parseNum(s) {
+  if (s == null) return 0;
+  if (typeof s === 'number') return s;
+  const str = String(s).trim();
+  const m = str.replace(/[₹,\s%]/g, '').match(/^(-?[\d.]+)\s*(cr|l|k)?/i);
+  if (!m) return 0;
+  let n = parseFloat(m[1]) || 0;
+  const suf = (m[2] || '').toLowerCase();
+  if (suf === 'cr') n *= 1e7; else if (suf === 'l') n *= 1e5; else if (suf === 'k') n *= 1e3;
+  return n;
+}
+function chartNum(n) {
+  const a = Math.abs(n);
+  if (a >= 1e7) return `₹${(n / 1e7).toFixed(1)}Cr`;
+  if (a >= 1e5) return `₹${(n / 1e5).toFixed(1)}L`;
+  if (a >= 1e3) return `₹${(n / 1e3).toFixed(0)}K`;
+  return n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+function buildChartSvg(points, chartType) {
+  const pts = points.filter(p => p && isFinite(p.value)).slice();
+  if (!pts.length) return '';
+  const trunc = (s) => { s = String(s || ''); return s.length > 14 ? s.slice(0, 13) + '…' : s; };
+
+  if (chartType === 'pie') {
+    const sorted = [...pts].sort((a, b) => b.value - a.value);
+    const top = sorted.slice(0, 6);
+    const restV = sorted.slice(6).reduce((s, p) => s + p.value, 0);
+    const slices = restV > 0 ? [...top, { label: 'Others', value: restV }] : top;
+    const total = slices.reduce((s, p) => s + p.value, 0) || 1;
+    let a0 = -Math.PI / 2; const cx = 95, cy = 95, r = 80;
+    const arcs = slices.map((p, i) => {
+      const frac = p.value / total; const a1 = a0 + frac * 2 * Math.PI;
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+      const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      const large = frac > 0.5 ? 1 : 0;
+      const d = `M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z`;
+      a0 = a1;
+      return `<path d="${d}" fill="${_PIE_COLORS[i % _PIE_COLORS.length]}" stroke="#fff" stroke-width="1"/>`;
+    }).join('');
+    const legend = slices.map((p, i) => `
+      <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#334155;margin:2px 0">
+        <span style="width:9px;height:9px;border-radius:2px;background:${_PIE_COLORS[i % _PIE_COLORS.length]};display:inline-block"></span>
+        ${_esc(trunc(p.label))} · ${((p.value / total) * 100).toFixed(0)}%
+      </div>`).join('');
+    return `<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+      <svg viewBox="0 0 190 190" width="190" height="190">${arcs}</svg>
+      <div>${legend}</div></div>`;
+  }
+
+  const data = (chartType === 'bar' ? [...pts].sort((a, b) => b.value - a.value) : pts).slice(0, chartType === 'bar' ? 8 : 24);
+  const max = Math.max(1, ...data.map(p => p.value));
+  const W = 560, H = 170, padB = 34, padL = 8, padT = 16, plotH = H - padB - padT;
+  const axis = `<line x1="${padL}" y1="${H - padB}" x2="${W - 8}" y2="${H - padB}" stroke="#cbd5e1"/>`;
+
+  if (chartType === 'line') {
+    const n = data.length; const step = (W - padL - 16) / Math.max(1, n - 1);
+    const pxy = data.map((p, i) => [padL + i * step, padT + plotH - (p.value / max) * plotH]);
+    const poly = pxy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const dots = pxy.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#4f46e5"/>`).join('');
+    const labels = data.map((p, i) => `<text x="${(padL + i * step).toFixed(1)}" y="${H - padB + 12}" font-size="7" fill="#64748b" text-anchor="middle">${_esc(trunc(p.label))}</text>`).join('');
+    const grid = [0.25, 0.5, 0.75, 1].map(f => `<line x1="${padL}" y1="${(padT + plotH - f * plotH).toFixed(1)}" x2="${W - 8}" y2="${(padT + plotH - f * plotH).toFixed(1)}" stroke="#eef2f7"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" font-family="Inter,Arial,sans-serif">${grid}${axis}
+      <polyline points="${poly}" fill="none" stroke="#4f46e5" stroke-width="2"/>${dots}${labels}</svg>`;
+  }
+
+  const n = data.length; const gap = 10; const bw = Math.max(8, (W - padL - 16 - gap * n) / n);
+  const bars = data.map((p, i) => {
+    const h = (p.value / max) * plotH; const x = padL + i * (bw + gap); const y = padT + plotH - h;
+    const lbl = i < 3 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">${chartNum(p.value)}</text>` : '';
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="3" fill="${_INDIGO_SHADES[i % _INDIGO_SHADES.length]}"/>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H - padB + 12}" font-size="7" fill="#64748b" text-anchor="middle">${_esc(trunc(p.label))}</text>${lbl}`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" font-family="Inter,Arial,sans-serif">${axis}${bars}</svg>`;
+}
+
+function buildReportHtml(opts) {
+  const {
+    title, metaLines = [], cols, data, landscape, content = 'everything',
+    chartType = 'bar', kpis = [], chartSpec, showBanner = true, showTotals = true,
+    companyName = '', initials = 'SB',
+  } = opts;
+  const esc = _esc;
+  const firstField = cols[0]?.field;
+  const isParent = (r) => firstField != null && !/^\s/.test(String(r[firstField] ?? ''));
+  const hasNesting = data.some(r => firstField != null && /^\s/.test(String(r[firstField] ?? '')));
+
+  const wantSummary = content === 'summary_table' || content === 'everything';
+  const wantChart = (content === 'table_chart' || content === 'everything') && !!chartSpec;
+
+  const toneColor = { indigo: '#4f46e5', emerald: '#059669', amber: '#d97706', rose: '#dc2626', violet: '#7c3aed', primary: '#4f46e5' };
+  const kpiHtml = (wantSummary && kpis.length) ? `<div class="kpis">${kpis.map(k => {
+    const c = toneColor[k.tone] || '#4f46e5';
+    return `<div class="kpi" style="border-top-color:${c}"><div class="k">${esc(k.label)}</div><div class="v" style="color:${c}">${esc(k.value)}</div></div>`;
+  }).join('')}</div>` : '';
+
+  let chartHtml = '';
+  if (wantChart) {
+    const src = hasNesting ? data.filter(isParent) : data;
+    const points = src
+      .filter(r => !/^total/i.test(String(r[firstField] ?? '').trim()))
+      .map(r => ({ label: String(r[chartSpec.labelField] ?? ''), value: parseNum(r[chartSpec.valueField]) }))
+      .filter(p => p.value > 0);
+    const svg = buildChartSvg(points, chartType);
+    if (svg) {
+      const lblHdr = (cols.find(c => c.field === chartSpec.labelField)?.header) || 'Item';
+      const valHdr = (cols.find(c => c.field === chartSpec.valueField)?.header) || 'Value';
+      chartHtml = `<p class="sec">${esc(lblHdr)} by ${esc(valHdr)}</p><div class="chart">${svg}</div>`;
+    }
+  }
+
+  const thead = `<tr>${cols.map((c, i) => `<th style="text-align:${i === 0 ? 'left' : 'right'}">${esc(c.header)}</th>`).join('')}</tr>`;
+  const lastIsTotal = showTotals && data.length && /^total/i.test(String(data[data.length - 1][firstField] ?? '').trim());
+  const tbody = data.map((r, ri) => {
+    const cls = [];
+    if (hasNesting && isParent(r)) cls.push('parent');
+    if (lastIsTotal && ri === data.length - 1) cls.push('total');
+    return `<tr${cls.length ? ` class="${cls.join(' ')}"` : ''}>${cols.map((c, i) => {
+      let v = esc(r[c.field]);
+      if (i === 0) v = v.replace(/^ +/, (m) => '&nbsp;'.repeat(m.length));
+      return `<td style="text-align:${i === 0 ? 'left' : 'right'}">${v}</td>`;
+    }).join('')}</tr>`;
+  }).join('');
+
+  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const metaRight = (showBanner ? metaLines : []).concat(`Generated ${today}`).map(esc).join('<br>');
+
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><meta charset="utf-8">
+  <style>
+    @page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:0}
+    *{box-sizing:border-box}
+    body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:0}
+    .wrap{padding:14mm 12mm}
+    .rhead{background:linear-gradient(100deg,#4f46e5,#6366f1);color:#fff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;margin:-14mm -12mm 16px}
+    .rhead .l{display:flex;align-items:center;gap:12px}
+    .logo{width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+    .co{font-size:15px;font-weight:800}.rt{font-size:11px;color:#c7d2fe;margin-top:1px}
+    .rhead .meta{text-align:right;font-size:10px;color:#c7d2fe;line-height:1.5}
+    .kpis{display:flex;gap:10px;margin-bottom:16px}
+    .kpi{flex:1;border:1px solid #e2e8f0;border-radius:9px;padding:9px 11px;border-top:3px solid #4f46e5}
+    .kpi .k{font-size:8.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+    .kpi .v{font-size:15px;font-weight:800;margin-top:2px}
+    .sec{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#4f46e5;margin:0 0 8px}
+    .chart{border:1px solid #e2e8f0;border-radius:9px;padding:12px;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;font-size:10.5px}
+    th{background:#eef2ff;color:#3730a3;padding:6px 8px;border:1px solid #e2e8f0;font-size:8.5px;text-transform:uppercase;letter-spacing:.03em}
+    td{padding:5px 8px;border:1px solid #eef2f7}
+    tbody tr:nth-child(even) td{background:#f8fafc}
+    tbody tr.parent td{font-weight:800;background:#eef2ff}
+    tbody tr.total td{font-weight:800;background:#f1f5f9;border-top:2px solid #cbd5e1}
+    .rfoot{margin-top:14px;padding-top:8px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:9px;display:flex;justify-content:space-between}
+  </style></head>
+  <body><div class="wrap">
+    <div class="rhead"><div class="l"><div class="logo">${esc(initials)}</div>
+      <div><div class="co">${esc(companyName || 'Company')}</div><div class="rt">${esc(title)}</div></div></div>
+      <div class="meta">${metaRight}</div></div>
+    ${wantSummary ? '<p class="sec">Summary</p>' : ''}${kpiHtml}
+    ${chartHtml}
+    <p class="sec">Details</p>
+    <table><thead>${thead}</thead><tbody>${tbody}</tbody></table>
+    <div class="rfoot"><span>Lancer ERP · Expense Analytics</span><span>${esc(companyName)}</span></div>
+  </div><script>window.onload=function(){window.print();}<\/script></body></html>`);
+  w.document.close();
+}
+
+function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
+  const [content, setContent] = useState(canChart ? 'everything' : 'summary_table');
+  const [chartType, setChartType] = useState('bar');
+  const [showBanner, setShowBanner] = useState(true);
+  const [showTotals, setShowTotals] = useState(true);
+  const [landscape, setLandscape] = useState(!!defaults.landscape);
+  useEffect(() => {
+    if (open) {
+      setContent(canChart ? 'everything' : 'summary_table');
+      setChartType('bar'); setShowBanner(true); setShowTotals(true); setLandscape(!!defaults.landscape);
+    }
+  }, [open, canChart, defaults.landscape]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+
+  const wantsChart = content === 'table_chart' || content === 'everything';
+  const OPTS = [
+    { v: 'table', d: 'Table only', s: 'Just the data, formatted' },
+    { v: 'summary_table', d: 'Summary + table', s: 'KPI tiles on top' },
+    ...(canChart ? [{ v: 'table_chart', d: 'Table + chart', s: 'Chart drawn from the data' }] : []),
+    ...(canChart ? [{ v: 'everything', d: 'Everything', s: 'Summary · chart · table' }] : []),
+  ];
+  const Toggle = ({ label, on, set }) => (
+    <div className="flex items-center justify-between text-[12px] text-slate-600 py-0.5">
+      <span>{label}</span>
+      <button type="button" onClick={() => set(v => !v)}
+        className={`w-[34px] h-[19px] rounded-full relative transition ${on ? 'bg-primary-600' : 'bg-slate-300'}`}>
+        <span className={`absolute top-0.5 w-[15px] h-[15px] rounded-full bg-white transition-all ${on ? 'left-[17px]' : 'left-0.5'}`} />
+      </button>
+    </div>
+  );
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-slate-900/50" />
+      <div className="relative w-full max-w-[340px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <span className="text-[13px] font-extrabold text-slate-900">Build report</span>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700"><X size={16} /></button>
+        </div>
+        <div className="px-4 py-3.5 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Include</p>
+            {OPTS.map(o => (
+              <button key={o.v} type="button" onClick={() => setContent(o.v)}
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border text-left mb-1.5 transition ${content === o.v ? 'border-primary-500 bg-primary-50' : 'border-slate-200 hover:border-primary-300'}`}>
+                <span className={`w-3.5 h-3.5 rounded-full border-2 flex-shrink-0 relative ${content === o.v ? 'border-primary-600' : 'border-slate-300'}`}>
+                  {content === o.v && <span className="absolute inset-0.5 rounded-full bg-primary-600" />}
+                </span>
+                <span><span className="block text-[12.5px] font-semibold text-slate-800">{o.d}</span><span className="block text-[10.5px] text-slate-400">{o.s}</span></span>
+              </button>
+            ))}
+          </div>
+          {canChart && wantsChart && (
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Chart type</p>
+              <div className="flex gap-1.5">
+                {['bar', 'line', 'pie'].map(t => (
+                  <button key={t} type="button" onClick={() => setChartType(t)}
+                    className={`text-[11.5px] font-bold rounded-lg px-3 py-1.5 border capitalize transition ${chartType === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200 hover:border-primary-300'}`}>{t}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Options</p>
+            <Toggle label="Company · period banner" on={showBanner} set={setShowBanner} />
+            <Toggle label="Totals row" on={showTotals} set={setShowTotals} />
+            <Toggle label="Landscape" on={landscape} set={setLandscape} />
+          </div>
+        </div>
+        <div className="px-4 py-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="text-[12.5px] font-bold rounded-lg px-3.5 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="button" onClick={() => { onGenerate({ content, chartType, showBanner, showTotals, landscape }); onClose(); }}
+            className="text-[12.5px] font-bold rounded-lg px-3.5 py-2 bg-primary-600 text-white hover:bg-primary-700">Preview &amp; download</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// Export toolbar — Excel + styled PDF report (same as Purchase Workspace).
+function TableTools({ cols, data, filename, title, companyName, period, kpis, chartSpec, initials }) {
+  const [dlgOpen, setDlgOpen] = useState(false);
   if (!data || !data.length) return null;
   const xlCols = cols.map((c) => ({ field: c.field, header: c.header }));
   const rows = data.map((r) => {
@@ -588,32 +1079,21 @@ function TableTools({ cols, data, filename, title, companyName, period }) {
     cols.forEach((c) => { o[c.field] = c.exportVal ? c.exportVal(r) : r[c.field]; });
     return o;
   });
+  const canChart = !!chartSpec;
   const btn = 'text-[11px] font-semibold rounded-md px-2.5 py-1 border inline-flex items-center gap-1 transition';
-  const toPdf = () => {
-    const w = window.open('', '_blank');
-    if (!w) { toast.error('Allow pop-ups to export PDF.'); return; }
-    const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    const ths = cols.map((c) => `<th style="text-align:${c.align === 'right' ? 'right' : 'left'}">${esc(c.header)}</th>`).join('');
-    const trs = rows.map((r) => '<tr>' + cols.map((c) => `<td style="text-align:${c.align === 'right' ? 'right' : 'left'}">${esc(r[c.field])}</td>`).join('') + '</tr>').join('');
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-      <style>body{font-family:Inter,Arial,sans-serif;color:#1a2420;margin:28px}
-      h1{font-size:18px;margin:0 0 2px}.meta{color:#64736d;font-size:12px;margin-bottom:16px}
-      table{width:100%;border-collapse:collapse;font-size:11px}
-      th{background:#eef2f1;text-transform:uppercase;font-size:9px;letter-spacing:.5px;color:#334155;padding:7px 8px;border-bottom:2px solid #cbd5e1}
-      td{padding:6px 8px;border-bottom:1px solid #e9eef0}
-      tbody tr:nth-child(even){background:#f7faf9}</style></head>
-      <body><h1>${esc(title)}</h1><div class="meta">${esc(companyName || '')} · ${esc(period || '')}</div>
-      <table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
-      <script>window.onload=function(){window.print();}<\/script></body></html>`);
-    w.document.close();
-  };
   return (
     <div className="flex items-center gap-2">
       <button type="button" title="Download Excel"
         onClick={() => exportToExcel(rows, xlCols, filename, 'Sheet1', null, [title, `${companyName || ''} · ${period || ''}`])}
         className={`${btn} border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50`}><FileSpreadsheet size={12} /> Excel</button>
-      <button type="button" title="Export PDF" onClick={toPdf}
+      <button type="button" title="Build report (PDF)" onClick={() => setDlgOpen(true)}
         className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-primary-400 hover:text-primary-700`}><FileText size={12} /> PDF</button>
+      <ReportDialog open={dlgOpen} onClose={() => setDlgOpen(false)} canChart={canChart}
+        onGenerate={(opts) => buildReportHtml({
+          ...opts, title, cols, data: rows, companyName,
+          initials: initials || (companyName || 'CO').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+          metaLines: [period || ''], kpis: kpis || [], chartSpec,
+        })} />
     </div>
   );
 }
@@ -636,7 +1116,7 @@ function useSort(data, initial = null) {
 }
 
 // Full table: sortable headers, optional expandable rows, same ERP format.
-function Table({ cols, data, filename, title, companyName, period, rowKey, onRowClick, expandRender, initialSort }) {
+function Table({ cols, data, filename, title, companyName, period, rowKey, onRowClick, expandRender, initialSort, kpis, chartSpec }) {
   const { sorted, sort, onSort } = useSort(data || [], initialSort);
   const [open, setOpen] = useState({});
   const hasExpand = !!expandRender;
@@ -645,7 +1125,7 @@ function Table({ cols, data, filename, title, companyName, period, rowKey, onRow
       {filename && (
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 bg-slate-50/70">
           <span className="text-[11px] font-semibold text-slate-500">{(data || []).length} rows</span>
-          <TableTools cols={cols} data={sorted} filename={filename} title={title} companyName={companyName} period={period} />
+          <TableTools cols={cols} data={sorted} filename={filename} title={title} companyName={companyName} period={period} kpis={kpis} chartSpec={chartSpec} />
         </div>
       )}
       <div className="overflow-x-auto">
@@ -729,13 +1209,15 @@ function TopSpend({ data, onLedger, companyName, period }) {
   ];
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-        {kpiTile('Total spend', fmt(data.grand_total), 'border-l-[3px] border-l-primary-500')}
-        {kpiTile('Top ledger', rows[0] ? rows[0].ledger_name : '—')}
-        {kpiTile('Top share', rows[0] ? `${rows[0].share}%` : '—')}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+        <Card label="Total Spend" value={fmt(data.grand_total)} color="text-primary-600" borderColor="border-primary-400" />
+        <Card label="Top Ledger" value={rows[0] ? rows[0].ledger_name : '—'} />
+        <Card label="Top Share" value={rows[0] ? `${rows[0].share}%` : '—'} />
       </div>
       <Table cols={cols} data={rows} rowKey={(r) => r.ledger_name} onRowClick={(r) => onLedger(r.ledger_name)}
-        initialSort={{ key: 'total', dir: 'desc' }} filename="top-spend" title="Top Spend" companyName={companyName} period={period} />
+        initialSort={{ key: 'total', dir: 'desc' }} filename="top-spend" title="Top Spend" companyName={companyName} period={period}
+        kpis={[{ label: 'Total Spend', value: fmt(data.grand_total), tone: 'primary' }, { label: 'Top Ledger', value: rows[0]?.ledger_name || '—' }, { label: 'Top Share', value: rows[0] ? `${rows[0].share}%` : '—' }]}
+        chartSpec={{ labelField: 'ledger_name', valueField: 'total' }} />
     </>
   );
 }
@@ -806,32 +1288,260 @@ function MonthlyTrend({ data, companyName, period }) {
   return <Table cols={cols} data={rows} rowKey={(r) => r.month} filename="monthly-trend" title="Monthly Expense Trend" companyName={companyName} period={period} />;
 }
 
-/* Payables — outstanding + ageing. */
-function Payables({ data, onOpen, companyName, period }) {
-  const ageing = data?.ageing || {};
-  const rows2 = (data?.rows || []).map((r) => ({ ...r, __sort: { entry_no: r.entry_no, ledger_name: r.ledger_name, expense_date: r.expense_date, outstanding: r.outstanding, age_days: r.age_days } }));
-  if (!rows2.length) return <Empty msg="Nothing outstanding — all expenses are settled." />;
-  const payCols = [
-    { field: 'entry_no', header: 'Entry', cell: (r) => <span className="font-semibold text-slate-800">{r.entry_no}</span> },
-    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="text-slate-700">{r.ledger_name}</span> },
-    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
-    { field: 'expense_date', header: 'Date', cell: (r) => <span className="text-slate-500">{r.expense_date}</span> },
-    { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className="text-rose-600">{fmt(r.outstanding)}</span>, exportVal: (r) => r.outstanding },
-    { field: 'age_days', header: 'Age', cell: (r) => <span className={`text-[11px] font-semibold ${r.bucket === '90+' ? 'text-amber-600' : 'text-slate-500'}`}>{r.age_days}d</span>, exportVal: (r) => r.age_days },
-    { field: 'attachment', header: 'Attachment', sortable: false, exportVal: (r) => (r.attachment ? 'yes' : ''), cell: (r) => <AttachmentCell has={!!r.attachment} onView={() => onOpen(r.id)} /> },
-  ];
+/* ─────────────── Payables — This Week / Overdue Ageing / Upcoming ─────────────── */
+const AGE_BANDS = [[0, 30, '0-30'], [31, 60, '31-60'], [61, 90, '61-90'], [91, Infinity, '90+']];
+const bandOf = (days) => (AGE_BANDS.find(([lo, hi]) => days >= lo && days <= hi) || AGE_BANDS[0])[2];
+
+function PayViewToggle({ value, onChange }) {
   return (
-    <>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
-        {kpiTile('Outstanding', fmt(data.total_outstanding), 'border-l-[3px] border-l-rose-500')}
-        {kpiTile('0–30 days', fmt(ageing['0-30']))}
-        {kpiTile('31–60', fmt(ageing['31-60']))}
-        {kpiTile('61–90', fmt(ageing['61-90']))}
-        {kpiTile('90+', fmt(ageing['90+']), 'border-l-[3px] border-l-amber-500')}
+    <div className="inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5 h-[30px]">
+      {[['bills', 'Bill-wise'], ['ledgers', 'Ledger-wise']].map(([k, lbl]) => (
+        <button key={k} type="button" onClick={() => onChange(k)}
+          className={`px-2.5 text-[12px] font-semibold rounded leading-none transition ${value === k ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          {lbl}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PayLedgerTable({ ledgers, variant, openKey, onToggle, onOpen, emptyText }) {
+  const isUp = variant === 'upcoming';
+  const isAged = variant === 'aged';
+  const extraHead = isAged ? <><th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Worst Late</th><th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Band</th></>
+    : isUp ? <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Due In</th>
+    : <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Status</th>;
+  const colSpan = 3 + (isAged ? 2 : 1) + 1;
+  return (
+    <table className="w-full">
+      <thead className="bg-primary-50 sticky top-0"><tr>
+        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Ledger</th>
+        <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Entries</th>
+        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Earliest Due</th>
+        {extraHead}
+        <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Outstanding</th>
+      </tr></thead>
+      <tbody>
+        {ledgers.map((v, i) => {
+          const key = v.ledger_name;
+          const open = openKey === key;
+          return (
+            <Fragment key={i}>
+              <tr onClick={() => onToggle(open ? null : key)}
+                className={`cursor-pointer hover:bg-primary-50/70 ${open ? 'bg-primary-50' : 'odd:bg-white even:bg-primary-50/40'}`}>
+                <td className="px-2 py-1.5 text-[11px] font-bold text-slate-800">
+                  <ChevronDown size={12} className={`inline-block mr-1 text-slate-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+                  {v.ledger_name}
+                </td>
+                <td className="px-2 py-1.5 text-[11px] text-right text-slate-600">{v.count}</td>
+                <td className="px-2 py-1.5 text-[11px] text-slate-800">{v.earliestDue || '—'}</td>
+                {isAged && <td className="px-2 py-1.5 text-[11px] text-right text-red-600">{v.worstLate}d</td>}
+                {isAged && <td className="px-2 py-1.5 text-[11px]"><span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700">{bandOf(v.worstLate)}</span></td>}
+                {isUp && <td className="px-2 py-1.5 text-[11px] text-right text-emerald-600">in {v.soonestDueIn}d</td>}
+                {(variant === 'week' || variant === 'all') && <td className="px-2 py-1.5 text-[11px]"><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${v.hasOverdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{v.hasOverdue ? 'OVERDUE' : 'DUE'}</span></td>}
+                <td className="px-2 py-1.5 text-[11px] text-right font-bold text-red-600">{fmt(v.amt)}</td>
+              </tr>
+              {open && (
+                <tr><td colSpan={colSpan} className="bg-slate-50 border-t border-slate-200 px-3 py-2">
+                  <div className="bg-white rounded-md border border-slate-200 overflow-auto max-h-[50vh]">
+                    <table className="w-full min-w-[520px]">
+                      <thead className="bg-primary-50"><tr>
+                        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Entry</th>
+                        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Date</th>
+                        <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Days</th>
+                        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Category</th>
+                        <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Outstanding</th>
+                        <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Attachment</th>
+                      </tr></thead>
+                      <tbody>
+                        {v.entries.map((e, ei) => (
+                          <tr key={ei} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70 cursor-pointer" onClick={() => onOpen(e.id)}>
+                            <td className="px-2 py-1.5 text-[11px] font-semibold text-primary-700 hover:underline">{e.entry_no}</td>
+                            <td className="px-2 py-1.5 text-[11px] text-slate-800">{e.expense_date}</td>
+                            <td className="px-2 py-1.5 text-[11px] text-right"><span className={e.age_days > 90 ? 'text-red-600 font-semibold' : 'text-slate-600'}>{e.age_days}d</span></td>
+                            <td className="px-2 py-1.5 text-[11px] text-slate-600">{e.sub_category || '—'}</td>
+                            <td className="px-2 py-1.5 text-[11px] text-right font-bold text-red-600">{fmt(e.outstanding)}</td>
+                            <td className="px-2 py-1.5 text-[11px]"><AttachmentCell has={!!e.attachment} onView={() => onOpen(e.id)} /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </td></tr>
+              )}
+            </Fragment>
+          );
+        })}
+        {ledgers.length === 0 && <tr><td colSpan={colSpan} className="text-center py-8 text-slate-400 text-sm">{emptyText}</td></tr>}
+      </tbody>
+    </table>
+  );
+}
+
+function PayablesView({ section, data, onOpen, companyName, period, payView, setPayView, payLedgerOpen, setPayLedgerOpen }) {
+  const allRows = useMemo(() => {
+    if (!data?.rows) return [];
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return data.rows.map((r) => {
+      const age = r.age_days ?? 0;
+      const overdue = age > 0;
+      return { ...r, overdue, dueIn: -age };
+    });
+  }, [data]);
+
+  // This Week: overdue OR due within 7 days (age <= 7).
+  const weekRows = useMemo(() => allRows.filter((r) => r.overdue || r.age_days <= 7), [allRows]);
+  // Overdue Ageing: overdue only.
+  const overdueRows = useMemo(() => allRows.filter((r) => r.overdue).sort((a, b) => b.age_days - a.age_days), [allRows]);
+  // Upcoming: not yet overdue (age_days <= 0 means not overdue, but here age_days is days since expense, so if outstanding > 0 and age <= 30 we show).
+  const upcomingRows = useMemo(() => allRows.filter((r) => !r.overdue).sort((a, b) => a.age_days - b.age_days), [allRows]);
+
+  const rows = section === 'pay_all' ? allRows : section === 'pay_week' ? weekRows : section === 'pay_aged' ? overdueRows : upcomingRows;
+  const totalAmt = rows.reduce((s, r) => s + (r.outstanding || 0), 0);
+  const overdueAmt = weekRows.filter((r) => r.overdue).reduce((s, r) => s + (r.outstanding || 0), 0);
+  const dueAmt = weekRows.filter((r) => !r.overdue).reduce((s, r) => s + (r.outstanding || 0), 0);
+  const ledgersAffected = new Set(rows.map((r) => r.ledger_name)).size;
+
+  // Ageing bands
+  const bands = useMemo(() => AGE_BANDS.map(([lo, hi, label]) => {
+    const br = overdueRows.filter((r) => r.age_days >= lo && r.age_days <= hi);
+    return { label, total: br.reduce((s, r) => s + (r.outstanding || 0), 0), count: br.length };
+  }), [overdueRows]);
+
+  // Ledger-wise grouping
+  const ledgerGroups = useMemo(() => {
+    const m = new Map();
+    for (const r of rows) {
+      let g = m.get(r.ledger_name);
+      if (!g) {
+        g = { ledger_name: r.ledger_name, count: 0, amt: 0, worstLate: 0, soonestDueIn: Infinity, hasOverdue: false, earliestDue: null, entries: [] };
+        m.set(r.ledger_name, g);
+      }
+      g.count += 1;
+      g.amt += r.outstanding || 0;
+      g.entries.push(r);
+      if (r.overdue) g.hasOverdue = true;
+      if (r.age_days > g.worstLate) g.worstLate = r.age_days;
+      if (!r.overdue && r.age_days < g.soonestDueIn) g.soonestDueIn = r.age_days;
+      if (r.expense_date && (!g.earliestDue || r.expense_date < g.earliestDue)) g.earliestDue = r.expense_date;
+    }
+    const out = [...m.values()];
+    out.forEach((g) => g.entries.sort((a, b) => (b.outstanding || 0) - (a.outstanding || 0)));
+    return out.sort((a, b) => b.amt - a.amt);
+  }, [rows]);
+
+  // Export columns
+  const exportCols = [
+    { field: 'ledger', header: 'Ledger' }, { field: 'entry_no', header: 'Entry' },
+    { field: 'category', header: 'Category' }, { field: 'group', header: 'Group' },
+    { field: 'date', header: 'Date' }, { field: 'age', header: 'Age' },
+    { field: 'outstanding', header: 'Outstanding' },
+  ];
+  const exportData = rows.map((r) => ({
+    ledger: r.ledger_name, entry_no: r.entry_no, category: r.sub_category || '',
+    group: r.group_type, date: r.expense_date, age: `${r.age_days}d`,
+    outstanding: fmt(r.outstanding),
+  }));
+
+  const sectionTitle = section === 'pay_all' ? 'All outstanding payables' : section === 'pay_week' ? 'Due or overdue this week' : section === 'pay_aged' ? 'Overdue bills' : 'Upcoming payables';
+  const emptyText = section === 'pay_all' ? 'No outstanding payables.' : section === 'pay_week' ? 'No payables due this week.' : section === 'pay_aged' ? 'No overdue payables.' : 'No upcoming payables.';
+  const variant = section === 'pay_all' ? 'all' : section === 'pay_week' ? 'week' : section === 'pay_aged' ? 'aged' : 'upcoming';
+
+  if (!data) return <Empty msg="Loading payables…" />;
+
+  return (
+    <div>
+      {/* KPI Cards */}
+      {section === 'pay_all' && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+          <Card label="Total Outstanding" value={fmt(totalAmt)} sub={`${rows.length} entries`} color="text-rose-600" borderColor="border-rose-400" />
+          <Card label="Overdue" value={fmt(overdueAmt)} sub={`${overdueRows.length} entries`} color="text-red-600" borderColor="border-red-400" />
+          <Card label="Not Yet Due" value={fmt(dueAmt)} sub={`${upcomingRows.length} entries`} color="text-emerald-600" borderColor="border-emerald-400" />
+          <Card label="Ledgers" value={String(ledgersAffected)} sub="affected" />
+        </div>
+      )}
+      {section === 'pay_week' && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+          <Card label="Total Due This Week" value={fmt(totalAmt)} sub={`${rows.length} entries`} color="text-amber-600" borderColor="border-amber-400" />
+          <Card label="Already Overdue" value={fmt(overdueAmt)} sub={`${weekRows.filter((r) => r.overdue).length} past due`} color="text-red-600" borderColor="border-red-400" />
+          <Card label="Due This Week" value={fmt(dueAmt)} sub={`${weekRows.filter((r) => !r.overdue).length} entries`} color="text-emerald-600" borderColor="border-emerald-400" />
+          <Card label="Ledgers" value={String(ledgersAffected)} sub="affected" />
+        </div>
+      )}
+      {section === 'pay_aged' && (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+            <Card label="Total Overdue" value={fmt(totalAmt)} sub={`${rows.length} entries`} color="text-red-600" borderColor="border-red-400" />
+            <Card label="Ageing Bands" value={String(bands.filter((b) => b.count > 0).length)} sub="active bands" />
+            <Card label="Ledgers" value={String(ledgersAffected)} sub="with overdue" color="text-red-600" />
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+            {bands.map((b) => (
+              <div key={b.label} className="bg-white rounded-lg border border-rose-200 p-2.5 text-center">
+                <div className="text-[9px] font-bold uppercase tracking-wider text-rose-700">{b.label}</div>
+                <div className="text-base font-extrabold text-red-600 tabular-nums mt-0.5">{fmtC(b.total)}</div>
+                <div className="text-[10px] text-rose-400">{b.count} entr{b.count === 1 ? 'y' : 'ies'}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {section === 'pay_upcoming' && (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+          <Card label="Upcoming Total" value={fmt(totalAmt)} sub={`${rows.length} entries`} color="text-primary-600" borderColor="border-primary-400" />
+          <Card label="Ledgers" value={String(ledgersAffected)} sub="with upcoming" />
+        </div>
+      )}
+
+      {/* Table header bar */}
+      <div className="flex items-center justify-between gap-3 mb-1.5">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{payView === 'ledgers' ? `Ledgers — ${sectionTitle}` : sectionTitle}</div>
+        <div className="flex items-center gap-2">
+          <PayViewToggle value={payView} onChange={setPayView} />
+          <TableTools cols={exportCols} data={exportData} filename={`expense-${variant}`}
+            title={`Expense Payables — ${SECTION_LABEL[section]}`} companyName={companyName} period={period}
+            kpis={[{ label: 'Total', value: fmt(totalAmt), tone: 'rose' }, { label: 'Entries', value: String(rows.length) }, { label: 'Ledgers', value: String(ledgersAffected) }]}
+            chartSpec={{ labelField: 'ledger', valueField: 'outstanding' }} />
+        </div>
       </div>
-      <Table cols={payCols} data={rows2} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.id)}
-        initialSort={{ key: 'outstanding', dir: 'desc' }} filename="payables" title="Expense Payables" companyName={companyName} period={period} />
-    </>
+
+      {/* Table */}
+      <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
+        {payView === 'ledgers' ? (
+          <PayLedgerTable ledgers={ledgerGroups} variant={variant}
+            openKey={payLedgerOpen} onToggle={setPayLedgerOpen} onOpen={onOpen}
+            emptyText={emptyText} />
+        ) : (
+          <table className="w-full">
+            <thead className="bg-primary-50 sticky top-0"><tr>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Ledger</th>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Entry</th>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Category</th>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Date</th>
+              <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Days</th>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Status</th>
+              <th className="px-2 py-1.5 text-right text-[9px] font-bold uppercase tracking-wider text-primary-800">Outstanding</th>
+              <th className="px-2 py-1.5 text-left text-[9px] font-bold uppercase tracking-wider text-primary-800">Attachment</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70 cursor-pointer" onClick={() => onOpen(r.id)}>
+                  <td className="px-2 py-1.5 text-[11px] font-bold text-slate-800">{r.ledger_name}</td>
+                  <td className="px-2 py-1.5 text-[11px] font-semibold text-primary-700">{r.entry_no}</td>
+                  <td className="px-2 py-1.5 text-[11px] text-slate-600">{r.sub_category || '—'}</td>
+                  <td className="px-2 py-1.5 text-[11px] text-slate-600">{r.expense_date}</td>
+                  <td className="px-2 py-1.5 text-[11px] text-right"><span className={r.overdue ? 'text-red-600 font-semibold' : 'text-emerald-600'}>{r.overdue ? `${r.age_days}d late` : `${r.age_days}d`}</span></td>
+                  <td className="px-2 py-1.5 text-[11px]"><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${r.overdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{r.overdue ? 'OVERDUE' : 'DUE'}</span></td>
+                  <td className="px-2 py-1.5 text-[11px] text-right font-bold text-red-600">{fmt(r.outstanding)}</td>
+                  <td className="px-2 py-1.5 text-[11px]"><AttachmentCell has={!!r.attachment} onView={() => onOpen(r.id)} /></td>
+                </tr>
+              ))}
+              {rows.length === 0 && <tr><td colSpan={8} className="text-center py-8 text-slate-400 text-sm">{emptyText}</td></tr>}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -849,12 +1559,13 @@ function Payments({ data, onOpen, companyName, period }) {
   ];
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        {kpiTile('Settlements', String(rows.length))}
-        {kpiTile('Total paid', fmt(data.total), 'border-l-[3px] border-l-emerald-500')}
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        <Card label="Settlements" value={String(rows.length)} />
+        <Card label="Total Paid" value={fmt(data.total)} color="text-emerald-600" borderColor="border-emerald-400" />
       </div>
       <Table cols={cols} data={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.expense_id)}
-        initialSort={{ key: 'payment_date', dir: 'desc' }} filename="payments" title="Expense Payments" companyName={companyName} period={period} />
+        initialSort={{ key: 'payment_date', dir: 'desc' }} filename="payments" title="Expense Payments" companyName={companyName} period={period}
+        kpis={[{ label: 'Settlements', value: String(rows.length) }, { label: 'Total Paid', value: fmt(data.total), tone: 'emerald' }]} />
     </>
   );
 }
@@ -868,38 +1579,7 @@ function DueBadge({ bucket }) {
   };
   return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${map[bucket] || ''}`}>{bucket}</span>;
 }
-function DueOverdue({ data, onOpen, companyName, period }) {
-  if (!data) return <Empty msg="Nothing due — all expenses are settled." />;
-  const rows = (data.rows || []).map((r) => ({ ...r, __sort: { entry_no: r.entry_no, ledger_name: r.ledger_name, due_date: r.due_date, outstanding: r.outstanding, days: r.days } }));
-  const cols = [
-    { field: 'ledger_name', header: 'Ledger', cell: (r) => <span className="font-semibold text-slate-800">{r.ledger_name}</span> },
-    { field: 'entry_no', header: 'Entry', cell: (r) => <span className="text-slate-600">{r.entry_no}</span> },
-    { field: 'group_type', header: 'Group', cell: (r) => <GroupPill g={r.group_type} />, exportVal: (r) => r.group_type },
-    { field: 'due_date', header: 'Due Date', cell: (r) => <span className="text-slate-600">{r.due_date}</span> },
-    { field: 'days', header: 'Days', align: 'right', cell: (r) => (
-      <span className={`text-[11px] font-semibold ${r.days < 0 ? 'text-rose-600' : r.bucket === 'DUE' ? 'text-amber-600' : 'text-slate-500'}`}>
-        {r.days < 0 ? `${-r.days}d late` : r.days === 0 ? 'today' : `in ${r.days}d`}
-      </span>
-    ), exportVal: (r) => r.days },
-    { field: 'bucket', header: 'Status', sortable: false, cell: (r) => <DueBadge bucket={r.bucket} />, exportVal: (r) => r.bucket },
-    { field: 'outstanding', header: 'Outstanding', align: 'right', cell: (r) => <span className="text-rose-600">{fmt(r.outstanding)}</span>, exportVal: (r) => r.outstanding },
-    { field: 'attachment', header: 'Attachment', sortable: false, exportVal: (r) => (r.attachment ? 'yes' : ''), cell: (r) => <AttachmentCell has={!!r.attachment} onView={() => onOpen(r.id)} /> },
-  ];
-  if (!rows.length) return <Empty msg="Nothing due or overdue — all expenses are settled." />;
-  return (
-    <>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-        {kpiTile('Total Due (incl. overdue)', fmt(data.total_due_week), 'border-l-[3px] border-l-amber-500')}
-        {kpiTile('Already Overdue', fmt(data.overdue_total), 'border-l-[3px] border-l-rose-500')}
-        {kpiTile('Due This Week', fmt(data.week_total), 'border-l-[3px] border-l-primary-500')}
-        {kpiTile('Ledgers Affected', String(data.vendors_affected))}
-      </div>
-      <p className="text-[11px] text-slate-400 mb-2">Due date = expense date + {data.term} days (payment term).</p>
-      <Table cols={cols} data={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.id)}
-        filename="due-overdue" title="Expenses Due or Overdue" companyName={companyName} period={period} />
-    </>
-  );
-}
+/* DueOverdue removed — replaced by PayablesView (This Week / Overdue Ageing / Upcoming) */
 
 /* Budget vs Actual — planned FY (or month) ceiling per ledger vs actual spend. */
 function BudgetVsActual({ data, company, fy, onSaved, companyName }) {
@@ -961,13 +1641,13 @@ function BudgetVsActual({ data, company, fy, onSaved, companyName }) {
   ];
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-        {kpiTile('Total budget', fmt(data.total_budget), 'border-l-[3px] border-l-primary-500')}
-        {kpiTile('Total actual', fmt(data.total_actual), 'border-l-[3px] border-l-slate-400')}
-        {kpiTile('Variance', fmt(data.total_variance), `border-l-[3px] ${data.total_variance < 0 ? 'border-l-rose-500' : 'border-l-emerald-500'}`)}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+        <Card label="Total Budget" value={fmt(data.total_budget)} color="text-primary-600" borderColor="border-primary-400" />
+        <Card label="Total Actual" value={fmt(data.total_actual)} />
+        <Card label="Variance" value={fmt(data.total_variance)} color={data.total_variance < 0 ? 'text-rose-600' : 'text-emerald-600'} borderColor={data.total_variance < 0 ? 'border-rose-400' : 'border-emerald-400'} />
       </div>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[11px] text-slate-400">{fy.label} budget per ledger vs actual spend. Over-budget rows flagged red.</p>
+        <p className="text-[11px] text-slate-400">{periodLabel} budget per ledger vs actual spend. Over-budget rows flagged red.</p>
         {editing ? (
           <div className="flex items-center gap-2">
             <button onClick={() => setEditing(false)} className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-[12px] font-semibold hover:bg-slate-50">Cancel</button>
@@ -979,7 +1659,7 @@ function BudgetVsActual({ data, company, fy, onSaved, companyName }) {
       </div>
       {!rows.length ? <Empty msg="No ledgers yet — add expenses first." /> : (
         <Table cols={cols} data={rows} rowKey={(r) => r.ledger_name} initialSort={{ key: 'actual', dir: 'desc' }}
-          filename={editing ? undefined : 'budget-vs-actual'} title="Budget vs Actual" companyName={companyName} period={fy.label} />
+          filename={editing ? undefined : 'budget-vs-actual'} title="Budget vs Actual" companyName={companyName} period={periodLabel} />
       )}
     </>
   );

@@ -61,7 +61,6 @@ export default function ManufacturingBatchDetail() {
     <MainLayout>
       <PageHeader
         title={batch?.batch_no || 'Manufacturing Batch'}
-        subtitle="Batch detail"
         breadcrumbs={[
           { label: 'Production', path: '/production/work-orders' },
           { label: 'Extraction' },

@@ -110,7 +110,7 @@ export default function TopNav() {
   // Purchase/Freight analytics workspaces). Landing the launcher on one traps
   // the user — its only exit is its own ✕. So when opening a module from the
   // launcher, skip to the first NORMAL page; fall back to the first item.
-  const PORTAL_PATHS = ['/purchase/dashboard', '/freight/dashboard'];
+  const PORTAL_PATHS = ['/purchase/dashboard', '/freight/dashboard', '/freight/workspace', '/expenses/workspace'];
   const sectionLanding = (s) => {
     const items = s?.items || [];
     const normal = items.find((i) => i.path && !PORTAL_PATHS.includes(i.path));
@@ -118,7 +118,7 @@ export default function TopNav() {
   };
 
   return (
-    <div ref={rootRef} className="relative z-30 shrink-0 border-b border-slate-200 bg-white">
+    <div ref={rootRef} className="relative z-[55] shrink-0 border-b border-slate-200 bg-white">
       <div className="flex items-center gap-2 px-3 py-2">
         {/* Launcher */}
         <button onClick={() => { setLauncherOpen((v) => !v); setMegaFor(null); }} title="All modules"

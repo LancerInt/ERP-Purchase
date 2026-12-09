@@ -242,7 +242,6 @@ export default function AdditionalWageForm() {
     <MainLayout>
       <PageHeader
         title={isEdit ? `Additional Wage ${entryNo || ''}` : 'New Additional Wage'}
-        subtitle="Lotting, bundling, cleaning, inter-shifting / inter-transfer — one entry per activity per day"
         breadcrumbs={[
           { label: 'Shifting Purpose' },
           { label: 'Additional Wages', href: '/production/additional-wages' },

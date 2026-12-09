@@ -6246,6 +6246,87 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
             qs = qs.annotate(tds_deducted_sum=Subquery(_tds))
         return qs
 
+    # POLine.category → VendorBill.purchase_category mapping
+    _PO_CAT_TO_PURCHASE_CAT = {
+        'PACKING_MATERIAL': 'PACKING',
+        'RAW_MATERIAL': 'RM',
+        'FINISHED_GOODS': 'RM',
+        'CAPITAL_GOOD': 'MACHINERY',
+        'MACHINE_SPARES': 'MACHINERY',
+    }
+
+    def _category_from_po_lines(self, bill):
+        """Derive purchase_category from the linked PO's line-level categories.
+
+        Priority:
+          1. POLine.category (from PR, e.g. PACKING_MATERIAL / RAW_MATERIAL)
+          2. Product.goods_sub_type on the PO line's product
+          3. Product.product_type == MACHINERY → MACHINERY
+        """
+        po = None
+        if bill.purchase_order_id:
+            po = bill.purchase_order
+        elif bill.receipt_advice_id:
+            po = bill.receipt_advice.linked_pos.first()
+        if not po:
+            return ''
+        from .models import POLine
+        lines = (POLine.objects
+                 .filter(po=po, is_active=True)
+                 .select_related('product_service')
+                 .only('category', 'product_service__goods_sub_type',
+                       'product_service__product_type'))
+        counts = {}
+        for pl in lines:
+            mapped = ''
+            cat = (pl.category or '').strip().upper()
+            if cat:
+                mapped = self._PO_CAT_TO_PURCHASE_CAT.get(cat, '')
+            if not mapped and pl.product_service_id:
+                sub = (pl.product_service.goods_sub_type or '').strip().upper()
+                if sub:
+                    mapped = self._PO_CAT_TO_PURCHASE_CAT.get(sub, '')
+                if not mapped:
+                    pt = (pl.product_service.product_type or '').strip().upper()
+                    if pt == 'MACHINERY':
+                        mapped = 'MACHINERY'
+            if mapped:
+                counts[mapped] = counts.get(mapped, 0) + 1
+        if not counts:
+            return ''
+        return max(counts, key=counts.get)
+
+    def _backfill_warehouse_and_category(self, bill):
+        """Inherit warehouse from the linked receipt or PO when the form didn't
+        send one, then re-run auto-classify if the bill is still untagged (the
+        post_save signal may have missed it when the warehouse was absent).
+        Falls back to PO-line categories when auto-classify can't resolve."""
+        changed = []
+        if not bill.warehouse_id:
+            wh = None
+            if bill.receipt_advice_id:
+                wh = getattr(bill.receipt_advice, 'warehouse_id', None)
+            if not wh and bill.purchase_order_id:
+                wh = getattr(bill.purchase_order, 'warehouse_id', None)
+            if wh:
+                bill.warehouse_id = wh
+                changed.append('warehouse_id')
+        if not bill.purchase_category:
+            try:
+                from .bill_classification import classify_and_save_bill
+                classify_and_save_bill(bill)
+            except Exception:
+                pass
+        # If classify still didn't resolve, derive from PO line categories
+        if not bill.purchase_category:
+            cat = self._category_from_po_lines(bill)
+            if cat:
+                bill.purchase_category = cat
+                bill.category_source = 'po_line'
+                changed += ['purchase_category', 'category_source']
+        if changed:
+            bill.save(update_fields=changed)
+
     def perform_create(self, serializer):
         """After creating bill, copy receipt attachments as bill attachments (skip duplicates).
 
@@ -6254,6 +6335,7 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
         so users don't have to manually raise it from the Vendor Credits page.
         """
         bill = serializer.save()
+        self._backfill_warehouse_and_category(bill)
         self._sync_invoice_freight(bill)
         if bill.receipt_advice_id:
             receipt_attachments = PurchaseAttachment.objects.filter(

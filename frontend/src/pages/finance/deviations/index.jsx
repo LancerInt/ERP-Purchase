@@ -184,7 +184,6 @@ export default function Deviations() {
     <MainLayout>
       <PageHeader
         title="Deviations"
-        subtitle="MSME, GSTR, ERP↔Tally and exception deviations in one register"
         breadcrumbs={[{ label: 'Finance', href: '/finance/dashboard' }, { label: 'Deviations' }]}
         icon={AlertTriangle}
         actions={{ onPrint: () => window.print() }}

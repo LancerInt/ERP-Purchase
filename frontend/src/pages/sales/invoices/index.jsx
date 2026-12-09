@@ -437,7 +437,6 @@ export default function SalesInvoiceList() {
         <PageHeader
           compact
           title="Sales Invoices"
-          subtitle="Manage GST sales invoices"
           breadcrumbs={[{ label: 'Invoices' }]}
         />
         {/* Period + customer bar, matching Sales Analytics. The customer select

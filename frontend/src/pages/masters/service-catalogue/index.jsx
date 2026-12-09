@@ -91,7 +91,6 @@ export default function ServiceCatalogueList() {
     <MainLayout>
       <PageHeader
         title="Service Catalogue"
-        subtitle="Manage service definitions and tax defaults"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Service Catalogue' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

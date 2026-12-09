@@ -107,7 +107,6 @@ export default function WageEntryList() {
     <MainLayout>
       <PageHeader
         title="Loading / Unloading Wages"
-        subtitle="Manage contractor wage entries for purchase receipts"
         breadcrumbs={[{ label: 'Freight & Billing', href: '/freight/inward' }, { label: 'Wages' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

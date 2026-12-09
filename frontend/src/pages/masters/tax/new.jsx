@@ -55,23 +55,22 @@ export default function CreateTax() {
     <MainLayout>
       <PageHeader
         title="Create Tax"
-        subtitle="Add a new tax record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Tax', href: '/masters/tax' },
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Section: Tax Details */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Tax Details</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Tax Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tax Type <span className="text-red-500">*</span></label>
-                <CustomSelect name="tax_type" value={formData.tax_type} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Tax Type <span className="text-red-500">*</span></label>
+                <CustomSelect name="tax_type" value={formData.tax_type} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   <option value="GST">GST</option>
                   <option value="TDS">TDS</option>
@@ -79,16 +78,16 @@ export default function CreateTax() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Section Reference</label>
-                <input type="text" name="section_reference" value={formData.section_reference} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter section reference" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Section Reference</label>
+                <input type="text" name="section_reference" value={formData.section_reference} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter section reference" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Rate (%) <span className="text-red-500">*</span></label>
-                <input type="number" step="any" name="rate" value={formData.rate} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter rate" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Rate (%) <span className="text-red-500">*</span></label>
+                <input type="number" step="any" name="rate" value={formData.rate} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter rate" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Applicable On <span className="text-red-500">*</span></label>
-                <CustomSelect name="applicable_on" value={formData.applicable_on} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Applicable On <span className="text-red-500">*</span></label>
+                <CustomSelect name="applicable_on" value={formData.applicable_on} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   <option value="Product">Product</option>
                   <option value="Service">Service</option>
@@ -97,12 +96,12 @@ export default function CreateTax() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Threshold Amount</label>
-                <input type="number" step="any" name="threshold_amount" value={formData.threshold_amount} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Enter threshold amount" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Threshold Amount</label>
+                <input type="number" step="any" name="threshold_amount" value={formData.threshold_amount} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter threshold amount" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company Scope <span className="text-red-500">*</span></label>
-                <CustomSelect name="company_scope" value={formData.company_scope} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company Scope <span className="text-red-500">*</span></label>
+                <CustomSelect name="company_scope" value={formData.company_scope} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">
                   <option value="">Select...</option>
                   {companies.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
@@ -112,34 +111,34 @@ export default function CreateTax() {
 
           {/* Section: Validity */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Validity</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Validity</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Effective From <span className="text-red-500">*</span></label>
-                <CustomDatePicker name="effective_from" value={formData.effective_from} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Effective From <span className="text-red-500">*</span></label>
+                <CustomDatePicker name="effective_from" value={formData.effective_from} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Effective To</label>
-                <CustomDatePicker name="effective_to" value={formData.effective_to} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Effective To</label>
+                <CustomDatePicker name="effective_to" value={formData.effective_to} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
             </div>
           </div>
 
           {/* Section: Additional */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Additional</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
-                <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Additional</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+                <textarea name="notes" value={formData.notes} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

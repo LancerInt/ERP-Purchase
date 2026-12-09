@@ -239,7 +239,6 @@ export default function OvertimeRequestList() {
     <MainLayout>
       <PageHeader
         title="Overtime"
-        subtitle="Track overtime requests, approvals, payable hours, and payroll impact."
         breadcrumbs={[{ label: 'HR', href: '/hr' }, { label: 'Overtime' }]}
         actions={canCreate('Overtime') ? {
           createLink: '/hr/overtime/new',

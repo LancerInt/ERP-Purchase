@@ -510,7 +510,6 @@ export default function EditVendor() {
     <MainLayout>
       <PageHeader
         title={`Edit Vendor: ${formData.vendor_name}`}
-        subtitle="Update vendor details"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Vendors', href: '/masters/vendor' },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
@@ -7,6 +7,8 @@ import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ListState from '@/components/common/ListState.jsx';
+import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import apiClient from '../../../utils/api.js';
@@ -24,9 +26,22 @@ const loc = (wh, gd) => [wh, gd].filter(Boolean).join(' / ') || '-';
  */
 export default function StockMovementList() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { canCreate, can } = usePermissions();
+  const { company } = useGlobalCompany();
+  const period = usePeriodFilter(searchParams.get('period') || 'all', {
+    anchor: searchParams.get('anchor'),
+    customFrom: searchParams.get('cfrom'),
+    customTo: searchParams.get('cto'),
+  });
   const canApprove = can('Stock Movement Request', 'approve');
-  const { data, isLoading, error, refetch } = useApiData('/api/inventory/movement-requests/');
+
+  const params = new URLSearchParams();
+  if (company) params.set('company', company);
+  if (period.range?.from) params.set('date_from', period.range.from);
+  if (period.range?.to) params.set('date_to', period.range.to);
+  const qs = params.toString();
+  const { data, isLoading, error, refetch } = useApiData(`/api/inventory/movement-requests/${qs ? `?${qs}` : ''}`);
   const [approvingId, setApprovingId] = useState(null);
 
   const handleApprove = async (e, row) => {
@@ -84,14 +99,15 @@ export default function StockMovementList() {
     <MainLayout>
       <PageHeader
         title="Movement Requests"
-        subtitle="Raised by warehouse team, approved here, then pulled into a Stock Transfer / Shifting"
         breadcrumbs={[{ label: 'Inventory', path: '/inventory' }, { label: 'Movement Requests' }]}
         actions={{
+          right: <PeriodNavigator allowAll {...period.navProps} />,
           ...(canCreate('Stock Movement Request')
             ? { createLink: '/inventory/stock-movement/new', createLabel: 'New Movement Request' }
             : {}),
         }}
       />
+
       <ListState error={error} onRetry={refetch}>
         <DataTable dense
           persistKey="stock-movement-requests"

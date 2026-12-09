@@ -499,7 +499,7 @@ export default function ReconcilePayments() {
 
   return (
     <MainLayout>
-      <PageHeader title="Reconcile Payments from Tally" subtitle="Match Apr–Sep outstanding to Tally, and attach payment history" />
+      <PageHeader title="Reconcile Payments from Tally" />
 
       {/* Every tool below runs against THIS company. SS was done first; PPS Motors
           etc. turned out to be UAI bills the SS-scoped tools never looked at. */}

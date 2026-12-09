@@ -133,7 +133,6 @@ export default function ZohoPurchaseAnalytics() {
     <MainLayout>
       <PageHeader
         title="Purchase Analytics"
-        subtitle="Vendor-wise & product-wise tracking (quantity exact, value approximate)"
         breadcrumbs={[{ label: 'Purchase' }, { label: 'Analytics' }]}
         actions={{
           right: (

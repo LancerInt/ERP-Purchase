@@ -282,7 +282,6 @@ export default function SalesPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Sales Module Permissions"
-        subtitle="Dedicated permission controls for the Sales module — page, button, field and warehouse-based data access"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

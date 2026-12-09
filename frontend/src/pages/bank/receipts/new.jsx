@@ -42,7 +42,7 @@ export default function BankReceiptNew() {
 
   return (
     <MainLayout>
-      <PageHeader title="New Receipt Voucher" subtitle="Dr Bank / Cr Customer" breadcrumbs={breadcrumbs} />
+      <PageHeader title="New Receipt Voucher" breadcrumbs={breadcrumbs} />
       <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
         <form onSubmit={submit} className="space-y-4 sm:space-y-5">
           <div>

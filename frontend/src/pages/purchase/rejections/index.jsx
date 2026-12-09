@@ -76,7 +76,6 @@ export default function MaterialRejectionList() {
     <MainLayout>
       <PageHeader
         title="Material Rejections"
-        subtitle="Manage material rejections against receipts"
         breadcrumbs={[{ label: 'Rejections' }]}
         actions={{
           ...(canCreate('Material Rejection') ? { createLink: '/purchase/rejections/new', createLabel: 'New Rejection' } : {}),

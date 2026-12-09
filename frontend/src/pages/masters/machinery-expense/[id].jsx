@@ -85,7 +85,6 @@ export default function EditMachineryExpense() {
     <MainLayout>
       <PageHeader
         title={`Edit Expense: ${formData.name}`}
-        subtitle="Update location and category."
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Machinery Expense', href: '/masters/machinery-expense' },

@@ -76,7 +76,7 @@ export default function EditServiceCatalogue() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Service: ${formData.name}`} subtitle="Update service catalogue details"
+      <PageHeader title={`Edit Service: ${formData.name}`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Service Catalogue', href: '/masters/service-catalogue' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">

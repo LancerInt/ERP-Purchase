@@ -41,7 +41,6 @@ export default function MsmeReceivables() {
     <MainLayout>
       <PageHeader
         title="MSME Receivables"
-        subtitle="Overdue receivables where we are the MSME supplier (MSMED Act §15)"
         breadcrumbs={[{ label: 'Sales', href: '/sales' }, { label: 'Receivables', href: '/sales/receivables' }, { label: 'MSME' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6 space-y-4">

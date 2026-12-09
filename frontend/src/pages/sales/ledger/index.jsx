@@ -244,7 +244,6 @@ export default function SalesLedger() {
     <MainLayout>
       <PageHeader
         title="Ledger"
-        subtitle="Tally-style ledger — debtors group summary and per-customer statement"
         icon={BookOpen}
         breadcrumbs={[{ label: 'Sales', href: '/sales/orders' }, { label: 'Ledger' }]}
         actions={{ right: mode === 'group' ? companyButtons : null }}

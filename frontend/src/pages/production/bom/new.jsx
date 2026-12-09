@@ -377,7 +377,6 @@ export default function CreateBom() {
     <MainLayout>
       <PageHeader
         title="Create Bill of Materials"
-        subtitle="Define the standard recipe (ingredients, wastage, cost) for a finished goods product."
         breadcrumbs={[
           { label: 'Production', href: '/production' },
           { label: 'BOM', href: '/production/bom' },

@@ -131,7 +131,6 @@ export default function GSTReconciliationReport() {
       <div className="space-y-4 sm:space-y-5">
         <PageHeader
           title="GST Reconciliation Report"
-          subtitle="Compare Books vs GSTR-2A / GSTR-1 data for GST reconciliation"
           breadcrumbs={breadcrumbs}
           actions={{
             onFilter: () => setShowFilters(!showFilters),

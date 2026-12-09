@@ -49,49 +49,48 @@ export default function CreateAdminRole() {
     <MainLayout>
       <PageHeader
         title="Create Role"
-        subtitle="Add a new ERP role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Roles', href: '/admin/roles' },
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections">
           {/* Section: Role Information */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Role Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Role Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Role Name <span className="text-red-500">*</span></label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="e.g., Purchase Manager" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Role Name <span className="text-red-500">*</span></label>
+                <input type="text" name="name" value={formData.name} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="e.g., Purchase Manager" />
               </div>
               <div className="flex items-center gap-2 pt-6">
-                <input id="is_active" type="checkbox" name="is_active" checked={formData.is_active} onChange={handleChange} className="rounded border-slate-300" />
-                <label htmlFor="is_active" className="text-sm text-slate-700">Active</label>
+                <input id="is_active" type="checkbox" name="is_active" checked={formData.is_active} onChange={handleChange} className="rounded border-slate-200" />
+                <label htmlFor="is_active" className="text-xs text-slate-600">Active</label>
               </div>
               <div className="flex items-center gap-2 pt-6">
-                <input id="mfa_required" type="checkbox" name="mfa_required" checked={formData.mfa_required} onChange={handleChange} className="rounded border-slate-300" />
-                <label htmlFor="mfa_required" className="text-sm text-slate-700">Require two-factor login</label>
+                <input id="mfa_required" type="checkbox" name="mfa_required" checked={formData.mfa_required} onChange={handleChange} className="rounded border-slate-200" />
+                <label htmlFor="mfa_required" className="text-xs text-slate-600">Require two-factor login</label>
               </div>
             </div>
           </div>
 
           {/* Section: Description */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Description</h3>
-            <div className="grid grid-cols-1 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Description</h3>
+            <div className="grid grid-cols-1 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-                <textarea name="description" value={formData.description} onChange={handleChange} rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Briefly describe this role's responsibilities" />
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Description</label>
+                <textarea name="description" value={formData.description} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Briefly describe this role's responsibilities" />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
         </form>
       </div>

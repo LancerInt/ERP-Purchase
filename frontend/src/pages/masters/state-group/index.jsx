@@ -112,7 +112,6 @@ export default function StateGroupList() {
     <MainLayout>
       <PageHeader
         title="State Groups"
-        subtitle="Reusable clusters of Indian states for state-wise pricing"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'State Groups' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

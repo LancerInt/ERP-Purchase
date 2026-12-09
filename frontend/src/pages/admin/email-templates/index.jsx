@@ -81,7 +81,6 @@ export default function EmailTemplateList() {
     <MainLayout>
       <PageHeader
         title="Email Templates"
-        subtitle="Manage email templates for RFQ and communications"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Email Templates' },

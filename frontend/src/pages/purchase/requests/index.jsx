@@ -504,7 +504,6 @@ export default function PurchaseRequestList() {
     <MainLayout>
       <PageHeader
         title="Purchase Requests"
-        subtitle="Manage purchase requests and approvals"
         breadcrumbs={[{ label: 'Sourcing' }, { label: 'Requests (PR)' }]}
         actions={{
           ...(canCreate('Purchase Request') ? { createLink: '/purchase/requests/new', createLabel: 'New PR' } : {}),

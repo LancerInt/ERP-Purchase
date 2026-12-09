@@ -87,7 +87,6 @@ export default function CounterSampleList() {
     <MainLayout>
       <PageHeader
         title="Counter Sample Register"
-        subtitle="Track retained counter samples and disposal"
         breadcrumbs={[{ label: 'Quality', href: '/quality' }, { label: 'Counter Samples' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

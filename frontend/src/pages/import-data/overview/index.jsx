@@ -32,7 +32,7 @@ export default function ImportOverview() {
 
   return (
     <MainLayout>
-      <PageHeader title="Import Overview" subtitle="Everything coming into the ERP — triage, scan, payments and Tally imports" />
+      <PageHeader title="Import Overview" />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile icon={Inbox} label="Triage inbox" accent="rose"

@@ -457,17 +457,15 @@ export default function CreatePurchaseRequest() {
     }
   };
 
-  // Float design — compact floating-label inputs
-  const floatWrap = "relative";
-  const floatLabel = "absolute top-[3px] left-[7px] text-[8px] font-semibold text-slate-400 uppercase tracking-[0.04em] pointer-events-none z-10";
-  const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white";
+  const floatWrap = "";
+  const floatLabel = "block text-[10px] font-medium text-slate-500 mb-0";
+  const floatInput = "w-full h-[26px] px-1.5 py-0.5 text-[11px] border border-slate-200 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-400 bg-white";
   const floatLocked = `${floatInput} bg-slate-100 cursor-not-allowed`;
 
   return (
     <MainLayout>
       <PageHeader
         title="Create Purchase Request"
-        subtitle="Fill in details and add line items"
         breadcrumbs={[
           { label: 'Purchase', href: '/purchase/requests' },
           { label: 'Requests', href: '/purchase/requests' },
@@ -477,9 +475,9 @@ export default function CreatePurchaseRequest() {
       />
 
       <form onSubmit={handleSubmit}>
-        <EditGate canEdit={editable} className="space-y-3">
+        <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
         {/* Auto-info strip — read-only auto-generated fields */}
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
           {!isHidden('pr_no') && (
             <span className="text-slate-400"><span className="font-semibold uppercase tracking-wide text-[8px] mr-1">PR#</span><span className="text-slate-600 font-medium">{nextPrNo || 'Auto'}</span></span>
           )}
@@ -488,12 +486,12 @@ export default function CreatePurchaseRequest() {
           )}
         </div>
 
-        {/* Request Details — Float Design */}
-        <div className="bg-white rounded-[6px] border border-slate-200 p-2 sm:p-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1">
-            {/* Row 1: Company, Warehouse, Godown, Type (chips), Priority (chips) */}
+        {/* Request Details */}
+        <div className="bg-white rounded border border-slate-200 px-3 py-1.5">
+          {/* Row 1 */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-2 gap-y-0.5">
             {!isHidden('company') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Company *</label>
               <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '', godowns: [] })); }} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
                 <option value="">Select...</option>
@@ -502,7 +500,7 @@ export default function CreatePurchaseRequest() {
             </div>
             )}
             {!isHidden('warehouse') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Warehouse *</label>
               <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '', godowns: [] })); }} required disabled={isReadOnly('warehouse') || !selectedCompany} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
                 <option value="">{selectedCompany ? 'Select...' : 'Company first...'}</option>
@@ -511,91 +509,54 @@ export default function CreatePurchaseRequest() {
             </div>
             )}
             {!isHidden('godown') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Godown(s)</label>
               {!formData.warehouse ? (
-                <div className={`${floatInput} bg-slate-100 text-slate-400 text-[10px]`}>Select warehouse...</div>
+                <div className={`${floatInput} bg-slate-100 text-slate-400`}>Select warehouse...</div>
               ) : godownOptions.length === 0 ? (
-                <div className={`${floatInput} bg-slate-100 text-slate-400 text-[10px]`}>No godowns</div>
+                <div className={`${floatInput} bg-slate-100 text-slate-400`}>No godowns</div>
               ) : (
-                <div className="border border-slate-300 rounded-[6px] pt-[14px] pb-[2px] px-[5px] max-h-[70px] overflow-y-auto bg-white">
-                  {godownOptions.map(o => {
-                    const checked = formData.godowns.includes(o.value);
-                    return (
-                      <label key={o.value} className="flex items-center gap-1.5 text-[10px] px-0.5 py-[1px] rounded hover:bg-slate-50 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={isReadOnly('godown')}
-                          onChange={() => setFormData(prev => {
-                            const next = prev.godowns.includes(o.value)
-                              ? prev.godowns.filter(g => g !== o.value)
-                              : [...prev.godowns, o.value];
-                            return { ...prev, godowns: next, godown: next[0] || '' };
-                          })}
-                          className="rounded border-slate-300 w-3 h-3"
-                        />
-                        {o.label}
-                      </label>
-                    );
-                  })}
-                </div>
+                <CustomSelect name="godown" value={formData.godowns[0] || ''} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, godowns: v ? [v] : [], godown: v })); }} disabled={isReadOnly('godown')} className={floatInput}>
+                  {godownOptions.length > 1 && <option value="">All Godowns</option>}
+                  {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </CustomSelect>
               )}
             </div>
             )}
             {!isHidden('requirement_type') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Type *</label>
-              <div className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
+              <div className={`flex gap-[2px] h-[26px] items-center px-1 border border-slate-200 rounded bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
                 {[{ value: 'GOODS', label: 'Goods' }, { value: 'MACHINERY', label: 'Machinery' }].map(opt => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => !isReadOnly('requirement_type') && handleChange({ target: { name: 'requirement_type', value: opt.value } })}
-                    className={`px-[4px] py-[2px] text-[9px] font-bold rounded-[4px] uppercase tracking-wide transition-colors ${
-                      formData.requirement_type === opt.value
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
+                  <button key={opt.value} type="button" onClick={() => !isReadOnly('requirement_type') && handleChange({ target: { name: 'requirement_type', value: opt.value } })} className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wide transition-colors ${formData.requirement_type === opt.value ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{opt.label}</button>
                 ))}
               </div>
             </div>
             )}
             {!isHidden('priority') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Priority</label>
-              <div className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
+              <div className={`flex gap-[2px] h-[26px] items-center px-1 border border-slate-200 rounded bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
                 {[
                   { value: 'LOW', label: 'Low', active: 'bg-emerald-500 text-white', idle: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' },
                   { value: 'MEDIUM', label: 'Med', active: 'bg-amber-500 text-white', idle: 'bg-amber-50 text-amber-600 hover:bg-amber-100' },
                   { value: 'HIGH', label: 'High', active: 'bg-red-500 text-white', idle: 'bg-red-50 text-red-600 hover:bg-red-100' },
                 ].map(opt => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => !isReadOnly('priority') && handleChange({ target: { name: 'priority', value: opt.value } })}
-                    className={`px-[4px] py-[2px] text-[9px] font-bold rounded-[4px] uppercase tracking-wide transition-colors ${
-                      formData.priority === opt.value ? opt.active : opt.idle
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
+                  <button key={opt.value} type="button" onClick={() => !isReadOnly('priority') && handleChange({ target: { name: 'priority', value: opt.value } })} className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wide transition-colors ${formData.priority === opt.value ? opt.active : opt.idle}`}>{opt.label}</button>
                 ))}
               </div>
             </div>
             )}
-
-            {/* Row 2: Required By, SO Ref, Justification (span 2 + mic), Upload Files */}
+          </div>
+          {/* Row 2 */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-2 gap-y-0.5 mt-1">
             {!isHidden('required_by_date') && (
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>Required By</label>
               <CustomDatePicker name="required_by_date" value={formData.required_by_date} onChange={handleChange} disabled={isReadOnly('required_by_date')} className={isReadOnly('required_by_date') ? floatLocked : floatInput} />
             </div>
             )}
-            <div className={floatWrap}>
+            <div>
               <label className={floatLabel}>SO Ref</label>
               <CustomSelect name="sales_order" value={formData.sales_order} onChange={handleChange} className={floatInput}>
                 <option value="">None</option>
@@ -603,31 +564,24 @@ export default function CreatePurchaseRequest() {
               </CustomSelect>
             </div>
             {!isHidden('justification') && (
-            <div className={floatWrap}>
-              {/* flex-wrap: on a phone the language picker + mic + attach
-                  drop under the label instead of pushing Attach off-screen. */}
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-[2px]">
-                <label className="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">Justification</label>
-                <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
-                  {!isReadOnly('justification') && (
-                    <VoiceDictation compact onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
-                  )}
-                  <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 px-1.5 py-[3px] text-[9px] font-semibold text-primary-600 border border-primary-300 rounded-[4px] hover:bg-primary-50 uppercase tracking-wide whitespace-nowrap shrink-0">
-                    <Paperclip size={9} />
-                    {pendingAttachments.length > 0 ? `${pendingAttachments.length}` : 'Attach'}
-                  </button>
-                </div>
+            <div className="col-span-2">
+              <label className={floatLabel}>Justification</label>
+              <div className="flex gap-1">
+                <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className={`${floatInput} flex-1`} />
+                <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 h-[26px] px-2 text-[10px] font-medium text-primary-600 border border-slate-200 rounded hover:bg-primary-50 whitespace-nowrap shrink-0">
+                  <Paperclip size={10} />
+                  {pendingAttachments.length > 0 ? pendingAttachments.length : 'Attach'}
+                </button>
               </div>
-              <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className="w-full border border-slate-300 rounded-[6px] px-[7px] py-[6px] text-[11.5px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white" />
             </div>
             )}
           </div>
         </div>
 
         {/* Line Items */}
-        <div className="bg-white rounded-[6px] border border-slate-200 p-2 sm:p-3">
-          <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-100">
-            <h3 className="text-[11.5px] font-semibold text-slate-700 uppercase tracking-wide">Line Items</h3>
+        <div className="bg-white rounded-[6px] border border-slate-200 overflow-hidden">
+          <div className="flex items-center justify-between mb-0.5 pb-0.5 border-b border-slate-100">
+            <h3 className="text-[10px] font-semibold text-slate-700 uppercase tracking-wide">Line Items</h3>
             <button
               type="button"
               onClick={addLine}
@@ -686,7 +640,7 @@ export default function CreatePurchaseRequest() {
                       <Trash2 size={11} />
                     </button>
                   </div>
-                  <div className="px-2 py-1.5 grid grid-cols-2 gap-1">
+                  <div className="px-1.5 py-0.5 grid grid-cols-2 gap-1">
                     {!isLineHidden('category') && (
                     <div className={floatWrap}>
                       <label className={floatLabel}>Category *</label>
@@ -753,15 +707,15 @@ export default function CreatePurchaseRequest() {
           <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                  <th className="text-left px-3 py-2 font-medium text-slate-600 w-10">#</th>
-                  {!isLineHidden('category') && <th className="text-left px-3 py-2 font-medium text-slate-600 w-44">Category <span className="text-red-500">*</span></th>}
-                  {!isLineHidden('product_service') && <th className="text-left px-3 py-2 font-medium text-slate-600">Product</th>}
-                  <th className="text-right px-3 py-2 font-medium text-slate-600 w-32">Available Stock</th>
-                  {!isLineHidden('quantity_requested') && <th className="text-left px-3 py-2 font-medium text-slate-600 w-28">Quantity</th>}
-                  {!isLineHidden('uom') && <th className="text-left px-3 py-2 font-medium text-slate-600 w-24">UOM</th>}
-                  {!isLineHidden('description_override') && <th className="text-left px-3 py-2 font-medium text-slate-600">Description</th>}
-                  <th className="text-center px-3 py-2 font-medium text-slate-600 w-16">Del</th>
+                <tr className="bg-primary-50/50 border-b border-slate-100">
+                  <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-8">#</th>
+                  {!isLineHidden('category') && <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-40">Category <span className="text-red-500">*</span></th>}
+                  {!isLineHidden('product_service') && <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px]">Product</th>}
+                  <th className="text-right px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-28">Available Stock</th>
+                  {!isLineHidden('quantity_requested') && <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-24">Quantity</th>}
+                  {!isLineHidden('uom') && <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-20">UOM</th>}
+                  {!isLineHidden('description_override') && <th className="text-left px-1.5 py-0.5 font-medium text-slate-500 text-[10px]">Description</th>}
+                  <th className="text-center px-1.5 py-0.5 font-medium text-slate-500 text-[10px] w-10">Del</th>
                 </tr>
               </thead>
               <tbody>
@@ -783,9 +737,9 @@ export default function CreatePurchaseRequest() {
                   const safeCategoryEncoded = validEncoded.has(encodedCurrent) ? encodedCurrent : '';
                   return (
                   <tr key={idx} className="border-b border-slate-100">
-                    <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
+                    <td className="px-1.5 py-0.5 text-slate-500 text-[11px]">{idx + 1}</td>
                     {!isLineHidden('category') && (
-                    <td className="px-3 py-2">
+                    <td className="px-1.5 py-0.5">
                       <CustomSelect
                         // key forces React to remount the <CustomSelect> when
                         // requirement_type changes, blowing away any
@@ -795,7 +749,7 @@ export default function CreatePurchaseRequest() {
                         value={safeCategoryEncoded}
                         onChange={(e) => handleLineChange(idx, 'category', e.target.value)}
                         disabled={isLineRO('category')}
-                        className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500"
+                        className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500"
                       >
                         <option value="">Select Category...</option>
                         {categoryOptions.map(c => (
@@ -805,7 +759,7 @@ export default function CreatePurchaseRequest() {
                     </td>
                     )}
                     {!isLineHidden('product_service') && (
-                    <td className="px-3 py-2">
+                    <td className="px-1.5 py-0.5">
                       {(() => {
                         const norm = (v) => (v || '').toString().trim().toUpperCase().replace(/[\s-]+/g, '_');
                         const rt = (formData.requirement_type || 'GOODS').toUpperCase();
@@ -871,7 +825,7 @@ export default function CreatePurchaseRequest() {
                             value={safeProduct}
                             onChange={(e) => handleLineChange(idx, 'product', e.target.value)}
                             disabled={isLineRO('product_service') || (!!item.category && options.length === 0)}
-                            className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-50 disabled:text-slate-400"
+                            className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-50 disabled:text-slate-400"
                           >
                             <option value="">{placeholder}</option>
                             {options.map(o => (
@@ -882,7 +836,7 @@ export default function CreatePurchaseRequest() {
                       })()}
                     </td>
                     )}
-                    <td className="px-3 py-2">
+                    <td className="px-1.5 py-0.5">
                       {(() => {
                         // Available Stock for THIS line's picked product
                         // at the PR's warehouse. Empty when no warehouse
@@ -902,7 +856,7 @@ export default function CreatePurchaseRequest() {
                           ? 'bg-red-50 border-red-200 text-red-800'
                           : 'bg-sky-50 border-sky-200 text-sky-900';
                         return (
-                          <div className={`px-2 py-1 text-sm text-right tabular-nums rounded border ${tone}`}>
+                          <div className={`px-1.5 py-0.5 text-[11px] text-right tabular-nums rounded border ${tone}`}>
                             {fmtStock(picked.current_stock, picked.uom)}
                             {picked.uom && <span className="text-[10px] text-slate-400 ml-1">{picked.uom}</span>}
                           </div>
@@ -910,13 +864,13 @@ export default function CreatePurchaseRequest() {
                       })()}
                     </td>
                     {!isLineHidden('quantity_requested') && (
-                    <td className="px-3 py-2">
-                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} disabled={isLineRO('quantity_requested')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
+                    <td className="px-1.5 py-0.5">
+                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} disabled={isLineRO('quantity_requested')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
                     )}
                     {!isLineHidden('uom') && (
-                    <td className="px-3 py-2">
-                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} disabled={isLineRO('uom')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
+                    <td className="px-1.5 py-0.5">
+                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} disabled={isLineRO('uom')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
                         {item.uom && !UOM_VALUES.includes(item.uom) && (
                           <option value={item.uom}>{item.uom}</option>
                         )}
@@ -927,13 +881,13 @@ export default function CreatePurchaseRequest() {
                     </td>
                     )}
                     {!isLineHidden('description_override') && (
-                    <td className="px-3 py-2">
-                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
+                    <td className="px-1.5 py-0.5">
+                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
                     )}
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-1.5 py-0.5 text-center">
                       <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} className="p-1 text-red-500 hover:bg-red-50 rounded disabled:opacity-30 disabled:cursor-not-allowed">
-                        <Trash2 size={16} />
+                        <Trash2 size={12} />
                       </button>
                     </td>
                   </tr>
@@ -960,7 +914,7 @@ export default function CreatePurchaseRequest() {
 
         {/* Actions */}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => navigate(-1)} className="px-3 sm:px-5 py-1.5 border border-slate-300 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" onClick={() => navigate(-1)} className="px-3 sm:px-5 py-1.5 border border-slate-200 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           <button type="submit" disabled={isSubmitting} className="px-3 sm:px-5 py-1.5 text-white rounded-[6px] text-[11.5px] font-medium disabled:opacity-50 bg-primary-600 hover:bg-primary-700">
             {isSubmitting ? 'Creating...' : 'Create Purchase Request'}
           </button>

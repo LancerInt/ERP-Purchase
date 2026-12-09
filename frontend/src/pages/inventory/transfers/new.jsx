@@ -14,7 +14,7 @@ import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const inputDisabled = 'disabled:bg-slate-100 disabled:cursor-not-allowed';
 // Visual lock for a field set READ_ONLY by field permissions.
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
@@ -285,12 +285,12 @@ export default function CreateTransfer() {
           { label: 'New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Load an approved Movement Request → auto-fill this transfer */}
-          <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4">
-            <label className="block text-sm font-semibold text-slate-800 mb-1">Load from Movement Request</label>
+          <div className="rounded bg-slate-50 border border-slate-200 p-2">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">Load from Movement Request</label>
             <CustomSelect value={selectedRequestId} onChange={(e) => applyRequest(e.target.value)} className={inputClass} style={{ maxWidth: '560px' }}>
               <option value="">— Select an approved request —</option>
               {(approvedRequests || []).map(r => (
@@ -306,11 +306,11 @@ export default function CreateTransfer() {
             </p>
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transfer Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Transfer Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               {!isHidden('company') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                 <CustomSelect
                   value={formData.company}
                   onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value, from_warehouse: '', from_godown: '', to_warehouse: '', to_godown: '' }))}
@@ -325,13 +325,13 @@ export default function CreateTransfer() {
               )}
               {!isHidden('transfer_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transfer Date <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Transfer Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="transfer_date" value={formData.transfer_date} onChange={handleChange} required disabled={isReadOnly('transfer_date')} className={isReadOnly('transfer_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('from_warehouse') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">From Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">From Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect name="from_warehouse" value={formData.from_warehouse} onChange={(e) => setFormData(prev => ({ ...prev, from_warehouse: e.target.value, from_godown: '' }))} required disabled={!formData.company || isReadOnly('from_warehouse')} className={`${isReadOnly('from_warehouse') ? lockedInputClass : inputClass} ${inputDisabled}`}>
                   <option value="">{formData.company ? 'Select Warehouse' : 'Select company first...'}</option>
                   {warehouses.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
@@ -340,7 +340,7 @@ export default function CreateTransfer() {
               )}
               {!isHidden('from_godown') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">From Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">From Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="from_godown" value={formData.from_godown} onChange={handleChange} required disabled={!formData.from_warehouse || isReadOnly('from_godown')} className={`${isReadOnly('from_godown') ? lockedInputClass : inputClass} ${inputDisabled}`}>
                   <option value="">{formData.from_warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                   {fromGodownOptions.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -349,7 +349,7 @@ export default function CreateTransfer() {
               )}
               {!isHidden('to_warehouse') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">To Warehouse <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">To Warehouse <span className="text-red-500">*</span></label>
                 <CustomSelect
                   name="to_warehouse"
                   value={formData.to_warehouse}
@@ -372,7 +372,7 @@ export default function CreateTransfer() {
               )}
               {!isHidden('to_godown') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">To Godown <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">To Godown <span className="text-red-500">*</span></label>
                 <CustomSelect name="to_godown" value={formData.to_godown} onChange={handleChange} required disabled={!formData.to_warehouse || isReadOnly('to_godown')} className={`${isReadOnly('to_godown') ? lockedInputClass : inputClass} ${inputDisabled}`}>
                   <option value="">{formData.to_warehouse ? 'Select Godown' : 'Select warehouse first...'}</option>
                   {toGodownOptions.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
@@ -384,9 +384,9 @@ export default function CreateTransfer() {
 
           {/* Line Items */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Line Items</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Line Items</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Line
               </button>
             </div>
@@ -394,14 +394,14 @@ export default function CreateTransfer() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
-                    {!isLineHidden('product') && <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>}
-                    {!isLineHidden('batch') && <th className="text-left px-3 py-2 font-medium text-slate-600">Batch No</th>}
-                    {!isLineHidden('available_stock') && <th className="text-right px-3 py-2 font-medium text-slate-600">Available Stock</th>}
-                    {!isLineHidden('uom') && <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>}
-                    {!isLineHidden('quantity') && <th className="text-right px-3 py-2 font-medium text-slate-600">Transfer Qty <span className="text-red-500">*</span></th>}
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Category</th>
+                    {!isLineHidden('product') && <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>}
+                    {!isLineHidden('batch') && <th className="text-left px-2 py-1 font-medium text-slate-600">Batch No</th>}
+                    {!isLineHidden('available_stock') && <th className="text-right px-2 py-1 font-medium text-slate-600">Available Stock</th>}
+                    {!isLineHidden('uom') && <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>}
+                    {!isLineHidden('quantity') && <th className="text-right px-2 py-1 font-medium text-slate-600">Transfer Qty <span className="text-red-500">*</span></th>}
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -411,15 +411,15 @@ export default function CreateTransfer() {
                     const overdraft = qty > avail && line.product && formData.from_warehouse;
                     return (
                       <tr key={idx} className="border-b">
-                        <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                        <td className="px-2 py-1">
                           <CustomSelect value={line.category} onChange={(e) => onCategoryChange(idx, e.target.value)} disabled={!formData.from_warehouse} className={`${inputClass} ${inputDisabled}`} style={{ minWidth: '150px' }}>
                             <option value="">All</option>
                             {CATEGORY_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                           </CustomSelect>
                         </td>
                         {!isLineHidden('product') && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <CustomSelect value={line.product} onChange={(e) => onProductChange(idx, e.target.value)} required disabled={isLineRO('product') || !formData.from_warehouse} className={isLineRO('product') ? lockedInputClass : inputClass} style={{ minWidth: '180px' }}>
                             <option value="">{formData.from_warehouse ? 'Select Product' : 'Pick warehouse first…'}</option>
                             {productOptionsFor(line.category).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -427,7 +427,7 @@ export default function CreateTransfer() {
                         </td>
                         )}
                         {!isLineHidden('batch') && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           {(() => {
                             const bopts = lineBatches[batchKeyFor(line.product)];
                             // No product chosen yet, or batches still loading → plain input.
@@ -446,7 +446,7 @@ export default function CreateTransfer() {
                         </td>
                         )}
                         {!isLineHidden('available_stock') && (
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-2 py-1 text-right">
                           {line.available_stock === 'ERR' ? (
                             <span className="text-red-500 text-xs" title="Failed to fetch — check console">err</span>
                           ) : line.available_stock !== '' ? (
@@ -459,12 +459,12 @@ export default function CreateTransfer() {
                         </td>
                         )}
                         {!isLineHidden('uom') && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="text" value={line.uom} onChange={(e) => updateLine(idx, 'uom', e.target.value)} placeholder="UOM" disabled={isLineRO('uom')} className={isLineRO('uom') ? lockedInputClass : inputClass} style={{ minWidth: '80px' }} />
                         </td>
                         )}
                         {!isLineHidden('quantity') && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input
                             type="number"
                             step="0.0001"
@@ -481,7 +481,7 @@ export default function CreateTransfer() {
                           )}
                         </td>
                         )}
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} aria-label="Remove line" title="Remove line" className="text-red-500 hover:text-red-700 disabled:opacity-30">
                             <Trash2 size={16} />
                           </button>
@@ -496,11 +496,11 @@ export default function CreateTransfer() {
 
           {/* Optional Transport / Costs */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transport & Costs (optional)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Transport & Costs (optional)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               {!isHidden('transporter') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transporter</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Transporter</label>
                 <CustomSelect name="transporter" value={formData.transporter} onChange={handleChange} disabled={isReadOnly('transporter')} className={isReadOnly('transporter') ? lockedInputClass : inputClass}>
                   <option value="">Select Transporter</option>
                   {transporters.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -509,31 +509,31 @@ export default function CreateTransfer() {
               )}
               {!isHidden('vehicle_no') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vehicle No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Vehicle No</label>
                 <input type="text" name="vehicle_no" value={formData.vehicle_no} onChange={handleChange} disabled={isReadOnly('vehicle_no')} className={isReadOnly('vehicle_no') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('dispatch_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Dispatch Date</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Dispatch Date</label>
                 <CustomDatePicker name="dispatch_date" value={formData.dispatch_date} onChange={handleChange} disabled={isReadOnly('dispatch_date')} className={isReadOnly('dispatch_date') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('loading_wages') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Loading Wages</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Loading Wages</label>
                 <input type="number" name="loading_wages" value={formData.loading_wages} onChange={handleChange} disabled={isReadOnly('loading_wages')} className={isReadOnly('loading_wages') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('freight_amount') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Freight Amount</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Freight Amount</label>
                 <input type="number" name="freight_amount" value={formData.freight_amount} onChange={handleChange} disabled={isReadOnly('freight_amount')} className={isReadOnly('freight_amount') ? lockedInputClass : inputClass} />
               </div>
               )}
               {!isHidden('freight_terms') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Freight Terms</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Freight Terms</label>
                 <CustomSelect name="freight_terms" value={formData.freight_terms} onChange={handleChange} disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? lockedInputClass : inputClass}>
                   <option value="">Select</option>
                   <option value="TO_PAY">To Pay</option>
@@ -542,17 +542,17 @@ export default function CreateTransfer() {
               </div>
               )}
               {!isHidden('remarks') && (
-              <div className="col-span-2 md:col-span-2 lg:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Remarks</label>
+              <div className="col-span-1 lg:col-span-3">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Remarks</label>
                 <textarea name="remarks" value={formData.remarks} onChange={handleChange} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} />
               </div>
               )}
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading || sameWarehouse} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading || sameWarehouse} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

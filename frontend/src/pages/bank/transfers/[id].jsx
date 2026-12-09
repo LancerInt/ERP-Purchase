@@ -51,7 +51,6 @@ export default function TransferDetail() {
     <MainLayout>
       <PageHeader
         title={d ? `Transfer ${holdingShort(d.id)}` : 'Transfer'}
-        subtitle="Money swept between your own accounts"
         breadcrumbs={[{ label: 'Bank' }, { label: 'Transfers', to: '/bank/transfers' }, { label: 'Detail' }]}
       />
       <button

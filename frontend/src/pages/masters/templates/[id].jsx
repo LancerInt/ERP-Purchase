@@ -81,7 +81,7 @@ export default function EditTemplate() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Template: ${formData.name}`} subtitle="Update template details"
+      <PageHeader title={`Edit Template: ${formData.name}`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Templates', href: '/masters/templates' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
