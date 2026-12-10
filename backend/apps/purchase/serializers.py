@@ -705,6 +705,7 @@ class RFQHeaderSerializer(FieldPermissionMixin, serializers.ModelSerializer):
         read_only=True
     )
     email_sent = serializers.SerializerMethodField()
+    whatsapp_sent = serializers.SerializerMethodField()
     # Vendors invited on this RFQ — derived from the EmailLog rows
     # created when the Send Email page ran. The Quote Response form
     # reads this to scope its vendor dropdown so an operator can only
@@ -767,7 +768,7 @@ class RFQHeaderSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'quote_count_expected', 'quote_count', 'skip_rfq_flag',
             'skip_rfq_justification', 'purchase_manager_approval',
             'purchase_manager_approval_name', 'linked_prs', 'linked_pr_numbers', 'eta_updates',
-            'email_sent', 'vendors', 'is_evaluated', 'product_names', 'company_code', 'company', 'company_name', 'created_at', 'updated_at'
+            'email_sent', 'whatsapp_sent', 'vendors', 'is_evaluated', 'product_names', 'company_code', 'company', 'company_name', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'rfq_no', 'creation_date', 'created_at', 'updated_at']
         extra_kwargs = {
@@ -803,7 +804,14 @@ class RFQHeaderSerializer(FieldPermissionMixin, serializers.ModelSerializer):
     def get_email_sent(self, obj):
         try:
             from communications.models import EmailLog
-            return EmailLog.objects.filter(rfq=obj, email_sent=True).exists()
+            return EmailLog.objects.filter(rfq=obj, email_sent=True).exclude(status='WhatsApp Sent').exists()
+        except Exception:
+            return False
+
+    def get_whatsapp_sent(self, obj):
+        try:
+            from communications.models import EmailLog
+            return EmailLog.objects.filter(rfq=obj, status='WhatsApp Sent').exists()
         except Exception:
             return False
 

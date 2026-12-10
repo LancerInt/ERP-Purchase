@@ -216,14 +216,14 @@ export default function RFQList() {
           ],
           actions: (row) => [
             { icon: Eye, label: 'View', cls: 'text-blue-700 hover:bg-blue-50', onClick: () => navigate(`/purchase/rfq/${row.id}`) },
-            { icon: Mail, label: 'Email', cls: 'text-primary-700 hover:bg-primary-50', hidden: !(canSendEmail('RFQ') && !row.email_sent), onClick: () => navigate(`/purchase/rfq/${row.id}/send-email`) },
+            { icon: Mail, label: 'Email', cls: 'text-primary-700 hover:bg-primary-50', hidden: !(canSendEmail('RFQ') && !row.email_sent && !row.whatsapp_sent), onClick: () => navigate(`/purchase/rfq/${row.id}/send-email`) },
             {
               icon: FileText,
               label: row.is_evaluated ? 'Evaluated' : 'Quote',
               cls: row.is_evaluated
                 ? 'text-slate-400 bg-slate-100 cursor-not-allowed'
                 : 'text-purple-700 hover:bg-purple-50',
-              hidden: !(canRecordQuoteResponse && row.email_sent),
+              hidden: !(canRecordQuoteResponse && (row.email_sent || row.whatsapp_sent)),
               disabled: !!row.is_evaluated,
               onClick: () => { if (!row.is_evaluated) navigate(`/purchase/quotes/new?rfq=${row.id}`); },
             },
@@ -290,7 +290,7 @@ export default function RFQList() {
                           <Pencil size={14} />
                         </button>
                       )}
-                      {canSendEmail('RFQ') && !row.email_sent && (
+                      {canSendEmail('RFQ') && !row.email_sent && !row.whatsapp_sent && (
                         <button onClick={() => navigate(`/purchase/rfq/${row.id}/send-email`)} className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-primary-700 bg-primary-50 rounded hover:bg-primary-100 transition" title="Send RFQ Email">
                           <Mail size={12} /> Email
                         </button>
@@ -301,7 +301,13 @@ export default function RFQList() {
                           Email Sent
                         </span>
                       )}
-                      {canRecordQuoteResponse && row.email_sent && (
+                      {row.whatsapp_sent && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#128C3E] bg-[#25D366]/10 rounded border border-[#25D366]/30">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                          WhatsApp Sent
+                        </span>
+                      )}
+                      {canRecordQuoteResponse && (row.email_sent || row.whatsapp_sent) && (
                         <button
                           onClick={() => { if (!row.is_evaluated) navigate(`/purchase/quotes/new?rfq=${row.id}`); }}
                           disabled={!!row.is_evaluated}
