@@ -975,16 +975,6 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
             filter and the column read as one thing. The VALUE is the company
             id, which is the token Purchase by Category and Creditors also key
             on — the label is only what you read. */}
-        {companyOptions.length > 0 && (
-          <CustomSelect value={companyPick} onChange={(e) => setCompanyPick(e.target.value)}
-            title="Company — a bill belongs to the company its vendor is registered under"
-            className={`${CTRL_FIELD} max-w-[120px]`}>
-            <option value="">All Companies</option>
-            {companyOptions.map((c) => (
-              <option key={c.id} value={c.id}>{shortCompany(c.name)}</option>
-            ))}
-          </CustomSelect>
-        )}
         <CustomSelect value={vendorPick} onChange={(e) => setVendorPick(e.target.value)} title="Vendor"
           className={`${CTRL_FIELD} max-w-[160px]`}>
           <option value="">All Vendors</option>

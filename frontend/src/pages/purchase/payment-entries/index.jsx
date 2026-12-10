@@ -368,7 +368,7 @@ export default function PaymentEntries() {
 
   return (
     <MainLayout>
-      <PageHeader  title="Payment Entries"
+      <PageHeader title="Payment Entries"
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Payment Entries' }]} />
 
       {/* Finance queue — one place for the finance actions on EVERY payment:
@@ -376,24 +376,19 @@ export default function PaymentEntries() {
           Admin. This is the one payments page for all modules. */}
       <PaymentFinanceQueue onChange={refetch} />
 
-      {/* Tabs: the plain entries list, and a By-Category reconciliation that
-          sums to the Amount Paid total. */}
-      <div className="mb-3 flex gap-5 border-b border-slate-200 text-sm">
-        {[['list', 'List'], ['bycat', 'By Category']].map(([k, lbl]) => (
-          <button key={k} type="button" onClick={() => setTab(k)}
-            className={`pb-2 -mb-px border-b-2 ${tab === k ? 'border-indigo-500 text-indigo-600 font-semibold' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
-            {lbl}{k === 'bycat' && catTotals.length ? ` · ${catTotals.length}` : ''}
-          </button>
-        ))}
-      </div>
-
-      {/* Period + company apply to BOTH tabs, so the reconciliation respects
-          the chosen window / company. */}
+      {/* Tabs + filters on one row to reduce whitespace. */}
       {tab === 'bycat' && (
-        <div className={`${CTRL_ROW} mb-3`}>
-          <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
-          {/* Company comes from the global header filter — no local dropdown. */}
+      <div className={`${CTRL_ROW} mb-3 border-b border-slate-200 pb-2`}>
+        <div className="flex gap-5 text-sm shrink-0">
+          {[['list', 'List'], ['bycat', 'By Category']].map(([k, lbl]) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={`pb-0 border-b-2 -mb-[9px] ${tab === k ? 'border-indigo-500 text-indigo-600 font-semibold' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+              {lbl}{k === 'bycat' && catTotals.length ? ` · ${catTotals.length}` : ''}
+            </button>
+          ))}
         </div>
+        <div className="ml-auto"><PeriodNavigator allowAll {...period.navProps} /></div>
+      </div>
       )}
       {tab === 'bycat' && metricStrip}
 
@@ -470,9 +465,16 @@ export default function PaymentEntries() {
       })()}
 
 
-      {/* One filter row, Bills-style: period → company → bill/on-account, Clear. */}
       {tab === 'list' && (<>
-      <div className={`${CTRL_ROW} mb-3`}>
+      <div className={`${CTRL_ROW} mb-3 border-b border-slate-200 pb-2`}>
+        <div className="flex gap-5 text-sm shrink-0">
+          {[['list', 'List'], ['bycat', 'By Category']].map(([k, lbl]) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={`pb-0 border-b-2 -mb-[9px] ${tab === k ? 'border-indigo-500 text-indigo-600 font-semibold' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+              {lbl}{k === 'bycat' && catTotals.length ? ` · ${catTotals.length}` : ''}
+            </button>
+          ))}
+        </div>
         <div className="ml-auto order-last"><PeriodNavigator allowAll {...period.navProps} /></div>
         {/* Company comes from the global header filter — no local dropdown. */}
         {/* Category — MULTI-select. Pick any combination; a row matches if its
