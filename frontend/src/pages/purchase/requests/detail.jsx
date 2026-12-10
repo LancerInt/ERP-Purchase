@@ -198,13 +198,11 @@ export default function PurchaseRequestDetailPage() {
   );
 
   // Privileged-role list for PR. Delete and Reject are gated to these roles
-  // PLUS the RBAC check — never just one. Approve uses the same list but as
-  // a permissive fallback (OR) so the button stays visible when the cache is
-  // stale. The backend still enforces every check.
+  // PLUS the RBAC check — never just one.
   const PR_PRIVILEGED_ROLES = new Set(['admin', 'administrator', 'purchase coordinator', 'purchase manager', 'warehouse manager']);
   const _roleName = (role?.role_name || role?.name || '').trim().toLowerCase();
   const isPrivilegedPRUser = isAdminUser || isSuperuser || PR_PRIVILEGED_ROLES.has(_roleName);
-  const canApproveAccess = canApproveModule('Purchase Request') || isPrivilegedPRUser;
+  const canApproveAccess = canApproveModule('Purchase Request') || isAdminUser || isSuperuser;
 
   // 3-stage approval, each gated by its own flag:
   //   Stage 1 — SUBMIT (DRAFT → PENDING), e.g. Warehouse Coordinator.
@@ -1004,7 +1002,7 @@ export default function PurchaseRequestDetailPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {isPendingApproval && (
+              {canApprovePR && (
                 <button onClick={openRouteModal} disabled={isApproving} className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-md text-xs font-semibold hover:bg-green-700 transition disabled:opacity-50">
                   <CheckCircle size={13} /> {isApproving ? 'Approving...' : 'Approve'}
                 </button>
