@@ -339,6 +339,7 @@ export default function CreateJobWork() {
     <MainLayout>
       <PageHeader
         title="Create Job Work"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', path: '/inventory' },
           { label: 'Job Work', path: '/inventory/job-work' },

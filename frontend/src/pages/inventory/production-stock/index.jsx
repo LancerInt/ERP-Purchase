@@ -162,6 +162,7 @@ export default function ProductionStockPage() {
     <MainLayout>
       <PageHeader
         title="Production Stock"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Inventory' }, { label: 'Production Stock' }]}
         actions={{
           right: (

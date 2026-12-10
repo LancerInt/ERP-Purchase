@@ -192,6 +192,7 @@ export default function ProductionEntryList() {
     <MainLayout>
       <PageHeader
         title="Production Entries"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Inventory' }, { label: 'Production Entries' }]}
         actions={{
           ...(canCreate('Production Entry')

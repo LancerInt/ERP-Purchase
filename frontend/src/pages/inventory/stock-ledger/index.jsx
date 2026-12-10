@@ -422,6 +422,7 @@ export default function StockLedger() {
     <MainLayout>
       <PageHeader
         title="Stock Ledger"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Inventory', href: '/inventory' }, { label: 'Stock Ledger' }]}
       />
 

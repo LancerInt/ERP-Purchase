@@ -105,6 +105,7 @@ export default function StockDeclarationList() {
     <MainLayout>
       <PageHeader
         title="Stock Declarations"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Declarations' },

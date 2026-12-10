@@ -113,6 +113,7 @@ export default function StockAdjustmentList() {
     <MainLayout>
       <PageHeader
         title="Stock Adjustments"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Adjustments' },

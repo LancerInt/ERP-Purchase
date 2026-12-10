@@ -205,6 +205,7 @@ export default function StockMovementRequest() {
     <MainLayout>
       <PageHeader
         title="Movement Request"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Inventory', path: '/inventory' }, { label: 'Movement Request' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">

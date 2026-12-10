@@ -230,6 +230,7 @@ export default function ProductionStockAdjustForm() {
     <MainLayout>
       <PageHeader
         title={isOpening ? 'Set Opening Balance' : 'New Stock Adjustment'}
+        hideCompanyFilter
         subtitle={isOpening
           ? 'One-time baseline seed for a godown/product — cannot be reversed by a subsequent OPENING entry.'
           : 'Manual correction — added to the Production Stock ledger in the Adjustments pane.'}

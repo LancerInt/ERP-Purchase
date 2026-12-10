@@ -117,6 +117,7 @@ export default function JobWorkOrderList() {
     <MainLayout>
       <PageHeader
         title="Job Work Orders"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Job Work Orders' },

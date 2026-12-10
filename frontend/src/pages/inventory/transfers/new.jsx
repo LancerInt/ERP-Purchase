@@ -279,6 +279,7 @@ export default function CreateTransfer() {
     <MainLayout>
       <PageHeader
         title="Create Transfer"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', path: '/inventory' },
           { label: 'Transfers', path: '/inventory/transfers' },

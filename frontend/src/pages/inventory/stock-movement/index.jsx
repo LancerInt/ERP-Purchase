@@ -99,6 +99,7 @@ export default function StockMovementList() {
     <MainLayout>
       <PageHeader
         title="Movement Requests"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Inventory', path: '/inventory' }, { label: 'Movement Requests' }]}
         actions={{
           right: <PeriodNavigator allowAll {...period.navProps} />,

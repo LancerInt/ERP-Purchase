@@ -113,6 +113,7 @@ export default function CreateAdjustment() {
     <MainLayout>
       <PageHeader
         title="Create Adjustment"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', path: '/inventory' },
           { label: 'Adjustments', path: '/inventory/adjustments' },

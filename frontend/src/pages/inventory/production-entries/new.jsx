@@ -1489,6 +1489,7 @@ export default function ProductionEntryForm() {
     <MainLayout>
       <PageHeader
         title={isEdit ? `Production Entry ${entryNo || ''}` : 'New Production Entry'}
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory' },
           { label: 'Production Entries', href: '/inventory/production-entries' },

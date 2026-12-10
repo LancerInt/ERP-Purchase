@@ -122,6 +122,7 @@ export default function SalesReturnAdviceList() {
     <MainLayout>
       <PageHeader
         title="Sales Return Advice"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Sales Return Advice' },

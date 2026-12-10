@@ -260,8 +260,8 @@ export default function SendRFQEmail() {
   const [templates, setTemplates] = useState([]);
   const [emailLogs, setEmailLogs] = useState([]);
 
-  // WhatsApp states
-  const [waProof, setWaProof] = useState(null);
+  // WhatsApp states — per-vendor: { vendorId: File }
+  const [waProofs, setWaProofs] = useState({});
   const [waLogging, setWaLogging] = useState(false);
 
   // Smart vendor routing states
@@ -505,11 +505,10 @@ export default function SendRFQEmail() {
     }
   }, [id]);
 
-  const handleWhatsApp = () => {
+  const handleWhatsApp = (vendorId) => {
     if (!rfq) return;
-    const activeVid = vendorPreviews[activePreviewIdx]?.vendor_id;
-    const v = autoVendors.find(x => String(x.id) === String(activeVid))
-      || vendors.find(x => String(x.id) === String(activeVid));
+    const v = autoVendors.find(x => String(x.id) === String(vendorId))
+      || vendors.find(x => String(x.id) === String(vendorId));
     const vendorName = v?.vendor_name || v?.legal_name || 'Vendor';
     const phone = String(v?.contact_phone || v?.phone || '').replace(/\D/g, '');
     const waPhone = phone ? (phone.length === 10 ? `91${phone}` : phone) : '';
@@ -520,18 +519,26 @@ export default function SendRFQEmail() {
   };
 
   const handleLogWhatsApp = async () => {
-    if (!waProof) { toast.error('Attach a WhatsApp screenshot first.'); return; }
-    const activeVid = vendorPreviews[activePreviewIdx]?.vendor_id;
-    if (!activeVid) { toast.error('No vendor selected.'); return; }
+    const vendorIdsToLog = selectedVendorIds.filter(vid => waProofs[vid]);
+    if (vendorIdsToLog.length === 0) { toast.error('Attach WhatsApp screenshots for all vendors first.'); return; }
+    if (vendorIdsToLog.length < selectedVendorIds.length) {
+      const missing = selectedVendorIds.length - vendorIdsToLog.length;
+      toast.error(`${missing} vendor(s) still need a WhatsApp screenshot.`);
+      return;
+    }
     setWaLogging(true);
     try {
-      const fd = new FormData();
-      fd.append('screenshot', waProof);
-      fd.append('vendor_id', activeVid);
-      const res = await apiClient.post(`/api/purchase/rfq/${id}/log-whatsapp/`, fd,
-        { headers: { 'Content-Type': 'multipart/form-data' } });
-      toast.success(res.data.message || 'WhatsApp send logged.');
-      setWaProof(null);
+      let successCount = 0;
+      for (const vid of vendorIdsToLog) {
+        const fd = new FormData();
+        fd.append('screenshot', waProofs[vid]);
+        fd.append('vendor_id', vid);
+        await apiClient.post(`/api/purchase/rfq/${id}/log-whatsapp/`, fd,
+          { headers: { 'Content-Type': 'multipart/form-data' } });
+        successCount++;
+      }
+      toast.success(`WhatsApp send logged for ${successCount} vendor(s).`);
+      setWaProofs({});
       refreshLogs();
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -1096,48 +1103,78 @@ export default function SendRFQEmail() {
               </p>
             )}
 
-            {/* WhatsApp share */}
+            {/* WhatsApp share — per vendor */}
             <div className="flex items-center gap-2 pt-1">
               <div className="flex-1 border-t border-slate-200" />
-              <span className="text-[11px] text-slate-400 uppercase tracking-wide">or share</span>
+              <span className="text-[11px] text-slate-400 uppercase tracking-wide">or share via whatsapp</span>
               <div className="flex-1 border-t border-slate-200" />
             </div>
-            <button
-              type="button"
-              onClick={handleWhatsApp}
-              disabled={!rfq || !vendorPreviews.length}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#25D366] hover:bg-[#1ebe5a] disabled:opacity-50 transition"
-            >
-              <MessageCircle size={16} /> WhatsApp
-            </button>
-            <p className="text-[11px] text-slate-400 text-center">
-              Opens WhatsApp with the RFQ details for the currently previewed vendor.
-            </p>
 
-            {/* Proof of a WhatsApp send */}
-            <div className="rounded-lg border border-dashed border-[#25D366]/50 bg-[#25D366]/5 p-2.5 space-y-2">
-              <p className="text-[11px] font-semibold text-slate-600">Sent on WhatsApp? Log it with proof</p>
-              <div className="flex items-center gap-2">
-                <label className="flex-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-slate-300 bg-white text-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 min-w-0">
-                  <Paperclip size={13} className="shrink-0" />
-                  <span className="truncate">{waProof ? waProof.name : 'Attach WhatsApp screenshot'}</span>
-                  <input type="file" accept="image/*" className="hidden"
-                    onChange={(e) => { setWaProof(e.target.files?.[0] || null); e.target.value = ''; }} />
-                </label>
-                {waProof && (
-                  <button type="button" onClick={() => setWaProof(null)} className="text-slate-400 hover:text-red-500" title="Remove"><X size={14} /></button>
+            {selectedVendorIds.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-2">Select vendors to send via WhatsApp.</p>
+            ) : (
+              <div className="space-y-2">
+                {selectedVendorIds.map(vid => {
+                  const v = autoVendors.find(x => String(x.id) === String(vid))
+                    || vendors.find(x => String(x.id) === String(vid));
+                  if (!v) return null;
+                  const name = v.vendor_name || v.legal_name || v.name || `Vendor ${vid}`;
+                  const phone = String(v.contact_phone || v.phone || '').replace(/\D/g, '');
+                  const displayPhone = v.contact_phone || v.phone || '';
+                  const proof = waProofs[vid];
+                  return (
+                    <div key={vid} className="rounded-lg border border-[#25D366]/30 bg-[#25D366]/5 p-2.5">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-800 truncate">{name}</p>
+                          {displayPhone && <p className="text-xs text-slate-500">{displayPhone}</p>}
+                          {!displayPhone && <p className="text-[11px] text-amber-600">No phone on file</p>}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleWhatsApp(vid)}
+                          disabled={!rfq}
+                          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#1ebe5a] disabled:opacity-50 transition"
+                        >
+                          <MessageCircle size={13} /> Send
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="flex-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-slate-300 bg-white text-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 min-w-0">
+                          <Paperclip size={13} className="shrink-0" />
+                          <span className="truncate">{proof ? proof.name : 'Attach screenshot'}</span>
+                          <input type="file" accept="image/*" className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] || null;
+                              setWaProofs(prev => ({ ...prev, [vid]: file }));
+                              e.target.value = '';
+                            }} />
+                        </label>
+                        {proof && (
+                          <button type="button" onClick={() => setWaProofs(prev => { const n = { ...prev }; delete n[vid]; return n; })} className="text-slate-400 hover:text-red-500" title="Remove"><X size={14} /></button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Log all WhatsApp sends — enabled only when all vendors have screenshots */}
+                <button
+                  type="button"
+                  onClick={handleLogWhatsApp}
+                  disabled={waLogging || selectedVendorIds.length === 0 || selectedVendorIds.some(vid => !waProofs[vid])}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#25D366] hover:bg-[#1ebe5a] disabled:opacity-50 transition"
+                >
+                  {waLogging ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={16} />}
+                  Log WhatsApp send for {selectedVendorIds.length} vendor{selectedVendorIds.length !== 1 ? 's' : ''}
+                </button>
+                {selectedVendorIds.some(vid => !waProofs[vid]) && (
+                  <p className="text-[11px] text-amber-600 text-center">
+                    Attach screenshots for all {selectedVendorIds.length} vendors to enable logging.
+                  </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={handleLogWhatsApp}
-                disabled={!waProof || waLogging}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#1ebe5a] disabled:opacity-50 transition"
-              >
-                {waLogging ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />}
-                Log WhatsApp send
-              </button>
-            </div>
+            )}
           </div>
 
           {/* RFQ Summary */}

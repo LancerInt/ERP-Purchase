@@ -201,6 +201,7 @@ export default function CreateShifting() {
     <MainLayout>
       <PageHeader
         title="Create Shifting"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', path: '/inventory' },
           { label: 'Shifting', path: '/inventory/shifting' },

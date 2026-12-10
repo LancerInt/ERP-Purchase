@@ -550,6 +550,7 @@ export default function CreateReturn() {
     <MainLayout>
       <PageHeader
         title="Create Return"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', path: '/inventory' },
           { label: 'Returns', path: '/inventory/returns' },

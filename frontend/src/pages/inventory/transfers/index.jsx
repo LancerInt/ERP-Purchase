@@ -123,6 +123,7 @@ export default function StockTransferDCList() {
     <MainLayout>
       <PageHeader
         title="Stock Transfer"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Transfer' },

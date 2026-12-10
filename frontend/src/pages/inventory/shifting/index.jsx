@@ -143,6 +143,7 @@ export default function WarehouseShiftingList() {
     <MainLayout>
       <PageHeader
         title="Warehouse Shifting"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Warehouse Shifting' },
