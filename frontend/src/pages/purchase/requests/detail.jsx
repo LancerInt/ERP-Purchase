@@ -184,7 +184,7 @@ export default function PurchaseRequestDetailPage() {
   const isPendingApproval = approvalStatus === 'PENDING_APPROVAL';  // stage 2 done — awaiting Purchase Coordinator
 
   // Permission checks
-  const { canApprove: canApproveModule, canReject: canRejectModule, canSkipRfq: canSkipRfqPerm, canSubmit: canSubmitPerm, canProceedApproval: canProceedApprovalPerm, isAdmin: isAdminUser, isSuperuser, role } = usePermissions();
+  const { canApprove: canApproveModule, canReject: canRejectModule, canSkipRfq: canSkipRfqPerm, canSubmit: canSubmitPerm, canProceedApproval: canProceedApprovalPerm, isAdmin: isAdminUser, isSuperuser } = usePermissions();
   // Edit is stage-aware — each stage's OWNER may correct the request
   // before acting on it: DRAFT for anyone with can_edit; PENDING for the
   // Proceed-to-Approve holder (Warehouse Manager); PENDING_APPROVAL for
@@ -197,14 +197,7 @@ export default function PurchaseRequestDetailPage() {
     || (isPendingApproval && canApproveModule('Purchase Request'))
   );
 
-  // Privileged-role list for PR. Delete and Reject are gated to these roles
-  // PLUS the RBAC check — never just one.
-  const PR_PRIVILEGED_ROLES = new Set(['admin', 'administrator', 'purchase coordinator', 'purchase manager', 'warehouse manager']);
-  const _roleName = (role?.role_name || role?.name || '').trim().toLowerCase();
-  const isPrivilegedPRUser = isAdminUser || isSuperuser || PR_PRIVILEGED_ROLES.has(_roleName);
-  const canApproveAccess = canApproveModule('Purchase Request') || isAdminUser || isSuperuser;
-
-  // 3-stage approval, each gated by its own flag:
+  // 3-stage approval, each gated by its actual RBAC button permission:
   //   Stage 1 — SUBMIT (DRAFT → PENDING), e.g. Warehouse Coordinator.
   const canSubmitPR = isDraft && !isApproved && !isRejected
     && (canSubmitPerm('Purchase Request') || isAdminUser || isSuperuser);
@@ -212,12 +205,11 @@ export default function PurchaseRequestDetailPage() {
   const canProceedPR = isSubmitted
     && (canProceedApprovalPerm('Purchase Request') || isAdminUser || isSuperuser);
   //   Stage 3 — APPROVE (PENDING_APPROVAL → APPROVED), e.g. Purchase Coordinator.
-  const canApprovePR = isPendingApproval && canApproveAccess && !isApproved;
-  // Reject surfaces once the PR is submitted (stage 2 or 3), gated by
-  // can_reject AND the role list so a plain requester never sees it.
+  const canApprovePR = isPendingApproval && !isApproved
+    && (canApproveModule('Purchase Request') || isAdminUser || isSuperuser);
   const canRejectPR = (isSubmitted || isPendingApproval) && !isApproved && !isRejected
-    && canRejectModule('Purchase Request') && isPrivilegedPRUser;
-  const canDeletePR = canDelete('Purchase Request') && isPrivilegedPRUser && (isAdminUser || isDraft);
+    && (canRejectModule('Purchase Request') || isAdminUser || isSuperuser);
+  const canDeletePR = canDelete('Purchase Request') && (isAdminUser || isDraft);
 
   // RFQ Skip — gated on the dedicated `can_skip_rfq` flag on the
   // Purchase Request module (set per role in Admin → Permissions).
@@ -989,9 +981,8 @@ export default function PurchaseRequestDetailPage() {
         {/* ── Design E: Approval-First Banner ── */}
         {/* Show the banner to whoever can act on the current stage: the
             Warehouse Manager (Proceed, at PENDING) OR the Purchase Coordinator
-            (Approve, at PENDING_APPROVAL). Previously gated on canApproveAccess
-            only, which hid the Proceed button from the WM. */}
-        {!isEditing && (isPendingApproval || isSubmitted) && (canApproveAccess || canProceedPR) && (
+            (Approve, at PENDING_APPROVAL). */}
+        {!isEditing && (isPendingApproval || isSubmitted) && (canApprovePR || canProceedPR || canRejectPR) && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-3 py-2.5 rounded-lg border border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50">
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-bold text-amber-900">
