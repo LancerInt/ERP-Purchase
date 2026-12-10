@@ -504,30 +504,18 @@ export default function CreatePurchaseRequest() {
           {/* Row 1 */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-2 gap-y-0.5">
             {!isHidden('company') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <label htmlFor="pr-company" className={floatLabel}>Company *</label>
               <CustomSelect id="pr-company" value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '', godowns: [] })); }} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
-=======
-            <div>
-              <label className={floatLabel}>Company *</label>
-              <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '', godown: '', godowns: [] })); }} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 <option value="">Select...</option>
                 {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
             </div>
             )}
             {!isHidden('warehouse') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <label htmlFor="pr-warehouse" className={floatLabel}>Warehouse *</label>
               <CustomSelect id="pr-warehouse" name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '', godowns: [] })); if (errors.warehouse) setErrors(prev => { const n = { ...prev }; delete n.warehouse; return n; }); }} required aria-invalid={!!errors.warehouse} disabled={isReadOnly('warehouse') || !selectedCompany} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
-=======
-            <div>
-              <label className={floatLabel}>Warehouse *</label>
-              <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '', godowns: [] })); }} required disabled={isReadOnly('warehouse') || !selectedCompany} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 <option value="">{selectedCompany ? 'Select...' : 'Company first...'}</option>
                 {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
@@ -535,19 +523,13 @@ export default function CreatePurchaseRequest() {
             </div>
             )}
             {!isHidden('godown') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <label htmlFor="pr-godowns" className={floatLabel}>Godown(s)</label>
-=======
-            <div>
-              <label className={floatLabel}>Godown(s)</label>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
               {!formData.warehouse ? (
                 <div className={`${floatInput} bg-slate-100 text-slate-400`}>Select warehouse...</div>
               ) : godownOptions.length === 0 ? (
                 <div className={`${floatInput} bg-slate-100 text-slate-400`}>No godowns</div>
               ) : (
-<<<<<<< HEAD
                 <MultiSelect
                     id="pr-godowns"
                     aria-label="Godowns"
@@ -557,17 +539,10 @@ export default function CreatePurchaseRequest() {
                     placeholder="Select Godown..."
                     buttonClassName="w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white hover:bg-slate-50"
                   />
-=======
-                <CustomSelect name="godown" value={formData.godowns[0] || ''} onChange={(e) => { const v = e.target.value; setFormData(prev => ({ ...prev, godowns: v ? [v] : [], godown: v })); }} disabled={isReadOnly('godown')} className={floatInput}>
-                  {godownOptions.length > 1 && <option value="">All Godowns</option>}
-                  {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </CustomSelect>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
               )}
             </div>
             )}
             {!isHidden('requirement_type') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <span className={floatLabel} id="pr-type-label">Type *</span>
               <div role="group" aria-labelledby="pr-type-label" className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
@@ -585,33 +560,19 @@ export default function CreatePurchaseRequest() {
                   >
                     {opt.label}
                   </button>
-=======
-            <div>
-              <label className={floatLabel}>Type *</label>
-              <div className={`flex gap-[2px] h-[26px] items-center px-1 border border-slate-200 rounded bg-white ${isReadOnly('requirement_type') ? 'opacity-60 pointer-events-none' : ''}`}>
-                {[{ value: 'GOODS', label: 'Goods' }, { value: 'MACHINERY', label: 'Machinery' }].map(opt => (
-                  <button key={opt.value} type="button" onClick={() => !isReadOnly('requirement_type') && handleChange({ target: { name: 'requirement_type', value: opt.value } })} className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wide transition-colors ${formData.requirement_type === opt.value ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{opt.label}</button>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 ))}
               </div>
             </div>
             )}
             {!isHidden('priority') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <span className={floatLabel} id="pr-priority-label">Priority</span>
               <div role="group" aria-labelledby="pr-priority-label" className={`flex gap-[2px] pt-[14px] pb-[3px] px-[6px] border border-slate-300 rounded-[6px] bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
-=======
-            <div>
-              <label className={floatLabel}>Priority</label>
-              <div className={`flex gap-[2px] h-[26px] items-center px-1 border border-slate-200 rounded bg-white ${isReadOnly('priority') ? 'opacity-60 pointer-events-none' : ''}`}>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 {[
                   { value: 'LOW', label: 'Low', active: 'bg-emerald-500 text-white', idle: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' },
                   { value: 'MEDIUM', label: 'Med', active: 'bg-amber-500 text-white', idle: 'bg-amber-50 text-amber-600 hover:bg-amber-100' },
                   { value: 'HIGH', label: 'High', active: 'bg-red-500 text-white', idle: 'bg-red-50 text-red-600 hover:bg-red-100' },
                 ].map(opt => (
-<<<<<<< HEAD
                   <button
                     key={opt.value}
                     type="button"
@@ -623,9 +584,6 @@ export default function CreatePurchaseRequest() {
                   >
                     {opt.label}
                   </button>
-=======
-                  <button key={opt.value} type="button" onClick={() => !isReadOnly('priority') && handleChange({ target: { name: 'priority', value: opt.value } })} className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase tracking-wide transition-colors ${formData.priority === opt.value ? opt.active : opt.idle}`}>{opt.label}</button>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 ))}
               </div>
             </div>
@@ -634,7 +592,6 @@ export default function CreatePurchaseRequest() {
           {/* Row 2 */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-2 gap-y-0.5 mt-1">
             {!isHidden('required_by_date') && (
-<<<<<<< HEAD
             <div className={floatWrap}>
               <label htmlFor="pr-required-by" className={floatLabel}>Required By</label>
               <CustomDatePicker id="pr-required-by" name="required_by_date" value={formData.required_by_date} onChange={handleChange} disabled={isReadOnly('required_by_date')} className={isReadOnly('required_by_date') ? floatLocked : floatInput} />
@@ -643,22 +600,11 @@ export default function CreatePurchaseRequest() {
             <div className={floatWrap}>
               <label htmlFor="pr-so-ref" className={floatLabel}>SO Ref</label>
               <CustomSelect id="pr-so-ref" name="sales_order" value={formData.sales_order} onChange={handleChange} className={floatInput}>
-=======
-            <div>
-              <label className={floatLabel}>Required By</label>
-              <CustomDatePicker name="required_by_date" value={formData.required_by_date} onChange={handleChange} disabled={isReadOnly('required_by_date')} className={isReadOnly('required_by_date') ? floatLocked : floatInput} />
-            </div>
-            )}
-            <div>
-              <label className={floatLabel}>SO Ref</label>
-              <CustomSelect name="sales_order" value={formData.sales_order} onChange={handleChange} className={floatInput}>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                 <option value="">None</option>
                 {soOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
             </div>
             {!isHidden('justification') && (
-<<<<<<< HEAD
             <div className={`${floatWrap} col-span-2 lg:col-span-2 xl:col-span-3`}>
               <label htmlFor="pr-justification" className={floatLabel}>Justification</label>
               <div className="w-full flex items-center border border-slate-300 rounded-[6px] bg-white focus-within:ring-1 focus-within:ring-primary-500 focus-within:border-primary-500">
@@ -668,16 +614,6 @@ export default function CreatePurchaseRequest() {
                     <VoiceDictation compact hideLangPicker onText={(t) => appendDictation('justification', t)} onAudio={addVoiceAudio} />
                   )}
                 </div>
-=======
-            <div className="col-span-2">
-              <label className={floatLabel}>Justification</label>
-              <div className="flex gap-1">
-                <input type="text" name="justification" value={formData.justification} onChange={handleChange} disabled={isReadOnly('justification')} placeholder="Reason..." className={`${floatInput} flex-1`} />
-                <button type="button" onClick={() => attachInputRef.current?.click()} className="flex items-center gap-0.5 h-[26px] px-2 text-[10px] font-medium text-primary-600 border border-slate-200 rounded hover:bg-primary-50 whitespace-nowrap shrink-0">
-                  <Paperclip size={10} />
-                  {pendingAttachments.length > 0 ? pendingAttachments.length : 'Attach'}
-                </button>
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
               </div>
             </div>
             )}
@@ -972,7 +908,6 @@ export default function CreatePurchaseRequest() {
                       })()}
                     </td>
                     {!isLineHidden('quantity_requested') && (
-<<<<<<< HEAD
                     <td className="px-3 py-2">
                       <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} aria-label={`Quantity, line ${idx + 1}`} disabled={isLineRO('quantity_requested')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
@@ -980,15 +915,6 @@ export default function CreatePurchaseRequest() {
                     {!isLineHidden('uom') && (
                     <td className="px-3 py-2">
                       <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} aria-label={`Unit of measure, line ${idx + 1}`} disabled={isLineRO('uom')} className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
-=======
-                    <td className="px-1.5 py-0.5">
-                      <input type="number" min="0.01" step="any" required value={item.quantity} onChange={(e) => handleLineChange(idx, 'quantity', e.target.value)} disabled={isLineRO('quantity_requested')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
-                    </td>
-                    )}
-                    {!isLineHidden('uom') && (
-                    <td className="px-1.5 py-0.5">
-                      <CustomSelect value={item.uom} onChange={(e) => handleLineChange(idx, 'uom', e.target.value)} disabled={isLineRO('uom')} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed">
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                         {item.uom && !UOM_VALUES.includes(item.uom) && (
                           <option value={item.uom}>{item.uom}</option>
                         )}
@@ -999,7 +925,6 @@ export default function CreatePurchaseRequest() {
                     </td>
                     )}
                     {!isLineHidden('description_override') && (
-<<<<<<< HEAD
                     <td className="px-3 py-2">
                       <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} aria-label={`Description, line ${idx + 1}`} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
                     </td>
@@ -1007,15 +932,6 @@ export default function CreatePurchaseRequest() {
                     <td className="px-3 py-2 text-center">
                       <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} aria-label={`Remove line ${idx + 1}`} className="p-1 text-red-500 hover:bg-red-50 rounded disabled:opacity-30 disabled:cursor-not-allowed">
                         <Trash2 size={16} />
-=======
-                    <td className="px-1.5 py-0.5">
-                      <input type="text" value={item.description} onChange={(e) => handleLineChange(idx, 'description', e.target.value)} disabled={isLineRO('description_override')} placeholder="Optional description" className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-500 disabled:bg-slate-100 disabled:cursor-not-allowed" />
-                    </td>
-                    )}
-                    <td className="px-1.5 py-0.5 text-center">
-                      <button type="button" onClick={() => removeLine(idx)} disabled={lineItems.length <= 1} className="p-1 text-red-500 hover:bg-red-50 rounded disabled:opacity-30 disabled:cursor-not-allowed">
-                        <Trash2 size={12} />
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
                       </button>
                     </td>
                   </tr>

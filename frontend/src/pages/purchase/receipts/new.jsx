@@ -3632,13 +3632,8 @@ export default function CreateReceiptAdvice() {
                           </button>
                         </div>
                       </td>
-<<<<<<< HEAD
-                      <td className="px-3 py-2">
-                        <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} aria-label={`Remove receipt line ${index + 1}`} className="text-red-500 hover:text-red-700 disabled:opacity-30">
-=======
                       <td className="px-2 py-1">
-                        <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30">
->>>>>>> 29459ad (Workspace dual layout (TopNav + Sidebar), All Payables, expense backend filter, form/page cleanup)
+                        <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} aria-label={`Remove receipt line ${index + 1}`} className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
                       </td>
