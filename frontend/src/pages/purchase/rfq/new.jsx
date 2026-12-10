@@ -117,7 +117,7 @@ export default function CreateRFQ() {
   // Float design — compact floating-label inputs
   const floatWrap = "relative";
   const floatLabel = "absolute top-[3px] left-[7px] text-[8px] font-semibold text-slate-400 uppercase tracking-[0.04em] pointer-events-none z-10";
-  const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white";
+  const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-200 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-400 bg-white";
   const floatLocked = `${floatInput} bg-slate-100 cursor-not-allowed`;
   const sectionTitle = "text-[11px] font-bold text-slate-500 uppercase tracking-wide";
 
@@ -134,7 +134,7 @@ export default function CreateRFQ() {
       <form onSubmit={handleSubmit}>
         <EditGate canEdit={editable} className="space-y-2">
         {/* RFQ Details + Additional Info — single compact card */}
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-2">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
           <p className={`${sectionTitle} mb-1.5`}>RFQ Details</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {!isHidden('rfq_mode') && (
@@ -161,7 +161,7 @@ export default function CreateRFQ() {
 
         {/* Linked Purchase Requests */}
         {!isHidden('linked_prs') && (
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-2">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
           <div className="flex items-center justify-between mb-1.5">
             <p className={sectionTitle}>Linked Purchase Requests *</p>
           </div>
@@ -245,9 +245,9 @@ export default function CreateRFQ() {
         </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-300 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-200 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">
             {isLoading ? 'Creating...' : 'Create RFQ'}
           </button>
         </div>

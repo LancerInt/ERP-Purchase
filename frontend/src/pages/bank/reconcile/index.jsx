@@ -185,7 +185,6 @@ export default function ReconcileStatementList() {
       <div className="space-y-4 sm:space-y-5">
         <PageHeader
           title="Reconcile Statement"
-          subtitle="Upload a real bank statement and reconcile it against Tally"
           breadcrumbs={breadcrumbs}
           actions={{
             onFilter: () => setShowFilters(!showFilters),

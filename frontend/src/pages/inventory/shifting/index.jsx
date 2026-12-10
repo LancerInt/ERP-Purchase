@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import FilterPanel, { matchesSelect } from '../../../components/common/FilterPanel';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
-import { Pencil, CheckCircle2, Trash2, RefreshCw } from 'lucide-react';
+import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
+import { Pencil, CheckCircle2, Trash2 } from 'lucide-react';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
-import { useUrlFilters } from '../../../hooks/useUrlState.js';
 import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import { confirm } from '@/components/common/confirm';
@@ -20,13 +20,21 @@ import ListState from '@/components/common/ListState.jsx';
 export default function WarehouseShiftingList() {
   const { canCreate, can, canExport } = usePermissions();
   const { isHidden } = useFieldPermissions('Shifting');
-  const { data, isLoading, error, refetch } = useApiData('/api/inventory/shifting/');
   const navigate = useNavigate();
-  const [showFilters, setShowFilters] = useState(false);
-  // Filters live in the URL so Back / refresh / sharing restore the filtered view.
-  const { values: filterValues, setValue: setFilterValue, reset: clearFilters } = useUrlFilters({
-    warehouse_name: '', from_godown_name: '', to_godown_name: '', status: '', date_from: '',
+  const [searchParams] = useSearchParams();
+  const { company } = useGlobalCompany();
+  const period = usePeriodFilter(searchParams.get('period') || 'all', {
+    anchor: searchParams.get('anchor'),
+    customFrom: searchParams.get('cfrom'),
+    customTo: searchParams.get('cto'),
   });
+
+  const params = new URLSearchParams();
+  if (company) params.set('company', company);
+  if (period.range?.from) params.set('date_from', period.range.from);
+  if (period.range?.to) params.set('date_to', period.range.to);
+  const qs = params.toString();
+  const { data, isLoading, error, refetch } = useApiData(`/api/inventory/shifting/${qs ? `?${qs}` : ''}`);
   const canApprove = can('Shifting', 'approve') || can('Shifting', 'edit');
   const canDelete = can('Shifting', 'delete');
   const [deletingId, setDeletingId] = useState(null);
@@ -61,30 +69,6 @@ export default function WarehouseShiftingList() {
       setDeletingId(null);
     }
   };
-
-  // The list already has an always-visible search bar (DataTable's built-in
-  // search across every column), so a "Search" filter here was just a
-  // duplicate. Real column filters instead — name options are derived from
-  // the loaded rows so they always match what's actually present.
-  const optsFrom = (key) => [...new Set((data || []).map((r) => r[key]).filter(Boolean))]
-    .sort().map((v) => ({ value: v, label: v }));
-  const filters = [
-    { key: 'warehouse_name', label: 'Warehouse', type: 'select', options: optsFrom('warehouse_name') },
-    { key: 'from_godown_name', label: 'From Godown', type: 'select', options: optsFrom('from_godown_name') },
-    { key: 'to_godown_name', label: 'To Godown', type: 'select', options: optsFrom('to_godown_name') },
-    {
-      key: 'status',
-      label: 'Status',
-      type: 'select',
-      options: [
-        { value: 'DRAFT', label: 'Draft' },
-        { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-        { value: 'APPROVED', label: 'Approved' },
-        { value: 'COMPLETED', label: 'Completed' },
-      ],
-    },
-    { key: 'date_from', label: 'Date From', type: 'date' },
-  ];
 
   const columns = [
     { key: 'shifting_no', label: 'Shifting No', sortable: true },
@@ -155,46 +139,26 @@ export default function WarehouseShiftingList() {
     (c) => c.key === 'shifting_no' || c.key === 'actions' || !isHidden(keyFor(c))
   );
 
-  const filteredData = (data || []).filter((row) => {
-    if (!matchesSelect(row.warehouse_name, filterValues.warehouse_name)) return false;
-    if (!matchesSelect(row.from_godown_name, filterValues.from_godown_name)) return false;
-    if (!matchesSelect(row.to_godown_name, filterValues.to_godown_name)) return false;
-    if (!matchesSelect(row.status, filterValues.status)) return false;
-    if (filterValues.date_from && row.request_date < filterValues.date_from) {
-      return false;
-    }
-    return true;
-  });
-
   return (
     <MainLayout>
       <PageHeader
         title="Warehouse Shifting"
-        subtitle="Manage intra-warehouse godown shifting"
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Warehouse Shifting' },
         ]}
         actions={{
-          onFilter: () => setShowFilters(!showFilters),
+          right: <PeriodNavigator allowAll {...period.navProps} />,
           ...(canCreate('Shifting') ? { createLink: '/inventory/shifting/new', createLabel: 'New Shifting' } : {}),
         }}
       />
-      {showFilters && (
-        <FilterPanel
-          filters={filters}
-          values={filterValues}
-          onChange={(key, value) => setFilterValue(key, value)}
-          onReset={clearFilters}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
+
       <ListState error={error} onRetry={refetch}>
         <DataTable dense persistKey="inventory-shifting"
           exportFileName="warehouse-shifting"
           canExport={canExport('Shifting')}
           columns={visibleColumns}
-          data={filteredData}
+          data={data || []}
           isLoading={isLoading}
           onRowClick={(row) => navigate(`/inventory/shifting/${row.id}`)}
         />

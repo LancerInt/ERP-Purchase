@@ -256,7 +256,6 @@ export default function FreightPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Freight Module Permissions"
-        subtitle="Dedicated permission controls for the Freight module — page, button, field and warehouse-based data access"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

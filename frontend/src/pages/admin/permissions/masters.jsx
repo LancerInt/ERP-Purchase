@@ -160,7 +160,6 @@ export default function MastersPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Master Module Permissions"
-        subtitle="Dedicated permission controls for the Masters — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

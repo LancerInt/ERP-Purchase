@@ -433,7 +433,6 @@ export default function EwbEinvoiceCheck() {
     <MainLayout>
       <PageHeader
         title="E-Way Bill vs E-Invoice Check"
-        subtitle="Reconcile a month's e-way bills against its e-invoices — spot the missing document and any tax that does not tie. Read-only."
         breadcrumbs={[{ label: 'Sales' }, { label: 'E-Way Bill Check' }]}
       />
 

@@ -115,7 +115,7 @@ export default function EditGodown() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Godown: ${formData.godown_name}`} subtitle="Update godown details"
+      <PageHeader title={`Edit Godown: ${formData.godown_name}`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Godown', href: '/masters/godown' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">

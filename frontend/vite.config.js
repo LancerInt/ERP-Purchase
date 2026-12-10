@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     // HTTPS in dev (self-signed): the browser only hands out geolocation —
     // which the warehouse geo-fence needs — in a secure context.
-    basicSsl(),
+    // basicSsl(),  // disabled: Chrome blocks self-signed certs; re-enable when needed
     // Offline-capable PWA. The worker source is src/sw.js (our own code:
     // precache + SPA fallback + Web Push); the plugin injects the list of
     // every built asset into it so the whole app opens with no network.

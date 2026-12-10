@@ -279,7 +279,6 @@ export default function ExpenseAnalyticsPage() {
         <PageHeader
           compact
           title="Expense Analytics"
-          subtitle="Records"
           breadcrumbs={[{ label: 'Expenses' }, { label: 'Analytics' }, { label: 'Records' }]}
         />
         <button onClick={closeDrill} className="inline-flex items-center gap-1.5 mb-3 text-sm text-slate-600 hover:text-slate-900">
@@ -302,7 +301,6 @@ export default function ExpenseAnalyticsPage() {
     <MainLayout>
       <PageHeader
         title="Expense Analytics"
-        subtitle="Spend overview, category breakdown and outstanding payables"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Analytics' }]}
       />
 

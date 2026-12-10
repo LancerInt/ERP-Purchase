@@ -152,7 +152,6 @@ export default function ShiftLaborPage() {
     <MainLayout>
       <PageHeader
         title="Shift Labor"
-        subtitle="Daily plant-wide labor tally per shift — replaces the T.L / H.L / Ladies count at the bottom of the paper DPR"
         breadcrumbs={[{ label: 'Production' }, { label: 'Shift Labor' }]}
       />
 

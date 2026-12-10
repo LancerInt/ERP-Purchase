@@ -32,7 +32,6 @@ export default function ShiftRotation() {
     <MainLayout>
       <PageHeader
         title="Shift Rotation"
-        subtitle="Define rotating rosters (Morning → Evening → Night) and assign staff to them. The shift any employee works on a given date is resolved from their rotation; weekly-offs come from each step or the shift itself."
         breadcrumbs={[{ label: 'HR', href: '/hr' }, { label: 'Shifts', href: '/hr/shifts' }, { label: 'Rotation' }]}
       />
 

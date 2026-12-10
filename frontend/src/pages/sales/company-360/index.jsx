@@ -73,7 +73,6 @@ export default function Company360List() {
     <MainLayout>
       <PageHeader
         title="Company 360"
-        subtitle="Company-wide sales analytics and receivables"
         icon={Building2}
         breadcrumbs={[{ label: 'Sales', href: '/sales/dashboard' }, { label: 'Company 360' }]}
       />

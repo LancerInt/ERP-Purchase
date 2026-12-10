@@ -14,7 +14,7 @@ import FileAttachments, { uploadPendingFiles } from '../components/FileAttachmen
 
 const floatWrap = "relative";
 const floatLabel = "absolute top-[3px] left-[7px] text-[8px] font-semibold text-slate-400 uppercase tracking-[0.04em] pointer-events-none z-10";
-const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-300 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white";
+const floatInput = "w-full pt-[14px] pb-[3px] px-[7px] text-[11.5px] border border-slate-200 rounded-[6px] focus:ring-1 focus:ring-primary-500 focus:border-primary-400 bg-white";
 const floatLocked = `${floatInput} bg-slate-100 cursor-not-allowed`;
 const sectionTitle = "text-[11px] font-bold text-slate-500 uppercase tracking-wide";
 
@@ -74,9 +74,9 @@ export default function CreateQuoteEvaluation() {
         ]}
       />
       <form onSubmit={handleSubmit} className="space-y-2">
-        <div className="bg-white rounded-[6px] border border-slate-200 px-3 py-2">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
           <p className={`${sectionTitle} mb-1.5`}>Evaluation Details</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             {!isHidden('rfq') && (
             <div className={floatWrap}>
               <label className={floatLabel}>RFQ *</label>
@@ -121,10 +121,10 @@ export default function CreateQuoteEvaluation() {
 
         <FileAttachments module="EVALUATION" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-300 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+          <button type="button" onClick={() => navigate(-1)} className="px-4 py-1.5 border border-slate-200 rounded-[6px] text-[11.5px] font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
           {canCreate('Quote Evaluation') && (
-            <button type="submit" disabled={isLoading} className="px-4 py-1.5 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded-[6px] text-[11.5px] font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           )}
         </div>
       </form>

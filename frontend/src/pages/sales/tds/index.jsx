@@ -205,7 +205,6 @@ export default function SalesTds({
       {!inline && (
         <PageHeader
           title="TDS (194Q)"
-          subtitle="TDS Receivable U/s 194Q — on-invoice and at-payment, with a running total"
           icon={Percent}
           breadcrumbs={[{ label: 'Sales', href: '/sales/orders' }, { label: 'TDS 194Q' }]}
           actions={{ right: companyButtons }}

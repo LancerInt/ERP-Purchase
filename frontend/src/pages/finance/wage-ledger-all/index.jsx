@@ -8,7 +8,6 @@ export default function WageLedgerAll() {
     <GeneralLedger
       endpoint="/api/finance/wage-ledger-all/"
       title="Wage Ledger"
-      subtitle="Wage vouchers, loading/unloading wages and payments with a running balance"
       breadcrumbLabel="Wage Ledger"
       partyLabel="Contractor"
       statusLabel="Status"

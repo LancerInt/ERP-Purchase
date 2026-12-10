@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import FilterPanel, { matchesSelect } from '../../../components/common/FilterPanel';
 import DataTable from '../../../components/common/DataTable';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ListState from '@/components/common/ListState.jsx';
-import { Pencil, Trash2, RefreshCw } from 'lucide-react';
+import { PeriodNavigator, usePeriodFilter } from '@/components/common/PeriodNavigator';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
+import { Pencil, Trash2 } from 'lucide-react';
 import useApiData from '../../../hooks/useApiData.js';
 import usePermissions from '../../../hooks/usePermissions.js';
-import { useUrlFilters } from '../../../hooks/useUrlState.js';
 import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import { formatDate } from '@/utils/formatters';
@@ -18,13 +18,21 @@ import { confirm } from '@/components/common/confirm';
 
 export default function StockAdjustmentList() {
   const { canCreate, can, canExport } = usePermissions();
-  const { data, isLoading, error, refetch } = useApiData('/api/inventory/adjustments/');
   const navigate = useNavigate();
-  const [showFilters, setShowFilters] = useState(false);
-  // Filters live in the URL so Back / refresh / sharing restore the filtered view.
-  const { values: filterValues, setValue: setFilterValue, reset: clearFilters } = useUrlFilters({
-    warehouse_name: '', adjustment_type: '', approval_status: '', date_from: '',
+  const [searchParams] = useSearchParams();
+  const { company } = useGlobalCompany();
+  const period = usePeriodFilter(searchParams.get('period') || 'all', {
+    anchor: searchParams.get('anchor'),
+    customFrom: searchParams.get('cfrom'),
+    customTo: searchParams.get('cto'),
   });
+
+  const params = new URLSearchParams();
+  if (company) params.set('company', company);
+  if (period.range?.from) params.set('date_from', period.range.from);
+  if (period.range?.to) params.set('date_to', period.range.to);
+  const qs = params.toString();
+  const { data, isLoading, error, refetch } = useApiData(`/api/inventory/adjustments/${qs ? `?${qs}` : ''}`);
   const [deletingId, setDeletingId] = useState(null);
   const canDelete = can('Stock Adjustment', 'delete');
 
@@ -43,19 +51,6 @@ export default function StockAdjustmentList() {
       setDeletingId(null);
     }
   };
-
-  // The list already has an always-visible search bar (DataTable's built-in
-  // search across every column), so a "Search" filter here was just a
-  // duplicate. Real column filters instead — options are derived from the
-  // loaded rows so they always match what's actually present.
-  const optsFrom = (key) => [...new Set((data || []).map((r) => r[key]).filter(Boolean))]
-    .sort().map((v) => ({ value: v, label: v }));
-  const filters = [
-    { key: 'warehouse_name', label: 'Warehouse', type: 'select', options: optsFrom('warehouse_name') },
-    { key: 'adjustment_type', label: 'Adjustment Type', type: 'select', options: optsFrom('adjustment_type') },
-    { key: 'approval_status', label: 'Approval Status', type: 'select', options: optsFrom('approval_status') },
-    { key: 'date_from', label: 'Date From', type: 'date' },
-  ];
 
   const columns = [
     { key: 'adjustment_no', label: 'Adjustment No', sortable: true },
@@ -114,45 +109,26 @@ export default function StockAdjustmentList() {
     },
   ];
 
-  const filteredData = (data || []).filter((row) => {
-    if (!matchesSelect(row.warehouse_name, filterValues.warehouse_name)) return false;
-    if (!matchesSelect(row.adjustment_type, filterValues.adjustment_type)) return false;
-    if (!matchesSelect(row.approval_status, filterValues.approval_status)) return false;
-    if (filterValues.date_from && row.adjustment_date < filterValues.date_from) {
-      return false;
-    }
-    return true;
-  });
-
   return (
     <MainLayout>
       <PageHeader
         title="Stock Adjustments"
-        subtitle="Manage stock adjustment records"
         breadcrumbs={[
           { label: 'Inventory', href: '/inventory' },
           { label: 'Stock Adjustments' },
         ]}
         actions={{
-          onFilter: () => setShowFilters(!showFilters),
+          right: <PeriodNavigator allowAll {...period.navProps} />,
           ...(canCreate('Stock Adjustment') ? { createLink: '/inventory/adjustments/new', createLabel: 'New Adjustment' } : {}),
         }}
       />
-      {showFilters && (
-        <FilterPanel
-          filters={filters}
-          values={filterValues}
-          onChange={(key, value) => setFilterValue(key, value)}
-          onReset={clearFilters}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
+
       <ListState error={error} onRetry={refetch}>
         <DataTable dense persistKey="inventory-adjustments"
           exportFileName="stock-adjustments"
           canExport={canExport('Stock Adjustment')}
           columns={columns}
-          data={filteredData}
+          data={data || []}
           isLoading={isLoading}
           onRowClick={(row) => navigate(`/inventory/adjustments/${row.id}`)}
         />

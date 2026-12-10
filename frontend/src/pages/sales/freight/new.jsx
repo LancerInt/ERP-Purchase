@@ -12,7 +12,7 @@ import useLookup from '../../../hooks/useLookup.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
 import { formatCurrency } from '@/utils/formatters';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 
 const emptyDCLink = { dc: '', invoice_no: '', destination: '', products: [], freight_amount: 0, freight_rate: 0, total_qty: 0, uom: '' };
 
@@ -236,13 +236,13 @@ export default function CreateOutwardFreight() {
         { label: 'Create' },
       ]} />
       <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6" noValidate>
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections" noValidate>
 
           {/* Section 1: Basic Details */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Basic Details</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Basic Details</h3>
             {/* Freight Detail Selection */}
-            <div className="mb-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <div className="mb-4 p-2 bg-primary-50/60 rounded-md border border-primary-200/60">
               <label className="block text-sm font-medium text-blue-800 mb-1">Select Freight Detail (auto-fills all fields)</label>
               <CustomSelect name="freight_detail" value={selectedFreightDetail} onChange={handleChange} className={`${inputClass} border-blue-300`}>
                 <option value="">-- Select Freight No to auto-fill (or create manually) --</option>
@@ -250,36 +250,36 @@ export default function CreateOutwardFreight() {
               </CustomSelect>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Outward Freight No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Outward Freight No</label>
                 <input type="text" value={freightNo} readOnly className={`${inputClass} bg-slate-50 text-slate-600 font-medium`} placeholder="Generating..." />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Date <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="freight_date" value={formData.freight_date} onChange={handleChange} required className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Customer Name</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Customer Name</label>
                 <input type="text" name="customer_name" value={formData.customer_name} onChange={handleChange} className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transporter</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Transporter</label>
                 <CustomSelect name="transporter" value={formData.transporter} onChange={handleChange} className={inputClass}>
                   <option value="">Select Transporter</option>
                   {transporterOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Invoice Date</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Invoice Date</label>
                 <CustomDatePicker name="invoice_date" value={formData.invoice_date} onChange={handleChange} className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Lorry No</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Lorry No</label>
                 <input type="text" name="lorry_no" value={formData.lorry_no} onChange={handleChange} className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Destination</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Destination</label>
                 <input type="text" name="destination" value={formData.destination} onChange={handleChange} className={inputClass} />
               </div>
             </div>
@@ -287,9 +287,9 @@ export default function CreateOutwardFreight() {
 
           {/* Section 2: DC Links */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">DC Mapping</h3>
-              <button type="button" onClick={addDCLink} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">DC Mapping</h3>
+              <button type="button" onClick={addDCLink} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add DC
               </button>
             </div>
@@ -297,40 +297,40 @@ export default function CreateOutwardFreight() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">DC No</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Product Name</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Quantity</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Invoice No</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Destination</th>
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">DC No</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Product Name</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Quantity</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Invoice No</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Destination</th>
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {dcLinks.map((link, idx) => (
                     <tr key={idx} className="border-b">
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={link.dc} onChange={(e) => handleDCLinkChange(idx, 'dc', e.target.value)} className={inputClass} style={{ minWidth: '160px' }}>
                           <option value="">Select DC</option>
                           {allDCs.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2 text-xs text-slate-700" style={{ minWidth: '160px' }}>
+                      <td className="px-2 py-1 text-xs text-slate-700" style={{ minWidth: '160px' }}>
                         {(link.products || []).length > 0
                           ? link.products.map((p, pi) => <div key={pi}>{p.name}</div>)
                           : <span className="text-slate-400">-</span>}
                       </td>
-                      <td className="px-3 py-2 text-xs text-slate-700" style={{ minWidth: '100px' }}>
+                      <td className="px-2 py-1 text-xs text-slate-700" style={{ minWidth: '100px' }}>
                         {(link.products || []).length > 0
                           ? link.products.map((p, pi) => <div key={pi}>{p.qty} {p.uom}</div>)
                           : <span className="text-slate-400">-</span>}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={link.invoice_no} onChange={(e) => handleDCLinkChange(idx, 'invoice_no', e.target.value)} className={inputClass} style={{ minWidth: '120px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={link.destination} onChange={(e) => handleDCLinkChange(idx, 'destination', e.target.value)} className={inputClass} style={{ minWidth: '140px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeDCLink(idx)} disabled={dcLinks.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button>
                       </td>
                     </tr>
@@ -342,10 +342,10 @@ export default function CreateOutwardFreight() {
 
           {/* Section 3: Freight Value & Additional Costs */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Freight Value & Costs</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Freight Value & Costs</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Freight Value (Base) <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Freight Value (Base) <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-slate-400 text-sm">₹</span>
                   <input type="number" step="0.01" min="0" name="base_amount" value={formData.base_amount} onChange={handleChange} className={`${inputClass} pl-7`} placeholder="0.00" />
@@ -366,21 +366,21 @@ export default function CreateOutwardFreight() {
 
           {/* Remarks */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Remarks</h3>
-            <textarea name="remarks" value={formData.remarks} onChange={handleChange} rows={3} className={inputClass} placeholder="Any additional notes..." />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Remarks</h3>
+            <textarea name="remarks" value={formData.remarks} onChange={handleChange} className={inputClass} placeholder="Any additional notes..." />
           </div>
 
           {/* Note about payments */}
-          <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 text-sm text-blue-800">
+          <div className="p-2 bg-primary-50/60 rounded-md border border-primary-200/60 text-sm text-blue-800">
             Payments can be added after creating the freight record. You can make partial payments from the detail page.
           </div>
 
           <FileAttachments module="FREIGHT" recordId={null} onPendingChange={setPendingAttachments} />
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/sales/freight')} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Creating...' : 'Create Outward Freight'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/sales/freight')} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Creating...' : 'Create Outward Freight'}</button>
           </div>
         </form>
       </div>

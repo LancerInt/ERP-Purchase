@@ -7,6 +7,7 @@ import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import CustomDatePicker from '@/components/ui/CustomDatePicker';
 import CustomSelect from '@/components/ui/CustomSelect';
+import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import apiClient from '../../../utils/api.js';
 import { getApiErrorMessage } from '../../../utils/formHelpers.js';
 import { formatDate } from '../../../utils/formatters.js';
@@ -27,6 +28,7 @@ const isoOffset = (days) => {
 export default function ProductionEntryList() {
   const navigate = useNavigate();
   const { canCreate, canDelete, canExport } = usePermissions();
+  const { company } = useGlobalCompany();
 
   // Filters live in the URL (alongside the existing ?entry drill) so Back /
   // refresh / sharing restore the filtered view.
@@ -70,6 +72,7 @@ export default function ProductionEntryList() {
       if (dateTo) params.set('date_to', dateTo);
       if (warehouseId) params.set('warehouse', warehouseId);
       if (entryType) params.set('entry_type', entryType);
+      if (company) params.set('company', company);
       params.set('page_size', '500');
       const res = await apiClient.get(`/api/inventory/production-entries/?${params.toString()}`);
       setRows(res.data?.results || res.data || []);
@@ -79,7 +82,7 @@ export default function ProductionEntryList() {
       setIsLoading(false);
     }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [dateFrom, dateTo, warehouseId, entryType]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [dateFrom, dateTo, warehouseId, entryType, company]);
 
   // Write the active filters back to the URL (replace — a filter change isn't a
   // separate history entry; only opening a record / the pack-progress drill is).
@@ -189,7 +192,6 @@ export default function ProductionEntryList() {
     <MainLayout>
       <PageHeader
         title="Production Entries"
-        subtitle="Shop-floor material consumption + production per godown per day — posts to Production Stock"
         breadcrumbs={[{ label: 'Inventory' }, { label: 'Production Entries' }]}
         actions={{
           ...(canCreate('Production Entry')

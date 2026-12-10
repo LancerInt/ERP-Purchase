@@ -258,7 +258,6 @@ export default function WorkOrderList() {
       <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Work Orders"
-          subtitle="Monitor production work orders and progress"
           actions={{
             onFilter: () => setShowFilters(!showFilters),
             onConfigureFields: () => setShowConfig(true),

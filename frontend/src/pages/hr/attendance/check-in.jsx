@@ -173,7 +173,6 @@ export default function AttendanceCheckIn() {
     <MainLayout>
       <PageHeader
         title="Attendance Check-In"
-        subtitle="Mark your attendance from the work site"
         breadcrumbs={[{ label: 'HR' }, { label: 'Attendance', href: '/hr/attendance' }, { label: 'Check-In' }]}
       />
 

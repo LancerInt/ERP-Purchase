@@ -75,7 +75,7 @@ export default function EditTransporter() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Transporter: ${formData.name}`} subtitle="Update transporter details"
+      <PageHeader title={`Edit Transporter: ${formData.name}`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Transporter', href: '/masters/transporter' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">

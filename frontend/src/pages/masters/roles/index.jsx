@@ -73,7 +73,6 @@ export default function RoleDefinitionList() {
     <MainLayout>
       <PageHeader
         title="Role Definitions"
-        subtitle="Manage user roles and data access scopes"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Role Definitions' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

@@ -76,7 +76,6 @@ export default function StakeholderUserList() {
     <MainLayout>
       <PageHeader
         title="Stakeholder Users"
-        subtitle="Manage portal users and access"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Stakeholder Users' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

@@ -235,7 +235,6 @@ export default function InventoryPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Inventory Module Permissions"
-        subtitle="Dedicated permission controls for the Inventory module — page, button, field and warehouse-based data access"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

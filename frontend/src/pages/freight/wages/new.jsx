@@ -15,8 +15,8 @@ import FileAttachments, { uploadPendingFiles } from '../../purchase/components/F
 import AdditionalCharges, { sumAddToTotal, chargesHaveValue } from '../../../components/common/AdditionalCharges';
 import { Paperclip, FileText } from 'lucide-react';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
-const labelClass = 'block text-sm font-medium text-slate-700 mb-1';
+const inputClass = 'w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
+const labelClass = 'block text-[10px] font-medium text-slate-500 mb-0';
 const readOnlyClass = `${inputClass} bg-slate-50 cursor-not-allowed`;
 const fmt = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
@@ -517,13 +517,13 @@ export default function WageEntryCreate() {
         title="New Loading / Unloading Wages"
         breadcrumbs={[{ label: 'Freight & Billing', path: '/freight/inward' }, { label: 'Wages', path: '/freight/wages' }, { label: 'New' }]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit} noValidate>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-5">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
 
           {/* ── Source Document ─────────────────────────────────────────── */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Wages For / Source Type</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Wages For / Source Type</h3>
             {sourceLocked && (
               <p className="mb-3 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded px-2 py-1.5 inline-block">
                 Source locked — these wages are for the document you came from.
@@ -533,7 +533,7 @@ export default function WageEntryCreate() {
               {(sourceLocked ? sourceTypeOptions.filter(o => o.v === sourceType) : sourceTypeOptions).map(opt => (
                 <label
                   key={opt.v}
-                  className={`flex-1 min-w-[180px] flex items-start gap-2 rounded-lg border-2 px-3 py-2 transition ${sourceLocked ? 'cursor-default' : 'cursor-pointer'} ${sourceType === opt.v ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'}`}
+                  className={`flex-1 min-w-[180px] flex items-start gap-2 rounded-lg border-2 px-2 py-1 transition ${sourceLocked ? 'cursor-default' : 'cursor-pointer'} ${sourceType === opt.v ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-200'}`}
                 >
                   <input
                     type="radio"
@@ -551,7 +551,7 @@ export default function WageEntryCreate() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               {sourceType === 'PURCHASE_RECEIPT' && (
                 <div>
                   <label className={labelClass}>Receipt Advice <span className="text-red-500">*</span></label>
@@ -600,13 +600,13 @@ export default function WageEntryCreate() {
 
             {/* Linked Info card */}
             {sourceMeta && (
-              <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="mt-4 p-2 bg-primary-50/60 rounded-md border border-primary-200/60">
                 <h4 className="text-sm font-semibold text-blue-800 mb-2">
                   Linked {sourceMeta._source === 'PURCHASE_RECEIPT' ? 'Receipt' :
                           sourceMeta._source === 'INVENTORY_TRANSFER' ? 'Transfer' :
                           sourceMeta._source === 'INVENTORY_SHIFTING' ? 'Shifting' : 'Dispatch Challan'} Info
                 </h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-2.5 gap-y-1 text-sm">
                   {sourceMeta._source === 'PURCHASE_RECEIPT' && (
                     <>
                       <div><span className="text-blue-600">Vendor:</span> <span className="ml-1 font-medium">{sourceMeta.vendor_name || '-'}</span></div>
@@ -647,8 +647,8 @@ export default function WageEntryCreate() {
           {/* ── Auto-filled Transport / Counter-party (editable) ─────────── */}
           {sourceMeta && (
             <div>
-              <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Transport & Counter-party (editable)</h3>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Transport & Counter-party (editable)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
                 <div>
                   <label className={labelClass}>Company</label>
                   <input type="text" name="company_name" value={transportInfo.company_name} onChange={handleTransportChange} className={inputClass} />
@@ -724,7 +724,7 @@ export default function WageEntryCreate() {
           {/* ── Product line items (read-only reference) ─────────────────── */}
           {productLines.length > 0 && (
             <div>
-              <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">
                 Product Line Items ({productLines.length}) <span className="text-xs font-normal text-slate-500 ml-2">— reference only, for quantity basis</span>
               </h3>
               {/* Mobile-stacked card layout */}
@@ -738,7 +738,7 @@ export default function WageEntryCreate() {
                     <div className="text-xs text-slate-500"><span className="uppercase tracking-wide">Batch:</span> <span className="text-slate-700">{p.batch_no || '-'}</span></div>
                   </div>
                 ))}
-                <div className="border-t-2 border-slate-300 pt-2 px-3 flex items-center justify-between text-sm font-semibold">
+                <div className="border-t-2 border-slate-200 pt-2 px-3 flex items-center justify-between text-sm font-semibold">
                   <span className="text-slate-600">Total Source Qty</span>
                   <span className="text-slate-800">
                     {totalSourceQtyByUom
@@ -750,22 +750,22 @@ export default function WageEntryCreate() {
               <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-primary-50 border-b-2 border-slate-300">
-                      <th className="text-left px-3 py-2 font-medium text-slate-600 w-10">#</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Product</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Batch</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Quantity</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
+                    <tr className="bg-primary-50 border-b-2 border-slate-200">
+                      <th className="text-left px-2 py-1 font-medium text-slate-600 w-10">#</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Product</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Batch</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Quantity</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
                     </tr>
                   </thead>
                   <tbody>
                     {productLines.map((p, idx) => (
                       <tr key={idx} className="border-b border-slate-50">
-                        <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                        <td className="px-3 py-2">{p.product_name || '-'}</td>
-                        <td className="px-3 py-2">{p.batch_no || '-'}</td>
-                        <td className="px-3 py-2 text-right">{Number(p.quantity || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
-                        <td className="px-3 py-2">{p.uom || '-'}</td>
+                        <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                        <td className="px-2 py-1">{p.product_name || '-'}</td>
+                        <td className="px-2 py-1">{p.batch_no || '-'}</td>
+                        <td className="px-2 py-1 text-right">{Number(p.quantity || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
+                        <td className="px-2 py-1">{p.uom || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -774,15 +774,15 @@ export default function WageEntryCreate() {
                       // DC source: show per-UOM breakdown in the UOM
                       // column so MTS/LTR/etc. lines roll up cleanly.
                       <tr className="bg-slate-50 font-semibold border-t-2">
-                        <td colSpan="3" className="px-3 py-2 text-right text-slate-700">Total Source Qty:</td>
-                        <td colSpan="2" className="px-3 py-2 text-right text-slate-800">
+                        <td colSpan="3" className="px-2 py-1 text-right text-slate-700">Total Source Qty:</td>
+                        <td colSpan="2" className="px-2 py-1 text-right text-slate-800">
                           {formatUomBreakdown(totalSourceQtyByUom)}
                         </td>
                       </tr>
                     ) : (
                       <tr className="bg-slate-50 font-semibold border-t-2">
-                        <td colSpan="3" className="px-3 py-2 text-right text-slate-700">Total Source Qty:</td>
-                        <td className="px-3 py-2 text-right">{Number(totalSourceQty).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
+                        <td colSpan="3" className="px-2 py-1 text-right text-slate-700">Total Source Qty:</td>
+                        <td className="px-2 py-1 text-right">{Number(totalSourceQty).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
                         <td></td>
                       </tr>
                     )}
@@ -794,21 +794,21 @@ export default function WageEntryCreate() {
 
           {/* ── Loading/Unloading Wages Table ───────────────────────────── */}
           <div>
-            <div className="flex items-center justify-between mb-4 pb-2 border-b">
-              <h3 className="text-lg font-semibold text-slate-800">Loading / Unloading Wages ({lines.length})</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+            <div className="flex items-center justify-between mb-1 pb-0.5 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Loading / Unloading Wages ({lines.length})</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Wage Entry
               </button>
             </div>
             {/* Mobile-stacked editable cards */}
-            <div className="sm:hidden space-y-3">
+            <div className="sm:hidden space-y-1">
               {lines.map((line, idx) => (
                 <div key={`m-${idx}`} className="border border-slate-200 rounded-lg bg-white p-3">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="text-sm font-semibold text-slate-700">Row #{idx + 1}</div>
                     <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30 p-1"><Trash2 size={16} /></button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mb-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                     <div>
                       <label className="block text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Type *</label>
                       <CustomSelect value={line.wage_type} onChange={e => handleLineChange(idx, 'wage_type', e.target.value)} className={inputClass}>
@@ -828,7 +828,7 @@ export default function WageEntryCreate() {
                       {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </CustomSelect>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mb-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                     <div>
                       <label className="block text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">{wageQtyLabel}</label>
                       <input type="number" step="0.01" min="0" value={line.tons} onChange={e => handleLineChange(idx, 'tons', e.target.value)} className={inputClass} placeholder="0.00" />
@@ -838,7 +838,7 @@ export default function WageEntryCreate() {
                       <input type="number" step="0.01" min="0" value={line.cost_per_ton} onChange={e => handleLineChange(idx, 'cost_per_ton', e.target.value)} className={inputClass} placeholder="0.00" />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mb-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                     <div>
                       <label className="block text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Amount</label>
                       <input type="text" readOnly value={fmt(parseFloat(line.amount) || 0)} className={`${readOnlyClass} text-right font-medium`} />
@@ -858,54 +858,54 @@ export default function WageEntryCreate() {
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-primary-50 border-b-2 border-slate-300">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600 w-10">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Type <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Contractor / Labour Vendor <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Work Date</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">{wageQtyLabel}</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">{wageCostLabel}</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Amount</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Advance</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
-                    <th className="px-3 py-2 w-10"></th>
+                  <tr className="bg-primary-50 border-b-2 border-slate-200">
+                    <th className="text-left px-2 py-1 font-medium text-slate-600 w-10">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Type <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Contractor / Labour Vendor <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Work Date</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">{wageQtyLabel}</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">{wageCostLabel}</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Amount</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Advance</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Remarks</th>
+                    <th className="px-2 py-1 w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {lines.map((line, idx) => (
                     <tr key={idx} className="border-b">
-                      <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.wage_type} onChange={e => handleLineChange(idx, 'wage_type', e.target.value)} className={inputClass} style={{ minWidth: '120px' }}>
                           <option value="LOADING">Loading</option>
                           <option value="UNLOADING">Unloading</option>
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect required value={line.contractor} onChange={e => handleLineChange(idx, 'contractor', e.target.value)} className={inputClass} style={{ minWidth: '160px' }}>
                           <option value="">Select Contractor / Labour Vendor</option>
                           {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomDatePicker value={line.work_date} onChange={e => handleLineChange(idx, 'work_date', e.target.value)} className={inputClass} style={{ minWidth: '130px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" value={line.tons} onChange={e => handleLineChange(idx, 'tons', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} placeholder="0.00" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" value={line.cost_per_ton} onChange={e => handleLineChange(idx, 'cost_per_ton', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} placeholder="0.00" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" readOnly value={fmt(parseFloat(line.amount) || 0)} className={`${readOnlyClass} text-right font-medium`} style={{ minWidth: '110px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" value={line.advance_paid} onChange={e => handleLineChange(idx, 'advance_paid', e.target.value)} className={inputClass} style={{ minWidth: '90px' }} placeholder="0.00" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={line.remarks} onChange={e => handleLineChange(idx, 'remarks', e.target.value)} className={inputClass} style={{ minWidth: '120px' }} placeholder="Notes..." />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button>
                       </td>
                     </tr>
@@ -915,7 +915,7 @@ export default function WageEntryCreate() {
             </div>
 
             {/* Totals block */}
-            <div className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-2.5 gap-y-1">
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                 <p className="text-xs uppercase tracking-wide text-slate-500">Loading Amount</p>
                 <p className="text-lg font-bold text-slate-800 mt-1">{fmt(loadingAmount)}</p>
@@ -948,10 +948,10 @@ export default function WageEntryCreate() {
 
           {/* Remarks */}
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b">Additional Information</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Additional Information</h3>
             <div>
               <label className={labelClass}>Overall Remarks</label>
-              <textarea name="overall_remarks" value={formData.overall_remarks} onChange={handleChange} rows={4} className={inputClass} placeholder="General notes about this wage entry..." />
+              <textarea name="overall_remarks" value={formData.overall_remarks} onChange={handleChange} className={inputClass} placeholder="General notes about this wage entry..." />
             </div>
           </div>
 
@@ -969,7 +969,7 @@ export default function WageEntryCreate() {
                 {receiptAttachments.map(f => {
                   const sizeKB = f.file_size ? (Number(f.file_size) / 1024).toFixed(1) : null;
                   return (
-                    <div key={f.id} className="flex items-center gap-3 p-2.5 bg-white border border-blue-200 rounded">
+                    <div key={f.id} className="flex items-center gap-x-2.5 gap-y-1 p-2.5 bg-white border border-blue-200 rounded">
                       <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center flex-shrink-0">
                         <FileText size={14} className="text-blue-700" />
                       </div>
@@ -990,9 +990,9 @@ export default function WageEntryCreate() {
           <FileAttachments module="WAGE_ENTRY" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/freight/wages')} className="px-4 sm:px-5 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/freight/wages')} className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Save Wage Entry'}
             </button>
           </div>

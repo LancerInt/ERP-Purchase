@@ -13,7 +13,7 @@ import useLookup from '../../../hooks/useLookup.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full border border-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 
 // Cosmetic region buckets that match the StateGroup.region choices on
 // the backend. Drives the per-line Region dropdown that narrows down
@@ -223,44 +223,43 @@ export default function CreatePriceList() {
     <MainLayout>
       <PageHeader
         title="Create Price List"
-        subtitle="Add a new price list record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Price List', href: '/masters/price-list' },
           { label: 'Create New' },
         ]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
           {/* Section: Basic Information */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Basic Information</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Basic Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Price List ID <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Price List ID <span className="text-red-500">*</span></label>
                 <input type="text" name="price_list_id" value={formData.price_list_id} onChange={handleChange} required className={inputClass} placeholder="Enter price list ID" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Company <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Company <span className="text-red-500">*</span></label>
                 <CustomSelect name="company" value={formData.company} onChange={handleChange} required className={inputClass}>
                   <option value="">Select...</option>
                   {companies.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Customer</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Customer</label>
                 <CustomSelect name="customer" value={formData.customer} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   {customers.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Delivery Region</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Delivery Region</label>
                 <input type="text" name="delivery_region" value={formData.delivery_region} onChange={handleChange} className={inputClass} placeholder="Enter delivery region" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Currency <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Currency <span className="text-red-500">*</span></label>
                 <CustomSelect name="currency" value={formData.currency} onChange={handleChange} required className={inputClass}>
                   <option value="">Select...</option>
                   <option value="INR">INR</option>
@@ -272,18 +271,18 @@ export default function CreatePriceList() {
 
           {/* Section: Validity & Terms */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Validity & Terms</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Validity & Terms</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Effective From <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Effective From <span className="text-red-500">*</span></label>
                 <CustomDatePicker name="effective_from" value={formData.effective_from} onChange={handleChange} required className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Effective To</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Effective To</label>
                 <CustomDatePicker name="effective_to" value={formData.effective_to} onChange={handleChange} className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Default Freight Terms</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Default Freight Terms</label>
                 <CustomSelect name="default_freight_terms" value={formData.default_freight_terms} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   <option value="PAID">Freight Paid</option>
@@ -292,7 +291,7 @@ export default function CreatePriceList() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Payment Terms</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Payment Terms</label>
                 <CustomSelect name="payment_terms" value={formData.payment_terms} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   <option value="NET_15">Net 15</option>
@@ -303,7 +302,7 @@ export default function CreatePriceList() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Delivery Terms</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Delivery Terms</label>
                 <CustomSelect name="delivery_terms" value={formData.delivery_terms} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   <option value="EX_FACTORY">Ex-Factory</option>
@@ -313,7 +312,7 @@ export default function CreatePriceList() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">GST Type</label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">GST Type</label>
                 <CustomSelect name="gst_type" value={formData.gst_type} onChange={handleChange} className={inputClass}>
                   <option value="">Select...</option>
                   <option value="CGST_SGST">CGST + SGST (Intra-State)</option>
@@ -321,7 +320,7 @@ export default function CreatePriceList() {
                 </CustomSelect>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Status <span className="text-red-500">*</span></label>
                 <CustomSelect name="status" value={formData.status} onChange={handleChange} required className={inputClass}>
                   <option value="">Select...</option>
                   <option value="DRAFT">Draft</option>
@@ -334,15 +333,15 @@ export default function CreatePriceList() {
 
           {/* Section: Product Lines */}
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 sm:mb-4 pb-2 border-b">
-              <h3 className="text-base sm:text-lg font-semibold text-slate-800">Product List</h3>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1.5 pb-2 border-b">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Product List</h3>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                 {/* Opt-in toggle for state-wise pricing — most customers
                     have a single rate per (product, uom); only a few
                     (e.g. UAI) publish rate sheets that vary by region
                     + packing. Hidden columns keep the form lean for
                     the common case. */}
-                <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+                <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                   <Plus size={16} /> Add Product
                 </button>
               </div>
@@ -351,33 +350,33 @@ export default function CreatePriceList() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Customer Brand Name</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">State Group</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Packing</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">HSN Code</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Price <span className="text-red-500">*</span></th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Discount %</th>
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">GST %</th>
-                    {isCgstSgst && <th className="text-right px-3 py-2 font-medium text-slate-600">SGST %</th>}
-                    {isCgstSgst && <th className="text-right px-3 py-2 font-medium text-slate-600">CGST %</th>}
-                    {isIgst && <th className="text-right px-3 py-2 font-medium text-slate-600">IGST %</th>}
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Customer Brand Name</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">State Group</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Packing</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">HSN Code</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Price <span className="text-red-500">*</span></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Discount %</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">GST %</th>
+                    {isCgstSgst && <th className="text-right px-2 py-1 font-medium text-slate-600">SGST %</th>}
+                    {isCgstSgst && <th className="text-right px-2 py-1 font-medium text-slate-600">CGST %</th>}
+                    {isIgst && <th className="text-right px-2 py-1 font-medium text-slate-600">IGST %</th>}
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {priceLines.map((line, index) => (
                     <tr key={index} className="border-b">
-                      <td className="px-3 py-2 text-slate-500">{index + 1}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1 text-slate-500">{index + 1}</td>
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.product} onChange={(e) => handleLineChange(index, 'product', e.target.value)} className={inputClass} style={{ minWidth: '180px' }}>
                           <option value="">Select Product</option>
                           {productOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input
                           type="text"
                           value={line.customer_trade_name}
@@ -387,7 +386,7 @@ export default function CreatePriceList() {
                           placeholder="e.g. Nimbecidine 0.03%"
                         />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect
                           value={line.state_group || ''}
                           onChange={(e) => handleLineChange(index, 'state_group', e.target.value)}
@@ -400,7 +399,7 @@ export default function CreatePriceList() {
                           ))}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input
                           type="text"
                           value={line.packing || ''}
@@ -410,7 +409,7 @@ export default function CreatePriceList() {
                           placeholder="20 KG"
                         />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input
                           type="text"
                           value={line.hsn_code || ''}
@@ -420,10 +419,10 @@ export default function CreatePriceList() {
                           placeholder="Leave blank if none"
                         />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => handleLineChange(index, 'rate', e.target.value)} className={inputClass} style={{ minWidth: '100px' }} placeholder="0.00" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.uom} onChange={(e) => handleLineChange(index, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '80px' }}>
                           {line.uom && !UOM_VALUES.includes(line.uom) && (
                             <option value={line.uom}>{line.uom}</option>
@@ -433,28 +432,28 @@ export default function CreatePriceList() {
                           ))}
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => handleLineChange(index, 'discount', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0" max="100" value={line.gst} onChange={(e) => handleLineChange(index, 'gst', e.target.value)} className={inputClass} style={{ minWidth: '70px' }} />
                       </td>
                       {isCgstSgst && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="number" step="0.01" min="0" max="100" value={line.sgst_rate || ''} onChange={(e) => handleLineChange(index, 'sgst_rate', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} placeholder="0" />
                         </td>
                       )}
                       {isCgstSgst && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="number" step="0.01" min="0" max="100" value={line.cgst_rate || ''} onChange={(e) => handleLineChange(index, 'cgst_rate', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} placeholder="0" />
                         </td>
                       )}
                       {isIgst && (
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <input type="number" step="0.01" min="0" max="100" value={line.igst_rate || ''} onChange={(e) => handleLineChange(index, 'igst_rate', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} placeholder="0" />
                         </td>
                       )}
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeLine(index)} disabled={priceLines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
@@ -468,19 +467,19 @@ export default function CreatePriceList() {
 
           {/* Section: Additional */}
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Additional</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-              <div className="col-span-2 md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
-                <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} className={inputClass} />
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Additional</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+              <div className="col-span-1">
+                <label className="block text-[10px] font-medium text-slate-500 mb-0">Notes</label>
+                <textarea name="notes" value={formData.notes} onChange={handleChange} className={inputClass} />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
           </div>
           </EditGate>
         </form>

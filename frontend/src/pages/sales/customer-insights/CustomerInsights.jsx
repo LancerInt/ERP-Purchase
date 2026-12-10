@@ -718,7 +718,7 @@ function Customer360({ customers, custLoading, company, id, setId, from, to, per
 
       {/* Receivables + payment buckets */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Card title="Receivables" subtitle="Running ledger · reconciles to Tally">
+        <Card title="Receivables">
           <div className="grid grid-cols-2 gap-2.5">
             <MiniStat label="Opening" value={ledger ? bal(ledger.opening_balance) : '—'} />
             <MiniStat label="Invoiced (Dr)" value={ledger ? fmtFull(ledger.current_debit) : '—'} />
@@ -728,7 +728,7 @@ function Customer360({ customers, custLoading, company, id, setId, from, to, per
           <p className="text-[11px] text-slate-400 mt-2.5">Outstanding as at {fmtDate(out.as_at)} · <span className="font-semibold text-orange-700">{credOrPlain(outstanding, fmtRup)}</span></p>
         </Card>
 
-        <Card title="Payment Buckets" subtitle="Invoices by due date · this period">
+        <Card title="Payment Buckets">
           {subs.length ? (
             <>
               <div className="relative mb-3">
@@ -849,7 +849,7 @@ function Customer360({ customers, custLoading, company, id, setId, from, to, per
           )}
         </Card>
 
-        <Card title="Activity Timeline" subtitle="Most recent transactions">
+        <Card title="Activity Timeline">
           {timeline.length ? (
             <div className="space-y-0">
               {timeline.map((t, i) => {
@@ -885,7 +885,7 @@ function Customer360({ customers, custLoading, company, id, setId, from, to, per
 
       {/* Recent bills + payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Card title="Recent Bills" subtitle="Latest invoices / debit notes">
+        <Card title="Recent Bills">
           {bills.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -913,7 +913,7 @@ function Customer360({ customers, custLoading, company, id, setId, from, to, per
           ) : <p className="text-sm text-slate-400 py-8 text-center">No bills in this period.</p>}
         </Card>
 
-        <Card title="Recent Payments" subtitle="Latest receipts">
+        <Card title="Recent Payments">
           {payments.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -1292,7 +1292,6 @@ export default function CustomerInsights() {
     <MainLayout>
       <PageHeader
         title="Customer Insights"
-        subtitle="360° view of a customer — sales, receivables & payment history"
         icon={Sparkles}
         breadcrumbs={[{ label: 'Sales', href: '/sales/dashboard' }, { label: 'Customer Insights' }]}
         actions={{ right: id ? basisChips : companyChips }}

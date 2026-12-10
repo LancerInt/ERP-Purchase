@@ -103,7 +103,6 @@ export default function QCParameterList() {
     <MainLayout>
       <PageHeader
         title="QC Parameter Library"
-        subtitle="Manage quality control parameters and test methods"
         breadcrumbs={[{ label: 'Quality', href: '/quality' }, { label: 'Parameters' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

@@ -152,7 +152,6 @@ export default function MultiPoSalesOrder() {
     <MainLayout>
       <PageHeader
         title="Sales Order from Multiple POs"
-        subtitle="Club selected lines from several Customer POs into one SO. Take a full line or only part of it — the rest stays pending."
         breadcrumbs={[{ label: 'Sales', path: '/sales/orders' }, { label: 'Multi-PO SO' }]}
       />
 

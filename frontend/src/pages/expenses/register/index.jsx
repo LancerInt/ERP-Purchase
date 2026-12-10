@@ -135,7 +135,6 @@ export default function ExpenseRegisterPage() {
     <MainLayout>
       <PageHeader
         title="Expense Register"
-        subtitle="Purchases paid by credit or voucher"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Expense Register' }]}
         actions={{
           right: canCreate('Expense Register') ? (

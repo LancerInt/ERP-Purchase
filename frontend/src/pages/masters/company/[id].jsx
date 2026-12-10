@@ -144,7 +144,7 @@ export default function EditCompany() {
 
   return (
     <MainLayout>
-      <PageHeader title={`Edit Company: ${formData.legal_name}`} subtitle="Update company details"
+      <PageHeader title={`Edit Company: ${formData.legal_name}`}
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Company', href: '/masters/company' }, { label: 'Edit' }]}
       />
       <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">

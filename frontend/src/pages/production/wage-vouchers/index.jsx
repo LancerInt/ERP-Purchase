@@ -214,7 +214,6 @@ export default function WageVoucherList() {
     <MainLayout>
       <PageHeader
         title="Wage Vouchers"
-        subtitle="Manage production wage vouchers"
         breadcrumbs={[{ label: 'Production', href: '/production' }, { label: 'Wage Vouchers' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

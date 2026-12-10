@@ -121,7 +121,6 @@ export default function QCRequestList() {
       <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="QC Requests"
-          subtitle="Monitor quality checks and test results"
           actions={{ createLink: '/quality/requests/new', createLabel: 'New QC' }}
         />
 

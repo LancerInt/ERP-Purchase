@@ -124,7 +124,6 @@ export default function MachineryDivisionList() {
     <MainLayout>
       <PageHeader
         title="Machinery Division"
-        subtitle="Departments / production lines / regions attached to a machinery location"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Machinery Division' },

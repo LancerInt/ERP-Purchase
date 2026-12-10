@@ -168,7 +168,7 @@ export default function PayeeMappings() {
 
   return (
     <MainLayout>
-      <PageHeader title="Payee Mappings" subtitle="Map a bank-statement payee name to the real transporter or vendor" />
+      <PageHeader title="Payee Mappings" />
 
       {/* Mode toggle + company scope */}
       <div className="flex flex-wrap items-center gap-3 mb-4">

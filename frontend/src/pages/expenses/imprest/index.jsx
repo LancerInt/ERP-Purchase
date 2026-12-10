@@ -119,7 +119,6 @@ export default function ImprestPage() {
     <MainLayout>
       <PageHeader
         title="Imprest"
-        subtitle="Petty-cash funds and top-ups"
         breadcrumbs={[{ label: 'Expenses' }, { label: 'Imprest' }]}
         actions={{
           right: canCreate('Imprest') ? (

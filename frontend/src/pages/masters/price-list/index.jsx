@@ -148,7 +148,6 @@ export default function PriceListPage() {
     <MainLayout>
       <PageHeader
         title="Price Lists"
-        subtitle="Manage customer price lists and pricing"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Price Lists' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

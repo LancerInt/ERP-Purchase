@@ -22,8 +22,8 @@ import { INDIAN_STATES, COUNTRIES } from '../../../utils/locationData.js';
  * we don't need to capture it on the client.
  */
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
-const labelClass = 'block text-sm font-medium text-slate-700 mb-1';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
+const labelClass = 'block text-[10px] font-medium text-slate-500 mb-0';
 
 const BROKER_TYPE_CHOICES = [
   { value: 'PURCHASE',   label: 'Purchase Broker' },
@@ -187,7 +187,6 @@ export default function CreateBroker() {
     <MainLayout>
       <PageHeader
         title="Create Broker"
-        subtitle="Add a new broker / agent record"
         breadcrumbs={[
           { label: 'Masters', href: '/masters' },
           { label: 'Broker', href: '/masters/broker' },
@@ -195,9 +194,9 @@ export default function CreateBroker() {
         ]}
       />
 
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <form onSubmit={handleSubmit}>
-          <EditGate canEdit={editable} className="space-y-4 sm:space-y-6">
+          <EditGate canEdit={editable} className="divide-y divide-slate-100 compact-sections">
 
           {/* ── Basic Information ─────────────────────────────────── */}
           <Section icon={<Handshake size={18} />} title="Basic Information">
@@ -400,9 +399,9 @@ export default function CreateBroker() {
                     name="gst_applicable"
                     checked={formData.gst_applicable}
                     onChange={handleChange}
-                    className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                    className="rounded border-slate-200 text-primary-600 focus:ring-primary-500"
                   />
-                  <span className="text-sm text-slate-700">Yes, charge GST on commission</span>
+                  <span className="text-xs text-slate-600">Yes, charge GST on commission</span>
                 </label>
               </Field>
               <Field label="TDS Applicable">
@@ -412,9 +411,9 @@ export default function CreateBroker() {
                     name="tds_applicable"
                     checked={formData.tds_applicable}
                     onChange={handleChange}
-                    className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                    className="rounded border-slate-200 text-primary-600 focus:ring-primary-500"
                   />
-                  <span className="text-sm text-slate-700">Yes, deduct TDS</span>
+                  <span className="text-xs text-slate-600">Yes, deduct TDS</span>
                 </label>
               </Field>
             </Grid>
@@ -454,7 +453,7 @@ export default function CreateBroker() {
 
           {/* ── Business Details ──────────────────────────────────── */}
           <Section title="Business Details">
-            <div className="space-y-4">
+            <div className="divide-y divide-slate-100 compact-sections">
               <Field label="Preferred Vendors" colSpan={4}>
                 <MultiSelectChips
                   options={vendorOptions || []}
@@ -518,7 +517,7 @@ export default function CreateBroker() {
                   name="remarks"
                   value={formData.remarks}
                   onChange={handleChange}
-                  rows={3}
+                 
                   className={inputClass}
                   placeholder="Visible on broker reports"
                 />
@@ -528,7 +527,7 @@ export default function CreateBroker() {
                   name="internal_notes"
                   value={formData.internal_notes}
                   onChange={handleChange}
-                  rows={3}
+                 
                   className={inputClass}
                   placeholder="Private notes for internal team only"
                 />
@@ -537,18 +536,18 @@ export default function CreateBroker() {
           </Section>
 
           {/* Form Actions */}
-          <div className="flex flex-row justify-end gap-2 pt-4 border-t">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-2 py-1 border-t border-slate-100 bg-slate-50/50">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
+              className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50"
             >
               {isLoading ? 'Saving…' : 'Create Broker'}
             </button>
@@ -565,7 +564,7 @@ export default function CreateBroker() {
 function Section({ icon, title, children }) {
   return (
     <div>
-      <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b flex items-center gap-2">
+      <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100 flex items-center gap-2">
         {icon}
         {title}
       </h3>
@@ -576,7 +575,7 @@ function Section({ icon, title, children }) {
 
 function Grid({ children }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-1">
       {children}
     </div>
   );
@@ -587,8 +586,8 @@ function Grid({ children }) {
 // interpolating into the className string at runtime.
 const COL_SPAN_CLASSES = {
   1: '',
-  2: 'col-span-2 md:col-span-2 lg:col-span-2',
-  4: 'col-span-2 md:col-span-2 lg:col-span-4',
+  2: 'col-span-1 lg:col-span-2',
+  4: 'col-span-1 lg:col-span-4',
 };
 
 function Field({ label, required, colSpan = 1, children }) {
@@ -609,7 +608,7 @@ function MultiSelectChips({ options, selectedValues, onToggle, placeholder }) {
   const available = (options || []).filter((o) => !selectedSet.has(String(o.value)));
 
   return (
-    <div className="border border-slate-300 rounded-lg p-2 min-h-[44px] bg-white">
+    <div className="border border-slate-200 rounded-lg p-2 min-h-[44px] bg-white">
       {/* Selected chips */}
       <div className="flex flex-wrap gap-1.5 mb-2">
         {selected.length === 0 ? (
@@ -651,7 +650,7 @@ function FilePicker({ label, file, onChange, onRemove }) {
     <div>
       <label className={labelClass}>{label}</label>
       {file ? (
-        <div className="flex items-center justify-between px-3 py-2 border border-emerald-200 bg-emerald-50/50 rounded-lg">
+        <div className="flex items-center justify-between px-2 py-1 border border-emerald-200 bg-emerald-50/50 rounded-lg">
           <div className="flex items-center gap-2 min-w-0">
             <Upload size={14} className="text-emerald-600 flex-shrink-0" />
             <span className="text-sm text-slate-800 truncate">{file.name}</span>
@@ -669,7 +668,7 @@ function FilePicker({ label, file, onChange, onRemove }) {
           </button>
         </div>
       ) : (
-        <label className="flex items-center gap-2 px-3 py-2 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-primary-400 hover:bg-primary-50/30 transition">
+        <label className="flex items-center gap-2 px-2 py-1 border-2 border-dashed border-slate-200 rounded-lg cursor-pointer hover:border-primary-400 hover:bg-primary-50/30 transition">
           <Upload size={14} className="text-slate-400" />
           <span className="text-sm text-slate-500">Click to upload</span>
           <input type="file" className="hidden" onChange={onChange} accept=".pdf,.jpg,.jpeg,.png" />

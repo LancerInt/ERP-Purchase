@@ -83,7 +83,6 @@ export default function PayrollWorkspace() {
     <MainLayout>
       <PageHeader
         title="Payroll"
-        subtitle="Review payroll runs, salary calculations, deductions, and payslip status."
         breadcrumbs={[{ label: 'HR', href: '/hr' }, { label: 'Payroll' }]}
         actions={{
           onPrint: () => window.print(),

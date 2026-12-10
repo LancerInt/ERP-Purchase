@@ -101,7 +101,6 @@ export default function TaxMasterList() {
     <MainLayout>
       <PageHeader
         title="Tax Master"
-        subtitle="Manage tax configurations and rates"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Tax Master' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

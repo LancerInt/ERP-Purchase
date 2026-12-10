@@ -28,9 +28,9 @@ import { confirm } from '@/components/common/confirm';
 // OUTPUT line — full traceability of which raw materials produced which
 // output, all in one entry.
 
-const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const numClass = `${inputClass} tabular-nums text-right`;
-const labelClass = 'block text-xs font-medium text-slate-600 mb-1';
+const labelClass = 'block text-[10px] font-medium text-slate-500 mb-0';
 const isoToday = () => new Date().toISOString().slice(0, 10);
 
 // Client-side unique key generator for new rows (before they get
@@ -1489,7 +1489,6 @@ export default function ProductionEntryForm() {
     <MainLayout>
       <PageHeader
         title={isEdit ? `Production Entry ${entryNo || ''}` : 'New Production Entry'}
-        subtitle="Each Output records the product produced and the raw materials consumed to make it"
         breadcrumbs={[
           { label: 'Inventory' },
           { label: 'Production Entries', href: '/inventory/production-entries' },
@@ -1577,9 +1576,9 @@ export default function ProductionEntryForm() {
 
           {/* Header — 2 cols on mobile, 5 cols on desktop (Date, Type,
               Company, Warehouse, Godown). Remarks always full width. */}
-          <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-6 mb-4">
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden mb-4">
             <h3 className="text-sm font-semibold text-slate-700 mb-3">Header</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2.5 gap-y-1">
               <div className="min-w-0">
                 <label className={labelClass}>Date <span className="text-red-500">*</span></label>
                 <CustomDatePicker value={header.entry_date} onChange={(v) => setHeaderField('entry_date', v)} disabled={!editable} />
@@ -1778,7 +1777,7 @@ export default function ProductionEntryForm() {
               </span>
             </button>
             {laborOpen && (
-              <div className="p-3 sm:p-6 border-t border-slate-200">
+              <div className="overflow-hidden border-t border-slate-200">
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-sm">
                     <thead>
@@ -1844,7 +1843,7 @@ export default function ProductionEntryForm() {
                                     value={row.qty_uom || 'MTS'}
                                     onChange={(e) => updateLaborRow(row.cid, 'qty_uom', e.target.value)}
                                     disabled={!editable}
-                                    className="text-[10px] px-1 py-1 border border-slate-300 rounded bg-white"
+                                    className="text-[10px] px-1 py-1 border border-slate-200 rounded bg-white"
                                     title="Unit for the piece rate"
                                   >
                                     <option value="MTS">MTS</option>
@@ -2052,7 +2051,7 @@ export default function ProductionEntryForm() {
                     )}
                   </div>
                   {!collapsed && (
-                  <div className="mt-2 grid grid-cols-2 lg:grid-cols-6 gap-2 lg:gap-3">
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 lg:gap-3">
                     <div className="min-w-0 lg:col-span-2">
                       <label className={labelClass}>Godown <span className="text-red-500">*</span></label>
                       <CustomSelect
@@ -2261,7 +2260,7 @@ export default function ProductionEntryForm() {
                 <button
                   type="button"
                   onClick={() => toggleMaterialsCollapse(out.cid)}
-                  className="w-full px-4 py-3 border-b border-slate-200 bg-emerald-50 text-xs font-semibold text-emerald-800 flex items-center gap-2 hover:bg-emerald-100"
+                  className="w-full px-2 py-1 border-b border-slate-200 bg-emerald-50 text-xs font-semibold text-emerald-800 flex items-center gap-2 hover:bg-emerald-100"
                   aria-expanded={!areMaterialsCollapsed(out.cid)}
                 >
                   {areMaterialsCollapsed(out.cid) ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
@@ -2281,16 +2280,16 @@ export default function ProductionEntryForm() {
                   <table className="min-w-full text-sm">
                     <thead className="bg-slate-50">
                       <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-                        <th className="px-3 py-2 w-8">#</th>
-                        <th className="px-3 py-2 w-40">Category</th>
-                        <th className="px-3 py-2">Product</th>
-                        <th className="px-3 py-2">Batch</th>
-                        <th className="px-3 py-2 text-right w-40">Stock</th>
-                        <th className="px-3 py-2 text-right w-40">Qty</th>
-                        <th className="px-3 py-2 w-24">UOM</th>
-                        <th className="px-3 py-2 w-28 text-right text-amber-700">⚠ Damage</th>
-                        <th className="px-3 py-2">Remarks / Damage reason</th>
-                        <th className="px-3 py-2 w-10"></th>
+                        <th className="px-2 py-1 w-8">#</th>
+                        <th className="px-2 py-1 w-40">Category</th>
+                        <th className="px-2 py-1">Product</th>
+                        <th className="px-2 py-1">Batch</th>
+                        <th className="px-2 py-1 text-right w-40">Stock</th>
+                        <th className="px-2 py-1 text-right w-40">Qty</th>
+                        <th className="px-2 py-1 w-24">UOM</th>
+                        <th className="px-2 py-1 w-28 text-right text-amber-700">⚠ Damage</th>
+                        <th className="px-2 py-1">Remarks / Damage reason</th>
+                        <th className="px-2 py-1 w-10"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2565,7 +2564,7 @@ export default function ProductionEntryForm() {
                                 (next cell over). */}
                             <td className="px-3 py-1.5 w-28">
                               {(() => {
-                                const dmgCls = 'w-full px-2 py-1.5 border border-amber-300 bg-amber-50/40 rounded text-xs text-right tabular-nums focus:ring-2 focus:ring-amber-400 focus:border-amber-500';
+                                const dmgCls = 'w-full px-2 py-1.5 border border-amber-300 bg-amber-50/40 rounded text-xs text-right tabular-nums focus:ring-1 focus:ring-amber-400 focus:border-amber-500';
                                 if (inpMode === 'sg') return (
                                   <div className="flex flex-col gap-0.5">
                                     <input type="number" step="0.001" min="0" className={dmgCls}
@@ -2630,7 +2629,7 @@ export default function ProductionEntryForm() {
 
                 {/* Mobile + tablet (below lg): stacked, compact material
                     cards — every field is full tap-target width. */}
-                <div className="lg:hidden divide-y divide-slate-100">
+                <div className="lg:hidden space-y-1.5">
                   {out.inputs.map((inp, iIdx) => {
                     const effectiveGodown = out.godown || header.godown;
                     const batchList = inp.product ? (stockByProductForGodown(effectiveGodown).get(inp.product) || []) : [];
@@ -2819,10 +2818,10 @@ export default function ProductionEntryForm() {
                             lives in the Remarks below (auto-labelled
                             when damage > 0). */}
                         {(() => {
-                          const dmgCls = 'w-full px-2 py-1.5 border border-amber-300 bg-amber-50/40 rounded text-sm text-right tabular-nums focus:ring-2 focus:ring-amber-400';
+                          const dmgCls = 'w-full px-2 py-1.5 border border-amber-300 bg-amber-50/40 rounded text-sm text-right tabular-nums focus:ring-1 focus:ring-amber-400';
                           const damageBlock = (() => {
                             if (inpMode === 'sg') return (
-                              <div className="grid grid-cols-2 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input type="number" step="0.001" min="0" className={dmgCls}
                                   value={displayFromKg(inp.damage_qty_kg, inp.uom)}
                                   onChange={(e) => updateInput(out.cid, inp.cid, 'damage_qty_kg', kgFromDisplay(e.target.value, inp.uom))}
@@ -2881,7 +2880,7 @@ export default function ProductionEntryForm() {
                 {editable && (
                   <div className="p-2 border-t border-slate-100 bg-slate-50">
                     <button onClick={() => addInput(out.cid)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-medium rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
                       <Plus size={12} /> Add material to Output #{oIdx + 1}
                     </button>
                   </div>
@@ -2926,7 +2925,7 @@ export default function ProductionEntryForm() {
                     ? ''
                     : outOfRange
                       ? (hasCrossUnitFlow
-                        ? 'text-slate-600 bg-slate-100 border-slate-300'
+                        ? 'text-slate-600 bg-slate-100 border-slate-200'
                         : 'text-red-700 bg-red-50 border-red-200')
                       : 'text-emerald-700 bg-emerald-50 border-emerald-200';
                   return (
@@ -2976,7 +2975,7 @@ export default function ProductionEntryForm() {
               padding on mobile to clear the app's bottom-tab nav. */}
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4 pb-24 sm:pb-4">
             <button onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/inventory/production-entries')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">
+              className="inline-flex items-center gap-1.5 px-2 py-1 text-sm font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">
               <ArrowLeft size={14} /> Back
             </button>
             {editable && (
@@ -2988,7 +2987,7 @@ export default function ProductionEntryForm() {
             )}
             {isEdit && canDelete('Production Entry') && (
               <button onClick={handleDelete}
-                className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg">
+                className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-1.5 px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg">
                 <Trash2 size={14} /> Remove entry
               </button>
             )}

@@ -96,7 +96,6 @@ export default function FinanceDataTools() {
     <MainLayout>
       <PageHeader
         title="Import Opening Balances"
-        subtitle="Load real outstanding receivables & payables from your books / Tally"
         breadcrumbs={[{ label: 'Finance', path: '/finance/dashboard' }, { label: 'Import Data' }]}
       />
 

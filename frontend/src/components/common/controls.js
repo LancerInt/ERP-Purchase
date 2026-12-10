@@ -35,7 +35,7 @@ const BASE = `${CTRL_H} inline-flex items-center justify-center gap-1.5 rounded-
 export const CTRL_GHOST = `${BASE} px-3 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 
 /** <select> / <input>. Not BASE: form elements must not be inline-flex. */
-export const CTRL_FIELD = `${CTRL_H} rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700`;
+export const CTRL_FIELD = `${CTRL_H} rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700 min-w-0`;
 
 /** Square icon-only button, so a close/kebab lines up with the row beside it. */
 export const CTRL_ICON = `${CTRL_H} aspect-square inline-flex items-center justify-center rounded-lg transition`;
@@ -61,4 +61,4 @@ export const CTRL_SEG_ITEM = (active, first = false) =>
  * survive a 375px phone: controls reflow onto another line instead of
  * overflowing the viewport or being squeezed into an unreadable sliver.
  */
-export const CTRL_ROW = 'flex flex-wrap items-center gap-2';
+export const CTRL_ROW = 'flex flex-wrap lg:flex-nowrap lg:overflow-x-auto no-scrollbar items-center gap-1.5';

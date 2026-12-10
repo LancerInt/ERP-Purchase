@@ -158,7 +158,6 @@ export default function ProductList() {
     <MainLayout>
       <PageHeader
         title="Products"
-        subtitle="Manage product and service master data"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Products' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

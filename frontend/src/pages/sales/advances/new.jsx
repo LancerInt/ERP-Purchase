@@ -107,7 +107,6 @@ export default function CreateCustomerAdvance() {
     <MainLayout>
       <PageHeader
         title="Record Customer Advance"
-        subtitle="Capture pre-invoice money from a customer; apply it later against specific invoices"
         breadcrumbs={[
           { label: 'Sales' },
           { label: 'Customer Advances', href: '/sales/advances' },

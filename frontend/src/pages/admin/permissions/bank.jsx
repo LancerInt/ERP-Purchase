@@ -185,7 +185,6 @@ export default function BankPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Bank Module Permissions"
-        subtitle="Dedicated permission controls for the Bank module — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

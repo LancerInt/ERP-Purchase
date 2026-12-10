@@ -135,7 +135,6 @@ export default function PayablesOverview() {
     <MainLayout>
       <PageHeader
         title="Payables Overview"
-        subtitle="What we owed, what we paid, and what's still outstanding"
         breadcrumbs={[{ label: 'Purchase' }, { label: 'Payables Overview' }]}
       />
 

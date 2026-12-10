@@ -62,7 +62,6 @@ export default function ProductionDamageList() {
     <MainLayout>
       <PageHeader
         title="Production Damage"
-        subtitle="Record products damaged during production / packing — approval deducts the quantities from inventory"
         breadcrumbs={[{ label: 'Production' }, { label: 'Damage' }]}
         actions={{
           ...(canCreate('Production Damage')

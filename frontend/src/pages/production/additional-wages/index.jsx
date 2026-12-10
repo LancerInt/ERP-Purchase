@@ -318,7 +318,6 @@ export default function AdditionalWagesList() {
     <MainLayout>
       <PageHeader
         title="Additional Wages"
-        subtitle="Lotting, bundling, cleaning, inter-shifting / transfer wages — activities outside a single Production Entry"
         breadcrumbs={[{ label: 'Shifting Purpose' }, { label: 'Additional Wages' }]}
         actions={{
           right: canAdd && (

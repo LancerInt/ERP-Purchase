@@ -237,7 +237,6 @@ export default function VendorList() {
     <MainLayout>
       <PageHeader
         title="Vendors"
-        subtitle="Manage vendor and supplier records"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Vendors' }]}
         actions={{
           ...(canCreate('Vendor') ? { right: <TallyImportButton what="parties" partyKind="vendor" onDone={refetch} /> } : {}),

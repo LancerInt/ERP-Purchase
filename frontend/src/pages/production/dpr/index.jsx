@@ -90,7 +90,6 @@ export default function DprPage() {
     <MainLayout>
       <PageHeader
         title="Daily Production Report"
-        subtitle="One-screen digital replacement for the paper DPR — gate, labor, work orders, packing, issues, damage for one shift-day"
         breadcrumbs={[{ label: 'Production' }, { label: 'DPR' }]}
       />
 

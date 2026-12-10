@@ -10,7 +10,6 @@ export default function VendorLedger() {
     <GeneralLedger
       endpoint="/api/finance/vendor-ledger-entries/"
       title="Vendor Ledger"
-      subtitle="Vendor bills, advances and payments — credit, debit and running balance"
       breadcrumbLabel="Vendor Ledger"
       partyLabel="Vendor"
       statusLabel="Paid Status"

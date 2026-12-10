@@ -20,7 +20,7 @@ import useGeoLocation from '../../../hooks/useGeoLocation.js';
 import ReceiptMismatchModal from './ReceiptMismatchModal';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
 
 /* ── Combined Attachment List (bottom section) ─────────────────────────── */
@@ -45,7 +45,7 @@ const AttachmentRow = memo(function AttachmentRow({ file }) {
 
   return (
     <div className="rounded-lg border border-slate-200 overflow-hidden">
-      <div className="flex items-center gap-3 px-3 py-2 bg-slate-50">
+      <div className="flex items-center gap-x-2.5 gap-y-1 px-2 py-1 bg-slate-50">
         <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full whitespace-nowrap ${CATEGORY_COLORS[file.category]}`}>
           {CATEGORY_LABELS[file.category]}
         </span>
@@ -2598,14 +2598,14 @@ export default function CreateReceiptAdvice() {
         ]}
         hideCompanyFilter
       />
-      <div className="bg-white rounded-lg border border-slate-200 px-3 py-2.5">
+      <div className="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
         <form onSubmit={handleSubmit}>
           <EditGate canEdit={editable} className="flex flex-col gap-2">
           {/* ── Receipt Source + Fill Mode — one combined panel.
               Source pills are coloured (primary / amber) so the active mode
               is visible at a glance; Fill Mode pills sit beside them
               separated by a subtle divider, keeping the header compact. */}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1">
             <div className="flex items-center gap-x-4 sm:gap-x-6 gap-y-3 flex-wrap">
 
               {/* Source group */}
@@ -2673,8 +2673,8 @@ export default function CreateReceiptAdvice() {
           {fillMode === 'autofill' && uploadedFile && (
             <div>
               {uploadedFile && (
-                <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 bg-white">
-                  <div className="flex items-center gap-3">
+                <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 px-2 py-1.5 bg-white">
+                  <div className="flex items-center gap-x-2.5 gap-y-1">
                     <span className="inline-flex items-center justify-center w-10 h-10 rounded bg-slate-100 text-xs font-semibold text-slate-600">
                       {(uploadedFile.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4)}
                     </span>
@@ -2712,10 +2712,10 @@ export default function CreateReceiptAdvice() {
               {/* Diagnostics panel */}
               {extractResult && (
                 <details className="mt-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
-                  <summary className="cursor-pointer select-none px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                  <summary className="cursor-pointer select-none px-2 py-1 font-medium text-slate-700 hover:bg-slate-100">
                     Extraction diagnostics ({extractResult.model_used || 'gemini'} · status: {extractResult.extraction_status || 'unknown'})
                   </summary>
-                  <div className="px-3 py-2 space-y-2 font-mono">
+                  <div className="px-2 py-1 space-y-2 font-mono">
                     <div><span className="text-slate-500">model_used:</span> {extractResult.model_used || '—'}</div>
                     <div><span className="text-slate-500">extraction_status:</span> {extractResult.extraction_status || '—'}</div>
                     {extractResult.missing_fields?.length > 0 && (
@@ -2750,9 +2750,9 @@ export default function CreateReceiptAdvice() {
           )}
 
           {/* Receipt Details */}
-          <div className="rounded-lg border border-slate-200 px-3 py-2.5">
+          <div className="rounded-lg border border-slate-200 px-2 py-1.5">
             <div className="flex items-center justify-between mb-2 pb-1.5 border-b gap-2">
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Receipt Details</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Receipt Details</h3>
               {fillMode === 'autofill' && !uploadedFile && (
                 <button
                   type="button"
@@ -2771,7 +2771,7 @@ export default function CreateReceiptAdvice() {
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-2 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-3 gap-y-2 items-start">
               {!isDirectReceipt && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">PO No <span className="text-red-500">*</span></label>
@@ -2893,11 +2893,11 @@ export default function CreateReceiptAdvice() {
               GRN can be reconciled / billed later without a PO. */}
           {isDirectReceipt && (
             <div>
-              <h3 className="text-sm sm:text-base font-semibold text-amber-700 mb-2 pb-1.5 border-b border-amber-200">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-1 pb-0.5 border-b border-amber-200">
                 Direct Receipt Info
                 <span className="ml-2 text-xs font-normal text-amber-600">Required when no PO is selected</span>
               </h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-0.5">
                     Reason <span className="text-red-500">*</span>
@@ -2950,7 +2950,7 @@ export default function CreateReceiptAdvice() {
           )}
 
           {/* Weighment Details — shown for all types; compulsory for Purchase raw/finished, optional for IST/BT */}
-          <div className="order-3 rounded-lg border border-slate-200 px-3 py-2.5">
+          <div className="order-3 rounded-lg border border-slate-200 px-2 py-1.5">
             <input
               ref={weighmentFileInputRef}
               type="file"
@@ -2960,7 +2960,7 @@ export default function CreateReceiptAdvice() {
             />
             <div className={`flex items-center justify-between flex-wrap gap-2 cursor-pointer ${openSections.weighment ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('weighment')}>
               <div className="flex items-baseline gap-2">
-                <h3 className="text-sm sm:text-base font-semibold text-slate-800">Weighment Details {!isPackingMaterialPO && <span className="text-red-500">*</span>}</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Weighment Details {!isPackingMaterialPO && <span className="text-red-500">*</span>}</h3>
                 {!isPackingMaterialPO ? (
                   <span className="text-[11px] text-slate-400">required — enter a weight or use AI on a slip photo</span>
                 ) : (
@@ -2974,7 +2974,7 @@ export default function CreateReceiptAdvice() {
               </div>
               <div className="flex items-center gap-2">
                 {openSections.weighment && (
-                  <button type="button" onClick={(e) => { e.stopPropagation(); addWeighment(); }} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded-lg text-xs font-medium hover:bg-primary-100">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); addWeighment(); }} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                     <Plus size={14} /> Add Weighment
                   </button>
                 )}
@@ -2989,25 +2989,25 @@ export default function CreateReceiptAdvice() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Weighment Name</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Weighment No</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">First Weight</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Second Weight</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Weighment Name</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Weighment No</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">First Weight</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Second Weight</th>
                       {/* Column label is "Net Weight" in the UI (= First −
                           Second = cargo weight); backing field stays
                           `tare_weight` so the data model / API don't need
                           to change. */}
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Net Weight</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                      <th className="px-3 py-2"></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Net Weight</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                      <th className="px-2 py-1"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {weighmentDetails.map((line, index) => (
                       <tr key={index} className="border-b">
-                        <td className="px-3 py-2 text-slate-500">{index + 1}</td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1 text-slate-500">{index + 1}</td>
+                        <td className="px-2 py-1">
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -3038,7 +3038,7 @@ export default function CreateReceiptAdvice() {
                         <td className="px-3 py-2">
                           <input type="number" step="0.001" min="0" value={line.tare_weight} onChange={(e) => handleWeighmentChange(index, 'tare_weight', e.target.value)} aria-label={`Net / tare weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-2 py-1">
                           <CustomSelect
                             value={line.uom || 'KG'}
                             onChange={(e) => handleWeighmentChange(index, 'uom', e.target.value)}
@@ -3073,9 +3073,9 @@ export default function CreateReceiptAdvice() {
           </div>
 
           {/* Transport Details */}
-          <div className="order-4 rounded-lg border border-slate-200 px-3 py-2.5">
+          <div className="order-4 rounded-lg border border-slate-200 px-2 py-1.5">
             <div className={`flex items-center justify-between cursor-pointer ${openSections.transport ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('transport')}>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Transport Details</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Transport Details</h3>
               <div className="flex items-center gap-2">
                 {openSections.transport && (
                   <button
@@ -3092,7 +3092,7 @@ export default function CreateReceiptAdvice() {
               </div>
             </div>
             {openSections.transport && (<>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               {!isHidden('driver_name') && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Driver Name <span className="text-red-500">*</span></label>
@@ -3187,7 +3187,7 @@ export default function CreateReceiptAdvice() {
           </div>
 
           {/* Receipt Line Items */}
-          <div className="order-2 rounded-lg border border-slate-200 px-3 py-2.5">
+          <div className="order-2 rounded-lg border border-slate-200 px-2 py-1.5">
             {(() => {
               // Live banner as the operator types. Lists lines with
               // (a) Invoice Qty > PO pending (PO over-delivery) or
@@ -3219,7 +3219,7 @@ export default function CreateReceiptAdvice() {
               );
             })()}
             <div className={`flex items-center justify-between cursor-pointer ${openSections.lines ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('lines')}>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Receipt Line Items{!openSections.lines && (receiptLines.length + packingLines.length) > 0 ? ` (${receiptLines.length + packingLines.length})` : ''}</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Receipt Line Items{!openSections.lines && (receiptLines.length + packingLines.length) > 0 ? ` (${receiptLines.length + packingLines.length})` : ''}</h3>
               <div className="flex items-center gap-2">
                 {openSections.lines && (
                   <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -3228,10 +3228,10 @@ export default function CreateReceiptAdvice() {
                         Resolve {receiptLines.filter(l => l._unresolved).length}
                       </button>
                     )}
-                    <button type="button" onClick={addReceiptLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded-lg text-xs font-medium hover:bg-primary-100">
+                    <button type="button" onClick={addReceiptLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                       <Plus size={14} /> Add Line
                     </button>
-                    <button type="button" onClick={addPackingLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-medium hover:bg-amber-100">
+                    <button type="button" onClick={addPackingLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded text-xs font-medium hover:bg-amber-100">
                       <Plus size={14} /> Add Packing
                     </button>
                   </div>
@@ -3242,7 +3242,7 @@ export default function CreateReceiptAdvice() {
             {openSections.lines && (<>
             {/* collapsible body */}
             {poLines.length > 0 && (
-              <div className="mb-3 p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
+              <div className="mb-3 p-3 bg-blue-50 rounded text-xs text-blue-800">
                 <strong>PO Lines:</strong>{' '}
                 {poLines.map((pl, i) => (
                   <span key={pl.id || i} className="mr-3">
@@ -3255,21 +3255,21 @@ export default function CreateReceiptAdvice() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">#</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">#</th>
                     {/* Source-PO column — only when the receipt spans more
                         than one PO, so each line is attributable. */}
                     {!isDirectReceipt && additionalPoIds.length > 0 && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">PO</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">PO</th>
                     )}
                     {!isLineHidden('product') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Product <span className="text-red-500">*</span></th>
                     )}
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Category</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Category</th>
                     {!isDirectReceipt && (
                       <>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600">PO Qty</th>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600">Rcvd</th>
-                        <th className="text-right px-3 py-2 font-medium text-slate-600">Balance</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600">PO Qty</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600">Rcvd</th>
+                        <th className="text-right px-2 py-1 font-medium text-slate-600">Balance</th>
                       </>
                     )}
                     {/* Column label is "Invoice Quantity" in the UI but the
@@ -3277,16 +3277,16 @@ export default function CreateReceiptAdvice() {
                         backend / API migration is needed. Same for "Received
                         Quantity" → `net_quantity` below. */}
                     {!isLineHidden('quantity_received') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Invoice Quantity <span className="text-red-500">*</span></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Invoice Quantity <span className="text-red-500">*</span></th>
                     )}
                     {!isLineHidden('net_quantity') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Received Quantity <span className="text-red-500">*</span></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Received Quantity <span className="text-red-500">*</span></th>
                     )}
                     {/* Density column — only rendered when at least one
                         receipt line has an LTR (liquid) PR-line UOM.
                         Value is kg/L or g/ml, optional per line. */}
                     {receiptLines.some(l => (l.pr_line_uom || '').toUpperCase() === 'LTR') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Density</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Density</th>
                     )}
                     {/* Specific Gravity column — only rendered when at least
                         one receipt line's product has sg_applicable=True
@@ -3294,20 +3294,20 @@ export default function CreateReceiptAdvice() {
                         the backend derives quantity_in_litres = kg / SG
                         for the Production Stock table. */}
                     {receiptLines.some(l => l.product_sg_applicable) && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Specific Gravity</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Specific Gravity</th>
                     )}
                     {/* Difference in Qty = Invoice − Received. Shown in
                         both PO mode and Direct mode — the shortage /
                         overage is just as meaningful for direct intake
                         as for PO-backed receipts. */}
-                    <th className="text-right px-3 py-2 font-medium text-slate-600">Difference in Qty</th>
+                    <th className="text-right px-2 py-1 font-medium text-slate-600">Difference in Qty</th>
                     {isDirectReceipt && (
                       <>
                         {!isLineHidden('rate') && (
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">Rate <span className="text-red-500">*</span></th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">Rate <span className="text-red-500">*</span></th>
                         )}
                         {!isLineHidden('gst_percentage') && (
-                          <th className="text-left px-3 py-2 font-medium text-slate-600">GST %</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">GST %</th>
                         )}
                       </>
                     )}
@@ -3317,32 +3317,32 @@ export default function CreateReceiptAdvice() {
                         still lives on each line in state so the bulk
                         toggle continues to flip them. */}
                     {!isLineHidden('uom') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
                     )}
                     {!isLineHidden('batch_no') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Batch No</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Batch No</th>
                     )}
                     {!isLineHidden('godown_location') && (
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Godown</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Godown</th>
                     )}
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Gross Wt</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Tare Wt</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Net Wt</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Weighment</th>
-                    <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
-                    <th className="px-3 py-2"></th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Gross Wt</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Tare Wt</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Net Wt</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Weighment</th>
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">Remarks</th>
+                    <th className="px-2 py-1"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {receiptLines.map((line, index) => (
                     <Fragment key={index}>
                     <tr className="border-b">
-                      <td className="px-3 py-2 text-slate-500">{index + 1}</td>
+                      <td className="px-2 py-1 text-slate-500">{index + 1}</td>
                       {!isDirectReceipt && additionalPoIds.length > 0 && (
-                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{line._poNo || '-'}</td>
+                        <td className="px-2 py-1 text-xs text-slate-600 whitespace-nowrap">{line._poNo || '-'}</td>
                       )}
                       {!isLineHidden('product') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {/* Machinery / Service receipt lines are
                             auto-filled from the parent PO and cannot
                             be swapped with a Goods product (they're
@@ -3368,7 +3368,7 @@ export default function CreateReceiptAdvice() {
                         )}
                       </td>
                       )}
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {(() => {
                           const cat = line._category || (productRaw.find(p => p.id === line.product)?.goods_sub_type) || '';
                           const labels = { RAW_MATERIAL: 'Raw Material', PACKING_MATERIAL: 'Packing Material', FINISHED_GOOD: 'Finished Good', SEMI_FINISHED: 'Semi Finished', TRADED_PRODUCTS: 'Traded Products', CAPITAL_GOOD: 'Capital Good', MACHINE_SPARES: 'Machine Spares', CONSUMABLES: 'Consumables' };
@@ -3379,13 +3379,13 @@ export default function CreateReceiptAdvice() {
                       </td>
                       {!isDirectReceipt && (
                         <>
-                          <td className="px-3 py-2 text-right text-slate-600">
+                          <td className="px-2 py-1 text-right text-slate-600">
                             {line.po_quantity || '-'}
                           </td>
-                          <td className="px-3 py-2 text-right text-slate-600">
+                          <td className="px-2 py-1 text-right text-slate-600">
                             {line.already_received || 0}
                           </td>
-                          <td className="px-3 py-2 text-right">
+                          <td className="px-2 py-1 text-right">
                             {(() => {
                               const poQty = parseFloat(line.po_quantity) || 0;
                               const alreadyRcvd = parseFloat(line.already_received) || 0;
@@ -3402,7 +3402,7 @@ export default function CreateReceiptAdvice() {
                         </>
                       )}
                       {!isLineHidden('quantity_received') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {(() => {
                           // Over-delivery is permitted — vendor
                           // production variance may ship more than the
@@ -3456,7 +3456,7 @@ export default function CreateReceiptAdvice() {
                       </td>
                       )}
                       {!isLineHidden('net_quantity') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.01" min="0.01" value={line.net_quantity || ''} onChange={(e) => handleReceiptLineChange(index, 'net_quantity', e.target.value)} disabled={isLineRO('net_quantity')} className={isLineRO('net_quantity') ? lockedInputClass : inputClass} style={{ minWidth: '100px' }} placeholder="0.00" />
                       </td>
                       )}
@@ -3464,7 +3464,7 @@ export default function CreateReceiptAdvice() {
                           Non-liquid rows in the same table render a dash
                           so the column alignment stays clean. */}
                       {receiptLines.some(l => (l.pr_line_uom || '').toUpperCase() === 'LTR') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {(line.pr_line_uom || '').toUpperCase() === 'LTR' ? (
                           <input
                             type="number" step="0.0001" min="0"
@@ -3485,7 +3485,7 @@ export default function CreateReceiptAdvice() {
                           preview the derived litres = kg / SG so the operator
                           can eyeball the conversion before saving. */}
                       {receiptLines.some(l => l.product_sg_applicable) && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {line.product_sg_applicable ? (
                           <>
                             <input
@@ -3508,7 +3508,7 @@ export default function CreateReceiptAdvice() {
                         )}
                       </td>
                       )}
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-2 py-1 text-right">
                         {(() => {
                           const rcvd = parseFloat(line.quantity_received) || 0;
                           const net = parseFloat(line.net_quantity) || 0;
@@ -3524,7 +3524,7 @@ export default function CreateReceiptAdvice() {
                       {isDirectReceipt && (
                         <>
                           {!isLineHidden('rate') && (
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <input
                               type="number"
                               step="0.01"
@@ -3540,7 +3540,7 @@ export default function CreateReceiptAdvice() {
                           </td>
                           )}
                           {!isLineHidden('gst_percentage') && (
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <input
                               type="number"
                               step="0.01"
@@ -3558,7 +3558,7 @@ export default function CreateReceiptAdvice() {
                         </>
                       )}
                       {!isLineHidden('uom') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         {/* UOM dropdown — same canonical set the rest of
                             the codebase uses (Product master UOM_CHOICES,
                             packing materials, etc.). Including the
@@ -3583,12 +3583,12 @@ export default function CreateReceiptAdvice() {
                       </td>
                       )}
                       {!isLineHidden('batch_no') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="text" value={line.batch_no} onChange={(e) => handleReceiptLineChange(index, 'batch_no', e.target.value)} disabled={isLineRO('batch_no')} className={isLineRO('batch_no') ? lockedInputClass : inputClass} style={{ minWidth: '100px' }} />
                       </td>
                       )}
                       {!isLineHidden('godown_location') && (
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.godown_location} onChange={(e) => handleReceiptLineChange(index, 'godown_location', e.target.value)} disabled={isLineRO('godown_location')} className={isLineRO('godown_location') ? lockedInputClass : inputClass} style={{ minWidth: '130px' }}>
                           <option value="">Select Godown</option>
                           {godownOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -3596,7 +3596,7 @@ export default function CreateReceiptAdvice() {
                       </td>
                       )}
                       {/* Per-line Weighment — shown for Purchase FG/RM and all IST/BT */}
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.001" min="0" value={line.gross_weight || ''} onChange={(e) => {
                           const gw = e.target.value;
                           handleReceiptLineChange(index, 'gross_weight', gw);
@@ -3605,7 +3605,7 @@ export default function CreateReceiptAdvice() {
                           handleReceiptLineChange(index, 'net_weight_calculated', nw);
                         }} className={inputClass} style={{ minWidth: '90px' }} placeholder="Gross" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" step="0.001" min="0" value={line.tare_weight || ''} onChange={(e) => {
                           const tw = e.target.value;
                           handleReceiptLineChange(index, 'tare_weight', tw);
@@ -3614,17 +3614,17 @@ export default function CreateReceiptAdvice() {
                           handleReceiptLineChange(index, 'net_weight_calculated', nw);
                         }} className={inputClass} style={{ minWidth: '90px' }} placeholder="Tare" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <input type="number" readOnly value={line.net_weight_calculated || ''} className={`${inputClass} bg-slate-50`} style={{ minWidth: '90px' }} placeholder="Net Wt" />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <CustomSelect value={line.weighment_type || ''} onChange={(e) => handleReceiptLineChange(index, 'weighment_type', e.target.value)} className={inputClass} style={{ minWidth: '100px' }}>
                           <option value="">Type</option>
                           <option value="WEIGHBRIDGE">Weighbridge</option>
                           <option value="MANUAL">Manual</option>
                         </CustomSelect>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <div className="flex gap-1.5" style={{ minWidth: '180px' }}>
                           <textarea rows={2} value={line.remarks} onChange={(e) => handleReceiptLineChange(index, 'remarks', e.target.value)} placeholder={getReceiptLineFlag(line) ? 'Reason required' : 'Remarks'} className={`w-full resize-none ${inputClass} ${getReceiptLineFlag(line) && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
                           <button type="button" onClick={() => toggleLineMic(index)} aria-pressed={listeningLineIdx === index} aria-label={listeningLineIdx === index ? `Stop recording remarks, line ${index + 1}` : `Speak remarks, line ${index + 1}`} className={`flex-shrink-0 self-start mt-0.5 p-2 rounded-lg border transition ${listeningLineIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningLineIdx === index ? 'Stop recording' : 'Speak remarks'}>
@@ -3632,7 +3632,7 @@ export default function CreateReceiptAdvice() {
                           </button>
                         </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-2 py-1">
                         <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} aria-label={`Remove receipt line ${index + 1}`} className="text-red-500 hover:text-red-700 disabled:opacity-30">
                           <Trash2 size={16} />
                         </button>
@@ -3642,7 +3642,7 @@ export default function CreateReceiptAdvice() {
                     {getReceiptLineFlag(line)?.mismatchBy && (
                       <tr className="bg-amber-50/60 border-b border-amber-200">
                         <td colSpan={99} className="px-4 py-2">
-                          <div className="flex items-center gap-3 flex-wrap">
+                          <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap">
                             <span className="text-xs font-semibold text-amber-700 flex items-center gap-1">
                               <Paperclip size={12} /> Deviation Proof *
                             </span>
@@ -3702,7 +3702,7 @@ export default function CreateReceiptAdvice() {
             {packingLines.length > 0 && (
               <div className="mt-4 pt-3 border-t border-slate-200">
                 <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-2">Packing Materials ({packingLines.length})</h4>
-                <div className="space-y-3">
+                <div className="divide-y divide-slate-100 compact-sections">
                 {packingLines.map((line, index) => (
                   <div key={`pack-${index}`} className={`border rounded-lg bg-white ${line.condition === 'DAMAGED' ? 'border-red-200' : 'border-slate-200'}`}>
                     <div className={`flex items-center justify-between px-4 py-2 rounded-t-lg border-b ${line.condition === 'DAMAGED' ? 'bg-gradient-to-r from-red-50 to-red-50/40 border-red-100' : 'bg-gradient-to-r from-amber-50/70 to-yellow-50/40 border-slate-100'}`}>
@@ -3712,8 +3712,8 @@ export default function CreateReceiptAdvice() {
                       </button>
                     </div>
 
-                    <div className="px-4 py-3 space-y-3">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                    <div className="px-2 py-1 space-y-1.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-x-2.5 gap-y-1">
                         {!isPackHidden('packaging_sku') && (
                           <div className="col-span-2 sm:col-span-3 md:col-span-2 lg:col-span-2">
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Packaging SKU</label>
@@ -3725,7 +3725,7 @@ export default function CreateReceiptAdvice() {
                         )}
                         <div>
                           <label className="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
-                          <div className="px-3 py-2 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-200 whitespace-nowrap">
+                          <div className="px-2 py-1 bg-slate-50 rounded text-xs text-slate-600 border border-slate-200 whitespace-nowrap">
                             {(() => {
                               const cat = line._category || (productRaw.find(p => p.id === line.packaging_sku)?.goods_sub_type) || '';
                               const labels = { RAW_MATERIAL: 'Raw Material', PACKING_MATERIAL: 'Packing Material', FINISHED_GOOD: 'Finished Good', SEMI_FINISHED: 'Semi Finished', TRADED_PRODUCTS: 'Traded Products', CAPITAL_GOOD: 'Capital Good', MACHINE_SPARES: 'Machine Spares', CONSUMABLES: 'Consumables' };
@@ -3777,20 +3777,20 @@ export default function CreateReceiptAdvice() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 pt-2 border-t border-slate-100">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-x-2.5 gap-y-1 pt-2 border-t border-slate-100">
                         {!isDirectReceipt && (
                           <>
                             <div>
                               <label className="block text-[11px] font-medium text-slate-500 mb-1">PO Qty</label>
-                              <div className="px-3 py-2 bg-slate-50 rounded-lg text-sm text-slate-600 border border-slate-200">{line._poQuantity || line.po_quantity || '-'}</div>
+                              <div className="px-2 py-1 bg-slate-50 rounded text-xs text-slate-600 border border-slate-200">{line._poQuantity || line.po_quantity || '-'}</div>
                             </div>
                             <div>
                               <label className="block text-[11px] font-medium text-slate-500 mb-1">Rcvd</label>
-                              <div className="px-3 py-2 bg-slate-50 rounded-lg text-sm text-slate-600 border border-slate-200">{line._alreadyReceived || line.already_received || 0}</div>
+                              <div className="px-2 py-1 bg-slate-50 rounded text-xs text-slate-600 border border-slate-200">{line._alreadyReceived || line.already_received || 0}</div>
                             </div>
                             <div>
                               <label className="block text-[11px] font-medium text-slate-500 mb-1">Balance</label>
-                              <div className="px-3 py-2 bg-slate-50 rounded-lg text-sm border border-slate-200">
+                              <div className="px-2 py-1 bg-slate-50 rounded text-xs border border-slate-200">
                                 {(() => {
                                   const poQty = parseFloat(line._poQuantity || line.po_quantity) || 0;
                                   const alreadyRcvd = parseFloat(line._alreadyReceived || line.already_received) || 0;
@@ -3817,7 +3817,7 @@ export default function CreateReceiptAdvice() {
                         )}
                         <div>
                           <label className="block text-[11px] font-medium text-slate-500 mb-1">Diff in Qty</label>
-                          <div className="px-3 py-2 bg-slate-50 rounded-lg text-sm border border-slate-200">
+                          <div className="px-2 py-1 bg-slate-50 rounded text-xs border border-slate-200">
                             {(() => {
                               const inv = parseFloat(line.quantity) || 0;
                               const rcv = parseFloat(line.net_quantity) || 0;
@@ -3861,7 +3861,7 @@ export default function CreateReceiptAdvice() {
                       {/* Damage proof — visible only when DAMAGED */}
                       {line.condition === 'DAMAGED' && (
                         <div className="pt-3 border-t border-red-100">
-                          <div className="flex items-center gap-3 mb-2">
+                          <div className="flex items-center gap-x-2.5 gap-y-1 mb-2">
                             <span className="text-[11px] font-semibold text-red-600">Damage Proof *</span>
                             {(line._damageFiles || []).length > 0 && (
                               <span className="text-[11px] text-slate-400">{line._damageFiles.length} file(s)</span>
@@ -3906,7 +3906,7 @@ export default function CreateReceiptAdvice() {
                           {(line._damageFiles || []).length > 0 && (
                             <div className="mt-2 space-y-1">
                               {line._damageFiles.map((f, fi) => (
-                                <div key={fi} className="flex items-center gap-2 px-2.5 py-1.5 bg-red-50/50 border border-red-100 rounded-lg text-xs">
+                                <div key={fi} className="flex items-center gap-2 px-2.5 py-1.5 bg-red-50/50 border border-red-100 rounded text-xs">
                                   <Paperclip size={12} className="text-red-400 flex-shrink-0" />
                                   <span className="flex-1 truncate text-slate-700">{f.name}</span>
                                   <button type="button" onClick={() => setPackingLines(prev => prev.map((p, i) => i === index ? { ...p, _damageFiles: (p._damageFiles || []).filter((_, j) => j !== fi) } : p))} className="p-0.5 text-red-400 hover:text-red-600" aria-label="Remove damage proof file">
@@ -3957,9 +3957,9 @@ export default function CreateReceiptAdvice() {
                 { icon: next ? '🧾' : '✅', duration: 3000 });
             };
             return (
-              <div className="order-8 flex justify-end items-center gap-3 pt-4 border-t">
-                <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+              <div className="order-8 flex justify-end items-center gap-x-2.5 gap-y-1 pt-4 border-t">
+                <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
               </div>
             );
           })()}
@@ -3998,8 +3998,8 @@ export default function CreateReceiptAdvice() {
       {addPoModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !addPoBusy && setAddPoModalOpen(false)}>
           <div className="w-full max-w-lg bg-white rounded-lg shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="border-b px-4 py-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-800">Add more POs to this receipt</h3>
+            <div className="border-b px-2 py-1 flex items-center justify-between">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Add more POs to this receipt</h3>
               <button
                 type="button"
                 className="text-slate-500 hover:text-slate-800"
@@ -4085,10 +4085,10 @@ export default function CreateReceiptAdvice() {
                 );
               })()}
             </div>
-            <div className="border-t px-4 py-3 flex items-center justify-end gap-2">
+            <div className="border-t px-2 py-1 flex items-center justify-end gap-2">
               <button
                 type="button"
-                className="px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 rounded"
+                className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded"
                 disabled={addPoBusy}
                 onClick={() => setAddPoModalOpen(false)}
               >Cancel</button>

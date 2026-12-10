@@ -155,7 +155,6 @@ export default function BOMTemplateList() {
     <MainLayout>
       <PageHeader
         title="BOM Templates"
-        subtitle="Standard recipes — one per finished goods product"
         breadcrumbs={[{ label: 'Production', href: '/production' }, { label: 'BOM Templates' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

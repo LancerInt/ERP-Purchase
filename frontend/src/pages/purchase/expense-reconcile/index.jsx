@@ -127,7 +127,6 @@ export default function ExpenseReconcile() {
       <div className="mx-auto max-w-5xl space-y-4 p-4">
         <PageHeader
           title="Expense Reconcile"
-          subtitle="Every Tally expense category vs the ERP — in ERP, journal (no bill expected), or a real bill gap."
         />
 
         <div className="flex flex-wrap items-center gap-2">

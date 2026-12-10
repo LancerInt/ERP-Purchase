@@ -35,7 +35,7 @@ export default function PageHeader({
       <BackToModule className="!ml-0 !p-0 !rounded !w-8 !h-8 flex items-center justify-center border border-white/40 !bg-white/15 !text-white hover:!bg-white/25" />
     );
     return (
-      <div className="mb-3 print:hidden shadow-sm" style={{ backgroundImage: 'var(--c-header-grad)' }}>
+      <div className="mb-1.5 print:hidden shadow-sm" style={{ backgroundImage: 'var(--c-header-grad)' }}>
         {breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 px-4 pt-2.5 text-[11px] text-teal-50/80">
             {breadcrumbs.map((crumb, idx) => {
@@ -160,7 +160,7 @@ export default function PageHeader({
      tech, even though sighted users read the crumb instead. */
   if (compact) {
     return (
-      <div className="mb-2 print:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <div className="mb-1 print:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-1 min-w-0">
           {backEl}
           <h1 className="sr-only">{title}</h1>
@@ -204,13 +204,10 @@ export default function PageHeader({
   }
 
   return (
-    <div className="mb-2 sm:mb-3 print:hidden">
-      {/* Breadcrumbs — hidden on mobile. On a phone the trail eats a
-          whole row for little value (the sidebar/back already give
-          context), so we only show it from sm up to reclaim vertical
-          space and cut scrolling. */}
+    <div className="mb-1 sm:mb-1.5 print:hidden">
+      {/* Breadcrumbs — hidden on mobile. */}
       {breadcrumbs.length > 0 && (
-        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-xs text-slate-500 mb-1 flex-wrap">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-xs text-slate-500 mb-0.5 flex-wrap">
           {breadcrumbs.map((crumb, idx) => {
             const to = crumb.href || crumb.path || crumb.to;
             const last = idx === breadcrumbs.length - 1;
@@ -239,7 +236,7 @@ export default function PageHeader({
           The subtitle drops below the row and is hidden on phones
           (kept from sm up) so the header stays one tight line on mobile
           and reclaims the vertical space for actual content. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-3 gap-y-1.5">
         {/* When a `center` slot is supplied it fills the middle (e.g. the
             Sales Dashboard filter bar sitting inline with the title), so the
             title block shrinks to its content instead of grabbing flex-1.

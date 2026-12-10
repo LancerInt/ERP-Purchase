@@ -275,7 +275,7 @@ export default function LeaveApplicationPage() {
           record → there's nobody to apply for. Say so plainly instead of
           leaving an empty form with no submit button. */}
       {myStatus && myStatus.linked === false && !(staffList || []).length && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-800">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
           <span>
             Your login isn't linked to a staff record, so there's no one to apply
@@ -368,7 +368,7 @@ export default function LeaveApplicationPage() {
 function PageBanner({ onApply, onBalance, onHistory, onExport }) {
   return (
     <div className="mb-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-sky-50/30 to-indigo-50/40 px-4 sm:px-5 py-5 shadow-sm">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-x-2 gap-y-1 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">HR Module</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Leave Application</h1>
@@ -383,15 +383,15 @@ function PageBanner({ onApply, onBalance, onHistory, onExport }) {
             <Edit3 size={15} /> Apply Leave
           </button>
           <button onClick={onBalance}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             <Hash size={15} /> View Leave Balance
           </button>
           <button onClick={onHistory}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             <ClipboardList size={15} /> My Leave History
           </button>
           <button onClick={onExport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             <Upload size={15} /> Export Report
           </button>
         </div>
@@ -453,14 +453,14 @@ function StaffPicker({ staffList, selectedStaffId, onChange, loading }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search employee by ID, name, department…"
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200"
         />
       </div>
       <CustomSelect
         value={selectedStaffId || ''}
         onChange={(e) => onChange(e.target.value)}
         disabled={loading}
-        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 sm:min-w-[260px]"
+        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 sm:min-w-[260px]"
       >
         <option value="">— Select employee —</option>
         {filtered.map(s => {
@@ -480,7 +480,7 @@ function EmployeeContextCard({ staff, balance, loading }) {
   if (loading && !staff) {
     return (
       <div className="mb-4 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex gap-4">
+        <div className="flex gap-x-2 gap-y-1">
           <div className="h-20 w-20 rounded-full bg-slate-200" />
           <div className="flex-1 space-y-2">
             <div className="h-4 w-48 rounded bg-slate-200" />
@@ -493,7 +493,7 @@ function EmployeeContextCard({ staff, balance, loading }) {
   }
   if (!staff) {
     return (
-      <div className="mb-4 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-4 sm:py-5 text-sm text-slate-500">
+      <div className="mb-4 flex items-center gap-x-2.5 gap-y-1 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-4 sm:py-5 text-sm text-slate-500">
         <Info size={18} className="text-slate-400" />
         Pick an employee above to load their leave dashboard, balance, and application form.
       </div>
@@ -509,7 +509,7 @@ function EmployeeContextCard({ staff, balance, loading }) {
   return (
     <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-x-2 gap-y-1">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-bold text-white shadow-inner">
             {initials}
           </div>
@@ -542,7 +542,7 @@ function EmployeeContextCard({ staff, balance, loading }) {
       </div>
 
       {balance && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-slate-50 px-2 py-1 text-xs text-slate-600">
           <span className="font-semibold uppercase tracking-wider text-slate-500">FY {balance.year}</span>
           <span>•</span>
           <span>Annual quota <strong className="text-slate-900">{balance.quota}d</strong></span>
@@ -624,7 +624,7 @@ function BalanceSummaryCards({ balance, leaveRequests, staffId }) {
   ];
 
   return (
-    <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+    <div className="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-1 md:grid-cols-4 xl:grid-cols-8">
       {cards.map(c => <BalanceCard key={c.key} {...c} />)}
     </div>
   );
@@ -708,7 +708,7 @@ function TabStrip({ tabs, active, onChange }) {
         const on = active === t.key;
         return (
           <button key={t.key} onClick={() => onChange(t.key)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition ${
               on ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
             }`}>
             {Icon && <Icon size={14} />}
@@ -838,24 +838,22 @@ function ApplyLeaveTab({ staff, staffList, shifts, holidayDates, balance, existi
   const submitDisabled = blockers.length > 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-6">
+    <div className="mx-auto max-w-3xl divide-y divide-slate-100 compact-sections pb-6">
       <FormSection
         letter="1" title="Leave Type & Duration"
-        subtitle="What kind of leave, the dates, and whether it's a full or half day."
         icon={CalendarIcon}>
         <SectionA form={form} onChange={handle} typeMeta={typeMeta} days={days} />
       </FormSection>
 
       <FormSection
         letter="2" title="Reason & Supporting Details"
-        subtitle="Help the approver understand why. Attach proof when policy requires it."
         icon={FileText}>
         <SectionC form={form} onChange={handle} typeMeta={typeMeta} />
       </FormSection>
 
       {/* Compact impact + validation summary — replaces the old sticky side
           panel and fixed footer (which left a tall empty area below the form). */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-1">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-md bg-slate-100 px-2 py-1 font-semibold text-slate-700">
             {days || 0} day{(days || 0) === 1 ? '' : 's'}
@@ -894,7 +892,7 @@ function ApplyLeaveTab({ staff, staffList, shifts, holidayDates, balance, existi
         <button
           type="button"
           onClick={() => setForm(EMPTY_FORM)}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           Reset
         </button>
@@ -902,7 +900,7 @@ function ApplyLeaveTab({ staff, staffList, shifts, holidayDates, balance, existi
           type="button"
           onClick={() => submit(true)}
           disabled={drafting || submitting}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           {drafting ? 'Saving…' : 'Save Draft'}
         </button>
@@ -924,7 +922,7 @@ function ApplyLeaveTab({ staff, staffList, shifts, holidayDates, balance, existi
 function FormSection({ letter, title, subtitle, icon: Icon, children }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
+      <header className="flex items-start gap-x-2.5 gap-y-1 border-b border-slate-100 px-5 py-4">
         <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-sm font-bold text-indigo-700">
           {letter}
         </div>
@@ -948,13 +946,13 @@ function SectionA({ form, onChange, typeMeta, days }) {
     <>
       <div>
         <Label required>Leave Type</Label>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {LEAVE_TYPES.map(t => {
             const on = form.leave_type === t.code;
             return (
               <button key={t.code} type="button"
                 onClick={() => onChange({ leave_type: t.code, half_day: t.code === 'HALF_DAY' })}
-                className={`group rounded-lg border px-3 py-2 text-left text-xs transition ${
+                className={`group rounded-lg border px-2 py-1 text-left text-xs transition ${
                   on
                     ? 'border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm ring-2 ring-indigo-200'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
@@ -968,7 +966,7 @@ function SectionA({ form, onChange, typeMeta, days }) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="From Date" required>
           <CustomDatePicker value={form.start_date}
             onChange={(e) => onChange({ start_date: e.target.value })}
@@ -997,7 +995,7 @@ function SectionA({ form, onChange, typeMeta, days }) {
       </div>
 
       {(typeMeta.code === 'HALF_DAY' || form.half_day) && (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2">
           <Field label="Start-date session">
             <CustomSelect value={form.start_session} onChange={(e) => onChange({ start_session: e.target.value })} className="input">
               {SESSION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -1011,7 +1009,7 @@ function SectionA({ form, onChange, typeMeta, days }) {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-4 rounded-lg bg-slate-50 px-4 py-3 text-xs">
+      <div className="mt-4 flex flex-wrap gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-2 py-1 text-xs">
         <Toggle label="Exclude weekly off in count"
           checked={form.exclude_weekly_off}
           onChange={(v) => onChange({ exclude_weekly_off: v })} />
@@ -1027,7 +1025,7 @@ function SectionA({ form, onChange, typeMeta, days }) {
 
 function SectionB({ form, onChange, staff, staffList }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2">
       <Field label="Currently assigned shift">
         <div className="input flex items-center gap-2 bg-slate-50 font-medium text-slate-800">
           <Clock size={14} className="text-slate-400" />
@@ -1092,7 +1090,7 @@ function SectionC({ form, onChange, typeMeta }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2">
         <Field label="Reason category" required>
           <CustomSelect value={form.reason_category} onChange={(e) => onChange({ reason_category: e.target.value })} className="input">
             <option value="">— Select —</option>
@@ -1108,14 +1106,14 @@ function SectionC({ form, onChange, typeMeta }) {
 
       <div className="mt-3">
         <Field label="Detailed reason" required hint="Be specific so the approver doesn't need to follow up.">
-          <textarea rows={3} value={form.reason}
+          <textarea value={form.reason}
             onChange={(e) => onChange({ reason: e.target.value })}
             placeholder="e.g. Attending elder sister's wedding ceremony on 18-May at Coimbatore. Will be reachable on mobile throughout."
             className="input" />
         </Field>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2">
         <Field label="Contact number during leave">
           <div className="input flex items-center gap-2">
             <Phone size={14} className="text-slate-400" />
@@ -1140,7 +1138,7 @@ function SectionC({ form, onChange, typeMeta }) {
         <Label>
           Attachments {typeMeta.attach && <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">REQUIRED</span>}
         </Label>
-        <div className="mt-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-indigo-400"
+        <div className="mt-2 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 p-4 text-center hover:border-indigo-400"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
           <Paperclip size={20} className="mx-auto text-slate-400" />
@@ -1185,7 +1183,7 @@ function SectionD({ form, staff, validations }) {
   ];
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-3">
         <Field label="Reporting manager">
           <div className="input bg-slate-50">{staff?.hr_owner_name || staff?.reporting_manager_name || 'Not set'}</div>
         </Field>
@@ -1204,7 +1202,7 @@ function SectionD({ form, staff, validations }) {
             const Icon = s.icon;
             return (
               <li key={s.key} className="flex items-center gap-2">
-                <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${s.done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'}`}>
+                <div className={`flex items-center gap-2 rounded-lg border px-2 py-1 text-xs ${s.done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600'}`}>
                   <Icon size={14} />
                   <div>
                     <div className="font-semibold leading-tight">{s.label}</div>
@@ -1222,7 +1220,7 @@ function SectionD({ form, staff, validations }) {
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Auto-Validation</p>
         <ul className="space-y-1.5">
           {validations.length === 0 && (
-            <li className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            <li className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-500">
               Fill the form above to run validations.
             </li>
           )}
@@ -1244,7 +1242,7 @@ function ValidationRow({ level, message }) {
   }[level] || { bg: 'border-slate-200 bg-slate-50 text-slate-700', icon: Info };
   const Icon = cfg.icon;
   return (
-    <li className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${cfg.bg}`}>
+    <li className={`flex items-start gap-2 rounded-lg border px-2 py-1 text-xs ${cfg.bg}`}>
       <Icon size={14} className="mt-0.5 flex-shrink-0" />
       <span>{message}</span>
     </li>
@@ -1255,7 +1253,7 @@ function ValidationRow({ level, message }) {
 
 function SectionE({ form, onChange, staffList, staff }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-2.5 gap-y-1 sm:grid-cols-2">
       <Field label="Work handover required?">
         <Toggle label="Yes — I have open tasks to hand off"
           checked={form.handover_required}
@@ -1272,7 +1270,7 @@ function SectionE({ form, onChange, staffList, staff }) {
         />
       </Field>
       <Field label="Pending task summary" className="sm:col-span-2">
-        <textarea rows={2} value={form.handover_notes}
+        <textarea value={form.handover_notes}
           onChange={(e) => onChange({ handover_notes: e.target.value })}
           disabled={!form.handover_required}
           placeholder="List open tasks, deadlines, ticket numbers, files / folders…"
@@ -1292,7 +1290,7 @@ function SectionE({ form, onChange, staffList, staff }) {
 
 function SectionF({ form, onChange }) {
   return (
-    <div className="space-y-3 rounded-lg bg-slate-50 p-4 text-sm">
+    <div className="space-y-1 rounded-lg bg-slate-50 p-4 text-sm">
       <label className="flex items-start gap-2 cursor-pointer">
         <input type="checkbox" checked={form.declare_accurate}
           onChange={(e) => onChange({ declare_accurate: e.target.checked })}
@@ -1326,7 +1324,7 @@ function LivePreviewPanel({ form, staff, typeMeta, days, balance, preview, block
         <PreviewRow label="Period" value={form.start_date ? `${fmtDate(form.start_date)} → ${fmtDate(form.end_date || form.start_date)}` : '—'} />
         <PreviewRow label="Days" value={<strong className="text-slate-900">{days || 0}</strong>} />
         {form.is_emergency && (
-          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs font-semibold text-red-800">
             ⚠ Marked as Emergency Leave
           </div>
         )}
@@ -1382,7 +1380,7 @@ function LivePreviewPanel({ form, staff, typeMeta, days, balance, preview, block
 
 function PreviewRow({ label, value }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-x-2.5 gap-y-1">
       <span className="text-xs uppercase tracking-wider text-slate-400">{label}</span>
       <span className="text-right">{value}</span>
     </div>
@@ -1405,8 +1403,8 @@ function MiniTile({ label, value, tone }) {
  *  user has just-enough context without needing to scroll back up. */
 function PageActionBar({ drafting, submitting, disabled, blockers, warnings, days, preview, declarationOk, onSubmit, onDraft, onCancel }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.08)] backdrop-blur">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 py-1 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.08)] backdrop-blur">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-2.5 gap-y-1">
         {/* compact status chips */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-md bg-slate-100 px-2 py-1 font-semibold text-slate-700">
@@ -1442,11 +1440,11 @@ function PageActionBar({ drafting, submitting, disabled, blockers, warnings, day
         {/* buttons pinned to the right */}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button onClick={onCancel}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
             Cancel
           </button>
           <button onClick={onDraft} disabled={drafting || submitting}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
             {drafting ? 'Saving…' : 'Save as Draft'}
           </button>
           <button onClick={onSubmit} disabled={disabled || submitting || drafting}
@@ -1569,17 +1567,17 @@ function MyRequestsTab({ requests, staffList, staffId, loading, onView, onRefetc
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-2 py-1">
         <h3 className="text-sm font-bold text-slate-900">My Leave Requests</h3>
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{rows.length}</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…"
-              className="rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200" />
+              className="rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200" />
           </div>
           <CustomSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+            className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs">
             <option value="ALL">All Status</option>
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>
@@ -1587,7 +1585,7 @@ function MyRequestsTab({ requests, staffList, staffId, loading, onView, onRefetc
             <option value="CANCELLED">Cancelled</option>
           </CustomSelect>
           <button onClick={onRefetch}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
             <RefreshCw size={12} /> Refresh
           </button>
         </div>
@@ -1597,21 +1595,21 @@ function MyRequestsTab({ requests, staffList, staffId, loading, onView, onRefetc
         <table className="min-w-full text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-3 py-2 text-left">Request ID</th>
-              <th className="px-3 py-2 text-left">Applied</th>
-              <th className="px-3 py-2 text-left">Leave Type</th>
-              <th className="px-3 py-2 text-left">From</th>
-              <th className="px-3 py-2 text-left">To</th>
-              <th className="px-3 py-2 text-right">Days</th>
-              <th className="px-3 py-2 text-left">Half Day</th>
-              <th className="px-3 py-2 text-left">Reason</th>
-              <th className="px-3 py-2 text-left">Status</th>
-              <th className="px-3 py-2 text-right">LOP</th>
-              <th className="px-3 py-2 text-left">Remarks</th>
-              <th className="px-3 py-2 text-right">Action</th>
+              <th className="px-2 py-1 text-left">Request ID</th>
+              <th className="px-2 py-1 text-left">Applied</th>
+              <th className="px-2 py-1 text-left">Leave Type</th>
+              <th className="px-2 py-1 text-left">From</th>
+              <th className="px-2 py-1 text-left">To</th>
+              <th className="px-2 py-1 text-right">Days</th>
+              <th className="px-2 py-1 text-left">Half Day</th>
+              <th className="px-2 py-1 text-left">Reason</th>
+              <th className="px-2 py-1 text-left">Status</th>
+              <th className="px-2 py-1 text-right">LOP</th>
+              <th className="px-2 py-1 text-left">Remarks</th>
+              <th className="px-2 py-1 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="space-y-1.5">
             {loading && (
               <tr><td colSpan={12} className="px-3 py-8 text-center text-xs text-slate-400">Loading…</td></tr>
             )}
@@ -1629,30 +1627,30 @@ function MyRequestsTab({ requests, staffList, staffId, loading, onView, onRefetc
               const meta = STATUS_META[r.status] || STATUS_META.PENDING;
               return (
                 <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="px-3 py-2 font-mono text-xs">LR-{String(r.id || '').slice(0, 8).toUpperCase()}</td>
-                  <td className="px-3 py-2 text-xs text-slate-600">{fmtDate(r.created_at)}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-2 py-1 font-mono text-xs">LR-{String(r.id || '').slice(0, 8).toUpperCase()}</td>
+                  <td className="px-2 py-1 text-xs text-slate-600">{fmtDate(r.created_at)}</td>
+                  <td className="px-2 py-1">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
                       {parseRichType(r.reason, r.leave_type)}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-xs">{fmtDate(r.start_date)}</td>
-                  <td className="px-3 py-2 text-xs">{fmtDate(r.end_date || r.start_date)}</td>
-                  <td className="px-3 py-2 text-right font-semibold">{r.days_requested ?? '—'}</td>
-                  <td className="px-3 py-2 text-xs text-slate-500">{r.leave_type === 'HALF_DAY' ? 'Yes' : '—'}</td>
-                  <td className="px-3 py-2 max-w-[200px] truncate text-xs text-slate-600" title={r.reason}>{String(r.reason || '—').replace(/\[[^\]]+\]\s*/, '')}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-2 py-1 text-xs">{fmtDate(r.start_date)}</td>
+                  <td className="px-2 py-1 text-xs">{fmtDate(r.end_date || r.start_date)}</td>
+                  <td className="px-2 py-1 text-right font-semibold">{r.days_requested ?? '—'}</td>
+                  <td className="px-2 py-1 text-xs text-slate-500">{r.leave_type === 'HALF_DAY' ? 'Yes' : '—'}</td>
+                  <td className="px-2 py-1 max-w-[200px] truncate text-xs text-slate-600" title={r.reason}>{String(r.reason || '—').replace(/\[[^\]]+\]\s*/, '')}</td>
+                  <td className="px-2 py-1">
                     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.tone}`}>{meta.label}</span>
                   </td>
-                  <td className="px-3 py-2 text-right text-xs">
+                  <td className="px-2 py-1 text-right text-xs">
                     {Number(r.lop_days || 0) > 0
                       ? <span className="rounded-full bg-red-100 px-1.5 py-0.5 font-semibold text-red-700">{r.lop_days}d</span>
                       : <span className="text-slate-400">—</span>}
                   </td>
-                  <td className="px-3 py-2 max-w-[160px] truncate text-xs text-slate-500" title={r.approval_remarks || ''}>
+                  <td className="px-2 py-1 max-w-[160px] truncate text-xs text-slate-500" title={r.approval_remarks || ''}>
                     {r.approval_remarks || '—'}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-2 py-1 text-right">
                     <div className="inline-flex gap-1">
                       <button onClick={() => onView(r.id)} title="View details"
                         className="rounded-md p-1.5 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700">
@@ -1707,14 +1705,14 @@ function BalanceLedgerTab({ requests, staffId, balance }) {
   }, [requests, staffId, year]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="divide-y divide-slate-100 compact-sections">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-bold text-slate-900">Leave Balance Ledger</h3>
         <span className="text-xs text-slate-500">FY {year} · {balance ? `${balance.used}d used / ${balance.quota}d quota` : 'No staff selected'}</span>
         <div className="ml-auto flex items-center gap-2">
-          <button onClick={() => setYear(y => y - 1)} className="rounded-md border border-slate-300 p-1 text-slate-600 hover:bg-slate-50"><ChevronLeft size={14} /></button>
+          <button onClick={() => setYear(y => y - 1)} className="rounded-md border border-slate-200 p-1 text-slate-600 hover:bg-slate-50"><ChevronLeft size={14} /></button>
           <span className="text-sm font-semibold text-slate-800">{year}</span>
-          <button onClick={() => setYear(y => y + 1)} disabled={year >= new Date().getFullYear()} className="rounded-md border border-slate-300 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={14} /></button>
+          <button onClick={() => setYear(y => y + 1)} disabled={year >= new Date().getFullYear()} className="rounded-md border border-slate-200 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={14} /></button>
         </div>
       </div>
 
@@ -1722,20 +1720,20 @@ function BalanceLedgerTab({ requests, staffId, balance }) {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-3 py-2 text-left">Leave Type</th>
-              <th className="px-3 py-2 text-right">Opening</th>
-              <th className="px-3 py-2 text-right">Accrued</th>
-              <th className="px-3 py-2 text-right">Used</th>
-              <th className="px-3 py-2 text-right">Pending</th>
-              <th className="px-3 py-2 text-right">Encashed</th>
-              <th className="px-3 py-2 text-right">Adjusted</th>
-              <th className="px-3 py-2 text-right">Available</th>
-              <th className="px-3 py-2 text-right">Carry-Fwd</th>
-              <th className="px-3 py-2 text-left">Expires</th>
-              <th className="px-3 py-2 text-left">Remarks</th>
+              <th className="px-2 py-1 text-left">Leave Type</th>
+              <th className="px-2 py-1 text-right">Opening</th>
+              <th className="px-2 py-1 text-right">Accrued</th>
+              <th className="px-2 py-1 text-right">Used</th>
+              <th className="px-2 py-1 text-right">Pending</th>
+              <th className="px-2 py-1 text-right">Encashed</th>
+              <th className="px-2 py-1 text-right">Adjusted</th>
+              <th className="px-2 py-1 text-right">Available</th>
+              <th className="px-2 py-1 text-right">Carry-Fwd</th>
+              <th className="px-2 py-1 text-left">Expires</th>
+              <th className="px-2 py-1 text-left">Remarks</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="space-y-1.5">
             {ledger.map(b => {
               if (!b.type) return null;
               const annual = b.type.entitled || 0;
@@ -1743,21 +1741,21 @@ function BalanceLedgerTab({ requests, staffId, balance }) {
               const available = Math.max(0, annual - b.used - b.pending);
               return (
                 <tr key={b.key} className="hover:bg-slate-50">
-                  <td className="px-3 py-2">
+                  <td className="px-2 py-1">
                     <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${TYPE_CHIP[b.type.color] || TYPE_CHIP.slate}`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${TYPE_DOT[b.type.color] || TYPE_DOT.slate}`} /> {b.type.label}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-right">{annual}</td>
-                  <td className="px-3 py-2 text-right">{accrued}</td>
-                  <td className="px-3 py-2 text-right font-semibold text-amber-700">{b.used.toFixed(1)}</td>
-                  <td className="px-3 py-2 text-right text-slate-600">{b.pending.toFixed(1)}</td>
-                  <td className="px-3 py-2 text-right text-slate-400">0</td>
-                  <td className="px-3 py-2 text-right text-slate-400">0</td>
-                  <td className="px-3 py-2 text-right font-bold text-emerald-700">{available.toFixed(1)}</td>
-                  <td className="px-3 py-2 text-right text-slate-600">{b.type.bucket === 'EARNED' ? '5' : b.type.bucket === 'SICK' ? '30' : '—'}</td>
-                  <td className="px-3 py-2 text-xs text-slate-600">31-Dec-{year}</td>
-                  <td className="px-3 py-2 text-xs text-slate-500">{b.type.desc}</td>
+                  <td className="px-2 py-1 text-right">{annual}</td>
+                  <td className="px-2 py-1 text-right">{accrued}</td>
+                  <td className="px-2 py-1 text-right font-semibold text-amber-700">{b.used.toFixed(1)}</td>
+                  <td className="px-2 py-1 text-right text-slate-600">{b.pending.toFixed(1)}</td>
+                  <td className="px-2 py-1 text-right text-slate-400">0</td>
+                  <td className="px-2 py-1 text-right text-slate-400">0</td>
+                  <td className="px-2 py-1 text-right font-bold text-emerald-700">{available.toFixed(1)}</td>
+                  <td className="px-2 py-1 text-right text-slate-600">{b.type.bucket === 'EARNED' ? '5' : b.type.bucket === 'SICK' ? '30' : '—'}</td>
+                  <td className="px-2 py-1 text-xs text-slate-600">31-Dec-{year}</td>
+                  <td className="px-2 py-1 text-xs text-slate-500">{b.type.desc}</td>
                 </tr>
               );
             })}
@@ -1765,7 +1763,7 @@ function BalanceLedgerTab({ requests, staffId, balance }) {
         </table>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-1 lg:grid-cols-3">
         <Panel title="Monthly accrual" icon={TrendingUp}>
           <p className="text-xs text-slate-600">Earned Leave accrues at <strong>1.5 days/month</strong>, credited on the 1st of every month. Sick Leave is credited as 1d/month.</p>
         </Panel>
@@ -1830,26 +1828,26 @@ function TeamCalendarTab({ requests, staffList, holidayDates }) {
   }, [holidayDates]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <button onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Previous month" title="Previous month"
-          className="rounded-md border border-slate-300 p-1.5 hover:bg-slate-50"><ChevronLeft size={14} /></button>
+          className="rounded-md border border-slate-200 p-1.5 hover:bg-slate-50"><ChevronLeft size={14} /></button>
         <h3 className="text-sm font-bold text-slate-900">
           {cursor.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
         </h3>
         <button onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Next month" title="Next month"
-          className="rounded-md border border-slate-300 p-1.5 hover:bg-slate-50"><ChevronRight size={14} /></button>
+          className="rounded-md border border-slate-200 p-1.5 hover:bg-slate-50"><ChevronRight size={14} /></button>
         <button onClick={() => setCursor(new Date())}
-          className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">Today</button>
+          className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">Today</button>
 
         <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
           <Filter size={13} className="text-slate-400" />
           <CustomSelect value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}
-            className="rounded-md border border-slate-300 px-2 py-1">
+            className="rounded-md border border-slate-200 px-2 py-1">
             {departments.map(d => <option key={d} value={d}>{d === 'ALL' ? 'All Departments' : d}</option>)}
           </CustomSelect>
           <CustomSelect value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-md border border-slate-300 px-2 py-1">
+            className="rounded-md border border-slate-200 px-2 py-1">
             <option value="ALL">All Types</option>
             {LEAVE_TYPES.map(t => <option key={t.code} value={t.label.split(' ')[0]}>{t.label}</option>)}
           </CustomSelect>
@@ -1893,7 +1891,7 @@ function TeamCalendarTab({ requests, staffList, holidayDates }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600">
         <span className="font-semibold">Legend:</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded bg-indigo-100" /> On Leave</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded bg-rose-100" /> Holiday</span>
@@ -1914,24 +1912,24 @@ function PolicyRulesTab() {
       <table className="min-w-full text-sm">
         <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
           <tr>
-            <th className="px-3 py-2 text-left">Leave Type</th>
-            <th className="px-3 py-2 text-right">Annual</th>
-            <th className="px-3 py-2 text-right">Monthly accrual</th>
-            <th className="px-3 py-2 text-center">Carry-fwd</th>
-            <th className="px-3 py-2 text-center">Encashable</th>
-            <th className="px-3 py-2 text-right">Notice (days)</th>
-            <th className="px-3 py-2 text-right">Max continuous</th>
-            <th className="px-3 py-2 text-center">Attachment</th>
-            <th className="px-3 py-2 text-left">Approval levels</th>
-            <th className="px-3 py-2 text-left">Applicable</th>
-            <th className="px-3 py-2 text-left">Probation rule</th>
-            <th className="px-3 py-2 text-left">Holiday / WO counting</th>
+            <th className="px-2 py-1 text-left">Leave Type</th>
+            <th className="px-2 py-1 text-right">Annual</th>
+            <th className="px-2 py-1 text-right">Monthly accrual</th>
+            <th className="px-2 py-1 text-center">Carry-fwd</th>
+            <th className="px-2 py-1 text-center">Encashable</th>
+            <th className="px-2 py-1 text-right">Notice (days)</th>
+            <th className="px-2 py-1 text-right">Max continuous</th>
+            <th className="px-2 py-1 text-center">Attachment</th>
+            <th className="px-2 py-1 text-left">Approval levels</th>
+            <th className="px-2 py-1 text-left">Applicable</th>
+            <th className="px-2 py-1 text-left">Probation rule</th>
+            <th className="px-2 py-1 text-left">Holiday / WO counting</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="space-y-1.5">
           {LEAVE_TYPES.map(t => (
             <tr key={t.code} className="hover:bg-slate-50">
-              <td className="px-3 py-2">
+              <td className="px-2 py-1">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${TYPE_DOT[t.color] || TYPE_DOT.slate}`} />
                   <div>
@@ -1940,25 +1938,25 @@ function PolicyRulesTab() {
                   </div>
                 </div>
               </td>
-              <td className="px-3 py-2 text-right font-semibold">{t.entitled || '—'}</td>
-              <td className="px-3 py-2 text-right text-xs">{t.bucket === 'EARNED' ? '1.5' : t.bucket === 'SICK' ? '1.0' : '—'}</td>
-              <td className="px-3 py-2 text-center text-xs">{['EARNED','SICK'].includes(t.bucket) ? 'Yes' : 'No'}</td>
-              <td className="px-3 py-2 text-center text-xs">{t.bucket === 'EARNED' ? 'Yes' : 'No'}</td>
-              <td className="px-3 py-2 text-right text-xs">{t.notice}</td>
-              <td className="px-3 py-2 text-right text-xs">{t.bucket === 'STAT' ? '182' : t.bucket === 'EARNED' ? '15' : '5'}</td>
-              <td className="px-3 py-2 text-center">
+              <td className="px-2 py-1 text-right font-semibold">{t.entitled || '—'}</td>
+              <td className="px-2 py-1 text-right text-xs">{t.bucket === 'EARNED' ? '1.5' : t.bucket === 'SICK' ? '1.0' : '—'}</td>
+              <td className="px-2 py-1 text-center text-xs">{['EARNED','SICK'].includes(t.bucket) ? 'Yes' : 'No'}</td>
+              <td className="px-2 py-1 text-center text-xs">{t.bucket === 'EARNED' ? 'Yes' : 'No'}</td>
+              <td className="px-2 py-1 text-right text-xs">{t.notice}</td>
+              <td className="px-2 py-1 text-right text-xs">{t.bucket === 'STAT' ? '182' : t.bucket === 'EARNED' ? '15' : '5'}</td>
+              <td className="px-2 py-1 text-center">
                 {t.attach
                   ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Required</span>
                   : <span className="text-xs text-slate-400">No</span>}
               </td>
-              <td className="px-3 py-2 text-xs">Supervisor → Manager → HR</td>
-              <td className="px-3 py-2 text-xs">
+              <td className="px-2 py-1 text-xs">Supervisor → Manager → HR</td>
+              <td className="px-2 py-1 text-xs">
                 {t.code === 'MATERNITY' ? 'Female employees'
                   : t.code === 'PATERNITY' ? 'Male employees'
                   : 'All'}
               </td>
-              <td className="px-3 py-2 text-xs">{['STAT','UNPAID'].includes(t.bucket) ? 'Allowed' : 'After probation (6 mo)'}</td>
-              <td className="px-3 py-2 text-xs">Sandwiched holidays counted as paid leave</td>
+              <td className="px-2 py-1 text-xs">{['STAT','UNPAID'].includes(t.bucket) ? 'Allowed' : 'After probation (6 mo)'}</td>
+              <td className="px-2 py-1 text-xs">Sandwiched holidays counted as paid leave</td>
             </tr>
           ))}
         </tbody>
@@ -2018,36 +2016,36 @@ function ApprovalAuditTab({ requests, staffList }) {
       <table className="min-w-full text-sm">
         <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
           <tr>
-            <th className="px-3 py-2 text-left">Date & Time</th>
-            <th className="px-3 py-2 text-left">Request ID</th>
-            <th className="px-3 py-2 text-left">Action</th>
-            <th className="px-3 py-2 text-left">Previous</th>
-            <th className="px-3 py-2 text-left">New</th>
-            <th className="px-3 py-2 text-left">By</th>
-            <th className="px-3 py-2 text-left">Role</th>
-            <th className="px-3 py-2 text-left">Remarks</th>
+            <th className="px-2 py-1 text-left">Date & Time</th>
+            <th className="px-2 py-1 text-left">Request ID</th>
+            <th className="px-2 py-1 text-left">Action</th>
+            <th className="px-2 py-1 text-left">Previous</th>
+            <th className="px-2 py-1 text-left">New</th>
+            <th className="px-2 py-1 text-left">By</th>
+            <th className="px-2 py-1 text-left">Role</th>
+            <th className="px-2 py-1 text-left">Remarks</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="space-y-1.5">
           {rows.length === 0 && (
             <tr><td colSpan={8} className="px-3 py-8 text-center text-xs text-slate-400">No audit entries yet.</td></tr>
           )}
           {rows.map((r, i) => (
             <tr key={i} className="hover:bg-slate-50">
-              <td className="px-3 py-2 text-xs text-slate-600">{fmtDateTime(r.when)}</td>
-              <td className="px-3 py-2 font-mono text-xs">LR-{String(r.requestId || '').slice(0, 8).toUpperCase()}</td>
-              <td className="px-3 py-2">
+              <td className="px-2 py-1 text-xs text-slate-600">{fmtDateTime(r.when)}</td>
+              <td className="px-2 py-1 font-mono text-xs">LR-{String(r.requestId || '').slice(0, 8).toUpperCase()}</td>
+              <td className="px-2 py-1">
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   r.action === 'Approved' ? 'bg-emerald-100 text-emerald-700'
                   : r.action === 'Rejected' ? 'bg-red-100 text-red-700'
                   : 'bg-slate-100 text-slate-700'
                 }`}>{r.action}</span>
               </td>
-              <td className="px-3 py-2 text-xs text-slate-600">{r.prev}</td>
-              <td className="px-3 py-2 text-xs font-semibold">{r.next}</td>
-              <td className="px-3 py-2 text-xs">{r.by}</td>
-              <td className="px-3 py-2 text-xs text-slate-500">{r.role}</td>
-              <td className="px-3 py-2 max-w-[260px] truncate text-xs text-slate-500" title={r.remarks}>{r.remarks || '—'}</td>
+              <td className="px-2 py-1 text-xs text-slate-600">{r.prev}</td>
+              <td className="px-2 py-1 text-xs font-semibold">{r.next}</td>
+              <td className="px-2 py-1 text-xs">{r.by}</td>
+              <td className="px-2 py-1 text-xs text-slate-500">{r.role}</td>
+              <td className="px-2 py-1 max-w-[260px] truncate text-xs text-slate-500" title={r.remarks}>{r.remarks || '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -2084,7 +2082,7 @@ function LeaveDetailDrawer({ requestId, requests, staffList, onClose, onRefetch 
     <>
       <div className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
       <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-3xl flex-col bg-white shadow-2xl">
-        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <header className="flex items-start justify-between gap-x-2.5 gap-y-1 border-b border-slate-200 px-5 py-4">
           <div className="flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Leave Request</p>
             <h2 className="text-lg font-bold text-slate-900">LR-{String(r.id).slice(0, 8).toUpperCase()}</h2>
@@ -2155,7 +2153,7 @@ function LeaveDetailDrawer({ requestId, requests, staffList, onClose, onRefetch 
             </button>
           )}
           <button
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
             <Download size={13} /> Download PDF
           </button>
           <button onClick={onClose}
@@ -2174,7 +2172,7 @@ function DrawerSection({ title, icon: Icon, children }) {
       <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
         {Icon && <Icon size={13} className="text-indigo-500" />}{title}
       </h4>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">{children}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">{children}</div>
     </section>
   );
 }
@@ -2190,7 +2188,7 @@ function KV({ label, children, wide }) {
 
 function TimelineStep({ done, at, title, by, remarks }) {
   return (
-    <li className="flex gap-3">
+    <li className="flex gap-x-2.5 gap-y-1">
       <div className={`mt-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
         {done ? <CheckCircle size={14} /> : <Hourglass size={12} />}
       </div>
@@ -2231,7 +2229,7 @@ function Label({ required, children }) {
 
 function Toggle({ label, checked, onChange }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
       <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${checked ? 'bg-indigo-600' : 'bg-slate-300'}`}>
         <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${checked ? 'translate-x-4' : 'translate-x-1'}`} />
       </span>
@@ -2275,7 +2273,7 @@ function Panel({ title, icon: Icon, children }) {
 function EmptyState({ icon: Icon, title, hint, inline }) {
   const Wrap = inline ? 'div' : 'section';
   return (
-    <Wrap className={inline ? '' : 'rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-12 text-center'}>
+    <Wrap className={inline ? '' : 'rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center'}>
       {Icon && <Icon size={36} className="mx-auto mb-3 text-slate-300" />}
       <p className="text-sm font-semibold text-slate-700">{title}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}

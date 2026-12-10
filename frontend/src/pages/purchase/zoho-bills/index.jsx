@@ -72,7 +72,6 @@ export default function ZohoBillsList() {
     <MainLayout>
       <PageHeader
         title="Bills (Zoho)"
-        subtitle="SRA bills imported from Zoho Creator"
         breadcrumbs={[{ label: 'Purchase' }, { label: 'Bills (Zoho)' }]}
         actions={{
           right: (

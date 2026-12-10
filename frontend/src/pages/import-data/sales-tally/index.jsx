@@ -11,8 +11,7 @@ export default function SalesTallyImport() {
   return (
     <MainLayout>
       <PageHeader
-        title="Sales Tally Import"
-        subtitle="Import sales invoices & receipts from a Tally Day Book" />
+        title="Sales Tally Import" />
 
       <div className="flex gap-5 border-b border-slate-200 mb-4 text-sm">
         <button onClick={() => setTab('import')}

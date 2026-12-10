@@ -233,7 +233,6 @@ export default function FreightBills() {
     <MainLayout>
       <PageHeader
         title="Freight Bills"
-        subtitle="Freight as payable bills — inward and local"
         breadcrumbs={[{ label: 'Freight' }, { label: 'Freight Bills' }]}
       />
       {/* One filter row: when → direction → transporter → payment status,

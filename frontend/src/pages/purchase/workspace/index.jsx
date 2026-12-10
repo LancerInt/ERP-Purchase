@@ -23,6 +23,8 @@ import apiClient from '../../../utils/api.js';
 import exportToExcel from '../../../utils/exportExcel.js';
 import BillQuickView from '../bills/BillQuickView.jsx';
 import TopNav from '../../../components/layout/TopNav.jsx';
+import { useNavLayout } from '../../../hooks/useNavLayout.js';
+import NavLayoutSwitcher from '../../../components/common/NavLayoutSwitcher.jsx';
 import { useGlobalCompany } from '@/hooks/useGlobalCompany.js';
 import { formatDate } from '@/utils/formatters';
 
@@ -89,6 +91,7 @@ const NAV_GROUPS = [
     { id: 'pa_branch', label: 'Branch Transfers', icon: GitBranch },
   ]},
   { title: 'Payables', items: [
+    { id: 'pay_all',   label: 'All Payables',    icon: CreditCard },
     { id: 'pay_week',  label: 'This Week',       icon: AlertCircle },
     { id: 'pay_aged',  label: 'Overdue Ageing',  icon: AlertTriangle },
     { id: 'pay_up',    label: 'Upcoming',        icon: Clock },
@@ -114,7 +117,7 @@ const SECTION_TITLES = {};
 NAV_GROUPS.forEach(g => g.items.forEach(it => { SECTION_TITLES[it.id] = it.label; }));
 const SECTION_ICON = {};
 NAV_GROUPS.forEach(g => g.items.forEach(it => { SECTION_ICON[it.id] = it.icon; }));
-const WIRED = new Set(['top_vend', 'pa_trend', 'pa_item', 'pa_drill', 'pa_vturn', 'pa_branch', 'ac_tds', 'pay_week', 'pay_aged', 'pay_up', 'v_top', 'v_inact', 'v_score', 'v_single', 'v_msme', 'v_price', 'ac_pay', 'ac_cndn', 'ac_gst', 'ac_ledger']);
+const WIRED = new Set(['top_vend', 'pa_trend', 'pa_item', 'pa_drill', 'pa_vturn', 'pa_branch', 'ac_tds', 'pay_all', 'pay_week', 'pay_aged', 'pay_up', 'v_top', 'v_inact', 'v_score', 'v_single', 'v_msme', 'v_price', 'ac_pay', 'ac_cndn', 'ac_gst', 'ac_ledger']);
 
 // Purchase categories for the Item Drill-down filter: chip label -> category code.
 // Categories match the normalized values product_category() returns:
@@ -713,9 +716,100 @@ function TableExport({ cols, data, filename, title, metaLines = [], landscape, b
   );
 }
 
+function SidebarNav({ activeSection, activeGroupTitle, selectSection }) {
+  const [expanded, setExpanded] = useState(() =>
+    new Set(NAV_GROUPS.map(g => g.title))
+  );
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('pw-sidebar-collapsed') === '1'; } catch { return false; }
+  });
+  const toggleCollapse = () => setCollapsed(prev => {
+    const next = !prev;
+    try { localStorage.setItem('pw-sidebar-collapsed', next ? '1' : '0'); } catch { /* ignore */ }
+    return next;
+  });
+  const toggle = (title) => setExpanded(prev => {
+    const next = new Set(prev);
+    next.has(title) ? next.delete(title) : next.add(title);
+    return next;
+  });
+
+  if (collapsed) {
+    return (
+      <aside className="w-12 flex-shrink-0 bg-white border-r border-slate-200 flex flex-col items-center py-2 overflow-y-auto">
+        <button onClick={toggleCollapse} title="Expand sidebar"
+          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition mb-2">
+          <ChevronRight size={16} />
+        </button>
+        {NAV_GROUPS.flatMap(g => g.items).map(item => {
+          const Icon = item.icon;
+          const isActive = activeSection === item.id;
+          return (
+            <button key={item.id} onClick={() => selectSection(item.id)} title={item.label}
+              className={`w-9 h-9 grid place-items-center rounded-lg mb-0.5 transition ${isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}>
+              <Icon size={15} />
+            </button>
+          );
+        })}
+        <div className="mt-auto pt-2 border-t border-slate-100">
+          <NavLayoutSwitcher className="flex-col" />
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="w-52 flex-shrink-0 bg-white border-r border-slate-200 overflow-y-auto flex flex-col">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-100">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Navigation</span>
+        <button onClick={toggleCollapse} title="Collapse sidebar"
+          className="p-1 rounded hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition">
+          <ChevronLeft size={14} />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto py-1">
+        {NAV_GROUPS.map(g => {
+          const groupActive = g.title === activeGroupTitle;
+          const isOpen = expanded.has(g.title);
+          return (
+            <div key={g.title} className="mb-0.5">
+              <button onClick={() => toggle(g.title)}
+                className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${groupActive ? 'text-primary-700 bg-primary-50/60' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}>
+                <span>{g.title}</span>
+                <ChevronDown size={11} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isOpen && (
+                <div className="py-0.5">
+                  {g.items.map(item => {
+                    const Icon = item.icon;
+                    const isActive = activeSection === item.id;
+                    return (
+                      <button key={item.id} onClick={() => selectSection(item.id)}
+                        className={`w-full flex items-center gap-2 px-4 py-1.5 text-[12px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold border-r-2 border-primary-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+                        <Icon size={13} className="flex-shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="border-t border-slate-100 px-3 py-2">
+        <NavLayoutSwitcher className="w-full justify-center" />
+      </div>
+    </aside>
+  );
+}
+
 export default function PurchaseWorkspace() {
   const navigate = useNavigate();
+  const { layout: navLayout } = useNavLayout();
+  const isSidebar = navLayout === 'side';
   const { company, companies, setCompany } = useGlobalCompany();
+
 
   // ── UI state ──
   const [activeSection, setActiveSection] = useState('pa_item');
@@ -1153,6 +1247,20 @@ export default function PurchaseWorkspace() {
   }, [payCal, payMsme, payCat]);
   const payLoading = payCal == null;
 
+  // All Payables: every outstanding bill, sorted by outstanding desc.
+  const payAll = useMemo(() => {
+    const rows = [...payBills].sort((a, b) => b.amt - a.amt);
+    const overdueRows = rows.filter(b => b.overdue);
+    const upcomingRows = rows.filter(b => !b.overdue);
+    return {
+      rows,
+      total: rows.reduce((s, b) => s + b.amt, 0),
+      overdueTotal: overdueRows.reduce((s, b) => s + b.amt, 0), overdueCount: overdueRows.length,
+      upcomingTotal: upcomingRows.reduce((s, b) => s + b.amt, 0), upcomingCount: upcomingRows.length,
+      vendors: new Set(rows.map(b => b.vendor_name)).size,
+    };
+  }, [payBills]);
+
   // This Week: already overdue OR due within the next 7 days.
   const payWeek = useMemo(() => {
     const rows = payBills.filter(b => b.overdue || (b.daysLate <= 0 && -b.daysLate <= 7));
@@ -1240,11 +1348,19 @@ export default function PurchaseWorkspace() {
     out.forEach((g) => g.bills.sort((a, b) => b.amt - a.amt));
     return out.sort((a, b) => b.amt - a.amt);
   };
+  const payAllVendors = useMemo(() => groupByVendor(payAll.rows), [payAll.rows]);     // eslint-disable-line react-hooks/exhaustive-deps
   const payWeekVendors = useMemo(() => groupByVendor(payWeek.rows), [payWeek.rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const payAgedVendors = useMemo(() => groupByVendor(payAged.rows), [payAged.rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const payUpVendors = useMemo(() => groupByVendor(payUpRows), [payUpRows]);         // eslint-disable-line react-hooks/exhaustive-deps
 
   // Export datasets for the payables tables.
+  const expPayAll = useMemo(() => ({
+    cols: [{ field: 'vendor', header: 'Vendor' }, { field: 'invoice', header: 'Invoice' }, { field: 'due', header: 'Due Date' },
+      { field: 'days', header: 'Days' }, { field: 'status', header: 'Status' }, { field: 'category', header: 'Category' }, { field: 'outstanding', header: 'Outstanding' }],
+    data: payAll.rows.map(b => ({ vendor: b.vendor_name, invoice: b.bill_no || b.vendor_invoice_no || '',
+      due: fmtDate(b.due_date), days: b.overdue ? `${b.daysLate}d late` : `in ${-b.daysLate}d`,
+      status: b.overdue ? 'OVERDUE' : 'DUE', category: normCat(b.purchase_category), outstanding: fmtRup(b.amt) })),
+  }), [payAll]);
   const expPayWeek = useMemo(() => ({
     cols: [{ field: 'vendor', header: 'Vendor' }, { field: 'invoice', header: 'Invoice' }, { field: 'due', header: 'Due Date' },
       { field: 'days', header: 'Days' }, { field: 'status', header: 'Status' }, { field: 'outstanding', header: 'Outstanding' }],
@@ -1682,11 +1798,10 @@ export default function PurchaseWorkspace() {
 
   // ── Render ──
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col text-[13px] leading-relaxed">
-      {/* ── Module bar (same as a normal page's top nav) — launcher, logo,
-          module pages, theme + layout switchers, logout. Clicking a page here
-          navigates out of this workspace, which is the intended exit. ── */}
-      <TopNav />
+    <div className="fixed inset-0 z-[60] bg-slate-50 flex flex-col text-[13px] leading-relaxed">
+      {/* ── Module bar — TopNav mode only; in Sidebar mode the main layout
+          already renders the sidebar outside the portal. ── */}
+      {!isSidebar && <TopNav />}
       {/* ── Workspace top bar (company switcher + KPIs + profile) ──
           relative z-50 so its dropdowns (company / profile, z-[61]) paint ABOVE
           the nav row below it (relative z-40) instead of being clipped by it. ── */}
@@ -1761,16 +1876,18 @@ export default function PurchaseWorkspace() {
             </>
           )}
         </div>
-        <button onClick={toggleTopBand} title={topBandOpen ? 'Collapse menu & filters' : 'Expand menu & filters'}
-          className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-2">
-          <ChevronDown size={18} className={`transition-transform ${topBandOpen ? '' : '-rotate-90'}`} />
-        </button>
+        {isSidebar && <NavLayoutSwitcher className="hidden sm:inline-flex" />}
+        {!isSidebar && (
+          <button onClick={toggleTopBand} title={topBandOpen ? 'Collapse menu & filters' : 'Expand menu & filters'}
+            className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-2">
+            <ChevronDown size={18} className={`transition-transform ${topBandOpen ? '' : '-rotate-90'}`} />
+          </button>
+        )}
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
       </div>
 
-      {/* ── Collapsed indicator: when the top band is hidden, show a slim bar
-          with the active section + a quick expand, so context isn't lost. ── */}
-      {!topBandOpen && (
+      {/* ── Collapsed indicator: TopNav mode only, when the top band is hidden ── */}
+      {!isSidebar && !topBandOpen && (
         <button onClick={toggleTopBand}
           className="flex items-center gap-2 px-4 py-1 bg-primary-50/60 border-b border-primary-100 text-[11px] font-semibold text-primary-700 hover:bg-primary-50 transition flex-shrink-0">
           <ChevronDown size={13} className="-rotate-90" />
@@ -1781,10 +1898,8 @@ export default function PurchaseWorkspace() {
         </button>
       )}
 
-      {/* ── Nav bar (was the left sidebar; now horizontal group dropdowns) ──
-          No overflow-x-auto here: it forces overflow-y:auto too, which clips the
-          absolutely-positioned group dropdowns. Let the row wrap instead. ── */}
-      {topBandOpen && (
+      {/* ── Nav bar — TopNav mode: horizontal group dropdowns ── */}
+      {!isSidebar && topBandOpen && (
       <div className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0">
         {NAV_GROUPS.map(g => {
           const groupActive = g.title === activeGroupTitle;
@@ -1822,9 +1937,14 @@ export default function PurchaseWorkspace() {
       )}
 
       <div className="flex flex-1 min-h-0">
-        {/* ── Main content (now full width — the left sidebar became the nav bar) ── */}
+        {/* ── Sidebar mode: vertical nav panel on the left ── */}
+        {isSidebar && (
+          <SidebarNav activeSection={activeSection} activeGroupTitle={activeGroupTitle}
+            selectSection={selectSection} />
+        )}
+        {/* ── Main content ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-          {topBandOpen && (
+          {(isSidebar || topBandOpen) && (
           <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
@@ -1865,7 +1985,7 @@ export default function PurchaseWorkspace() {
                 </select>
               </>
             )}
-            {(activeSection === 'pay_week' || activeSection === 'pay_aged' || activeSection === 'pay_up') && (
+            {(activeSection === 'pay_all' || activeSection === 'pay_week' || activeSection === 'pay_aged' || activeSection === 'pay_up') && (
               <>
                 <select value={payCat} onChange={e => setPayCat(e.target.value)}
                   className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
@@ -1967,6 +2087,55 @@ export default function PurchaseWorkspace() {
               <div className="flex items-center justify-center py-24 text-slate-400">
                 <Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span>
               </div>
+            )}
+
+            {/* ===== Payables · All Payables ===== */}
+            {!loading && activeSection === 'pay_all' && (
+              payLoading ? (
+                <div className="flex items-center justify-center py-24 text-slate-400"><Loader2 size={22} className="animate-spin text-primary-500 mr-2" /> <span className="text-sm">Loading…</span></div>
+              ) : (
+                <div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                    <Card label="Total Outstanding" value={fmtINR(payAll.total)} sub={`${payAll.rows.length} bills`} color="text-rose-600" borderColor="border-rose-400" />
+                    <Card label="Overdue" value={fmtINR(payAll.overdueTotal)} sub={`${payAll.overdueCount} bills`} color="text-red-600" borderColor="border-red-400" />
+                    <Card label="Not Yet Due" value={fmtINR(payAll.upcomingTotal)} sub={`${payAll.upcomingCount} bills`} color="text-emerald-600" borderColor="border-emerald-400" />
+                    <Card label="Vendors" value={payAll.vendors} sub="affected" />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{payView === 'vendors' ? 'All outstanding by vendor' : 'All outstanding payables'}</div>
+                    <div className="flex items-center gap-2">
+                      <PayViewToggle value={payView} onChange={setPayView} />
+                      <TableExport cols={expPayAll.cols} data={expPayAll.data} filename={`payables-all-${slug(companyName)}`} title="All Payables" metaLines={exportMeta} kpis={reportKpis} companyName={companyName} initials={initials} />
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg border border-slate-300 shadow-sm overflow-auto max-h-[70vh]">
+                    {payView === 'vendors' ? (
+                      <PayVendorTable vendors={payAllVendors} variant="week"
+                        openKey={payVendorOpen} onToggle={setPayVendorOpen} onOpenBill={setQuickBillId}
+                        emptyText="No outstanding payables." />
+                    ) : (
+                    <table className="w-full">
+                      <thead><tr><TH first>Vendor</TH><TH>Invoice</TH><TH>Category</TH><TH>Due Date</TH><TH right>Days</TH><TH>Status</TH><TH right>Outstanding</TH><TH>Attachment</TH></tr></thead>
+                      <tbody>
+                        {payAll.rows.map((b, i) => (
+                          <tr key={i} className="odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70">
+                            <TD bold>{b.vendor_name}{b.vendor_is_msme && <span className="ml-1.5 text-[8px] font-bold px-1 py-0.5 rounded bg-primary-50 text-primary-700 align-middle">MSME</span>}</TD>
+                            <TD clickable onClick={() => setQuickBillId(b.bill_id)}>{b.bill_no || b.vendor_invoice_no || '—'}</TD>
+                            <TD><CatPill cat={b.purchase_category} /></TD>
+                            <TD color="text-slate-800">{fmtDate(b.due_date)}</TD>
+                            <TD right color={b.overdue ? 'text-red-600' : 'text-emerald-600'}>{b.overdue ? `${b.daysLate}d late` : `in ${-b.daysLate}d`}</TD>
+                            <TD><span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${b.overdue ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{b.overdue ? 'OVERDUE' : 'DUE'}</span></TD>
+                            <TD right bold color={b.overdue ? 'text-red-600' : 'text-slate-800'}>{fmtRup(b.amt)}</TD>
+                            <TD><AttachmentCell onView={() => setQuickBillId(b.bill_id)} /></TD>
+                          </tr>
+                        ))}
+                        {payAll.rows.length === 0 && <tr><td colSpan={8} className="text-center py-8 text-slate-400 text-sm">No outstanding payables.</td></tr>}
+                      </tbody>
+                    </table>
+                    )}
+                  </div>
+                </div>
+              )
             )}
 
             {/* ===== Payables · This Week ===== */}

@@ -197,7 +197,6 @@ export default function FinancePermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Finance Module Permissions"
-        subtitle="Dedicated permission controls for the Finance module — page and button access per role"
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

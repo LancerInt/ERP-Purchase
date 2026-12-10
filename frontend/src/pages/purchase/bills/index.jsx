@@ -885,9 +885,6 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
       )}
       <PageHeader
         title={expenseOnly ? 'Expense Bills' : 'Vendor Bills'}
-        subtitle={expenseOnly
-          ? 'Direct & indirect expense bookings (journals / GST journals)'
-          : 'Manage vendor invoices and bills'}
         breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: expenseOnly ? 'Expense Bills' : 'Bills' }]}
         actions={expenseOnly ? {
           right: (
@@ -978,18 +975,8 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
             filter and the column read as one thing. The VALUE is the company
             id, which is the token Purchase by Category and Creditors also key
             on — the label is only what you read. */}
-        {companyOptions.length > 0 && (
-          <CustomSelect value={companyPick} onChange={(e) => setCompanyPick(e.target.value)}
-            title="Company — a bill belongs to the company its vendor is registered under"
-            className={`${CTRL_FIELD} max-w-[230px]`}>
-            <option value="">All Companies</option>
-            {companyOptions.map((c) => (
-              <option key={c.id} value={c.id}>{shortCompany(c.name)}</option>
-            ))}
-          </CustomSelect>
-        )}
         <CustomSelect value={vendorPick} onChange={(e) => setVendorPick(e.target.value)} title="Vendor"
-          className={`${CTRL_FIELD} max-w-[230px]`}>
+          className={`${CTRL_FIELD} max-w-[160px]`}>
           <option value="">All Vendors</option>
           {vendorOptions.map((v) => <option key={v} value={v}>{v}</option>)}
         </CustomSelect>
@@ -1016,7 +1003,7 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
              expenses, branch are their own heads, picked elsewhere). Bought Note
              and Fruit Purchase are real purchase_category values — see CAT_META. */
           <MultiSelect value={catPick} onChange={setCatPick} title="Spend category"
-            placeholder="All Categories" className="max-w-[190px] w-[190px]"
+            placeholder="All Categories" className="max-w-[160px] w-[160px]"
             options={[
               { value: 'RM', label: 'Raw Material' },
               { value: 'PACKING', label: 'Packing' },
@@ -1026,25 +1013,25 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
             ]} />
         )}
         <CustomSelect value={whPick} onChange={(e) => setWhPick(e.target.value)} title="Warehouse"
-          className={`${CTRL_FIELD} max-w-[190px]`}>
+          className={`${CTRL_FIELD} max-w-[150px]`}>
           <option value="">All Warehouses</option>
           {warehouseOptions.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
         </CustomSelect>
         {/* Product — bills carrying a line for this product. Server-side filter. */}
         <CustomSelect value={productPick} onChange={(e) => setProductPick(e.target.value)} title="Product"
-          className={`${CTRL_FIELD} max-w-[230px]`}>
+          className={`${CTRL_FIELD} max-w-[150px]`}>
           <option value="">All Products</option>
           {productOptions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </CustomSelect>
         <CustomSelect value={statusPick} onChange={(e) => setStatusPick(e.target.value)} title="Payment status"
-          className={`${CTRL_FIELD} max-w-[160px]`}>
+          className={`${CTRL_FIELD} max-w-[130px]`}>
           <option value="">All Status</option>
           {PAYMENT_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
         </CustomSelect>
         {/* TDS deducted in Tally — filter by whether a bill carries a deduction. */}
         <CustomSelect value={tdsFilter} onChange={(e) => setTdsFilter(e.target.value)}
           title="Filter by TDS: bills with TDS deducted in Tally, or none"
-          className={`${CTRL_FIELD} max-w-[170px]`}>
+          className={`${CTRL_FIELD} max-w-[130px]`}>
           {TDS_FILTERS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </CustomSelect>
         {/* Sync-state and Source filters removed — no Tally integration in this

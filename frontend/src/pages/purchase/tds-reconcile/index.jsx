@@ -91,7 +91,6 @@ export default function TdsReconcile() {
     <MainLayout>
       <PageHeader
         title="TDS Reconciliation"
-        subtitle="Every vendor & bill — Tally's actual TDS vs the ERP's expected. Surfaces bills where TDS was due but is missing or mismatched."
         breadcrumbs={[{ label: 'Purchase' }, { label: 'TDS Reconciliation' }]}
       />
 

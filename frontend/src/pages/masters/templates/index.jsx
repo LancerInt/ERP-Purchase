@@ -93,7 +93,6 @@ export default function TemplateLibraryList() {
     <MainLayout>
       <PageHeader
         title="Template Library"
-        subtitle="Manage document and report templates"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Template Library' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),

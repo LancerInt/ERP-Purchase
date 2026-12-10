@@ -15,7 +15,7 @@ import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
 import { formatCurrency } from '@/utils/formatters';
 
-const inputClass = 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+const inputClass = 'w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const readOnlyClass = `${inputClass} bg-slate-50 cursor-not-allowed`;
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
 const labelClass = 'block text-xs font-semibold text-slate-700 mb-0.5';
@@ -252,13 +252,13 @@ export default function CreateMaterialRejection() {
         title="Create Material Rejection"
         breadcrumbs={[{ label: 'Purchase', path: '/purchase' }, { label: 'Rejections', path: '/purchase/rejections' }, { label: 'New' }]}
       />
-      <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4">
-        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections" noValidate>
 
           {/* Header */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Rejection Details</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Rejection Details</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
               {!isHidden('receipt_advice') && (
               <div>
                 <label className={labelClass}>Receipt / GRN <span className="text-red-500">*</span></label>
@@ -302,8 +302,8 @@ export default function CreateMaterialRejection() {
           {/* Rejection Line Items */}
           <div>
             <div className="flex items-center justify-between mb-2 pb-1.5 border-b">
-              <h3 className="text-sm sm:text-base font-semibold text-slate-800">Rejection Items ({lines.length})</h3>
-              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded-lg text-sm font-medium hover:bg-primary-100">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Rejection Items ({lines.length})</h3>
+              <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Item
               </button>
             </div>
@@ -314,18 +314,18 @@ export default function CreateMaterialRejection() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gradient-to-r from-primary-50/70 to-sky-50/40 border-b">
-                      <th className="text-left px-3 py-2 font-medium text-slate-600 w-8">#</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Item</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Received</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Accepted</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Rejected <span className="text-red-500">*</span></th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">UOM</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Batch</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Rate</th>
-                      <th className="text-right px-3 py-2 font-medium text-slate-600">Value</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Reason</th>
-                      <th className="text-left px-3 py-2 font-medium text-slate-600">Remarks</th>
-                      <th className="px-3 py-2 w-8"></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600 w-8">#</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Item</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Received</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Accepted</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Rejected <span className="text-red-500">*</span></th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">UOM</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Batch</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Rate</th>
+                      <th className="text-right px-2 py-1 font-medium text-slate-600">Value</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Reason</th>
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Remarks</th>
+                      <th className="px-2 py-1 w-8"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -337,8 +337,8 @@ export default function CreateMaterialRejection() {
                       const isManual = !line.receipt_line;
                       return (
                         <tr key={idx} className="border-b">
-                          <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1 text-slate-500">{idx + 1}</td>
+                          <td className="px-2 py-1">
                             {isManual ? (
                               <CustomSelect value={line.product} onChange={e => handleLineChange(idx, 'product', e.target.value)} className={inputClass} style={{ minWidth: '160px' }} required>
                                 <option value="">Select Product</option>
@@ -357,7 +357,7 @@ export default function CreateMaterialRejection() {
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             {isManual ? (
                               <input type="number" step="0.01" min="0" value={line.received_quantity}
                                 onChange={e => handleLineChange(idx, 'received_quantity', e.target.value)}
@@ -367,25 +367,25 @@ export default function CreateMaterialRejection() {
                               <span className="block text-right">{line.received_quantity}</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-right text-emerald-600">{line.accepted_quantity}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1 text-right text-emerald-600">{line.accepted_quantity}</td>
+                          <td className="px-2 py-1">
                             <input type="number" step="0.01" min="0" max={line.received_quantity || undefined}
                               value={line.rejected_quantity}
                               onChange={e => handleLineChange(idx, 'rejected_quantity', e.target.value)}
                               className={`${inputClass} text-red-600 font-medium`} style={{ minWidth: '80px' }}
                             />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             {isManual ? (
                               <input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} style={{ minWidth: '60px' }} placeholder="KG" />
                             ) : (
                               <span>{line.uom}</span>
                             )}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <input type="text" value={line.batch_no} onChange={e => handleLineChange(idx, 'batch_no', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             {isManual ? (
                               <input type="number" step="0.01" min="0" value={line.unit_price}
                                 onChange={e => handleLineChange(idx, 'unit_price', e.target.value)}
@@ -395,16 +395,16 @@ export default function CreateMaterialRejection() {
                               <span className="block text-right">{price > 0 ? formatCurrency(price) : '-'}</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-right font-medium text-red-600">{value > 0 ? formatCurrency(value) : '-'}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1 text-right font-medium text-red-600">{value > 0 ? formatCurrency(value) : '-'}</td>
+                          <td className="px-2 py-1">
                             <CustomSelect value={line.rejection_reason} onChange={e => handleLineChange(idx, 'rejection_reason', e.target.value)} className={inputClass} style={{ minWidth: '120px' }}>
                               {REASON_CHOICES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                             </CustomSelect>
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <input type="text" value={line.remarks} onChange={e => handleLineChange(idx, 'remarks', e.target.value)} className={inputClass} style={{ minWidth: '100px' }} placeholder="Notes..." />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-1">
                             <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} className="text-red-500 hover:text-red-700 disabled:opacity-30"><Trash2 size={16} /></button>
                           </td>
                         </tr>
@@ -413,8 +413,8 @@ export default function CreateMaterialRejection() {
                   </tbody>
                   <tfoot>
                     <tr className="bg-slate-50 font-semibold border-t-2">
-                      <td colSpan="8" className="px-3 py-2 text-right">Total Rejected Value:</td>
-                      <td className="px-3 py-2 text-right text-red-700">₹{totalRejectedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td colSpan="8" className="px-2 py-1 text-right">Total Rejected Value:</td>
+                      <td className="px-2 py-1 text-right text-red-700">₹{totalRejectedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                       <td colSpan="3"></td>
                     </tr>
                   </tfoot>
@@ -425,11 +425,11 @@ export default function CreateMaterialRejection() {
 
           {/* Return Details */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Return & Action</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Return & Action</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
               {!isHidden('return_to_vendor') && (
-              <div className="flex items-center gap-3 pt-5">
-                <input type="checkbox" name="return_to_vendor" checked={formData.return_to_vendor} onChange={handleChange} disabled={isReadOnly('return_to_vendor')} className="rounded border-slate-300 text-primary-600" />
+              <div className="flex items-center gap-x-2.5 gap-y-1 pt-5">
+                <input type="checkbox" name="return_to_vendor" checked={formData.return_to_vendor} onChange={handleChange} disabled={isReadOnly('return_to_vendor')} className="rounded border-slate-200 text-primary-600" />
                 <label className="text-sm font-medium text-slate-700">Return to Vendor</label>
               </div>
               )}
@@ -459,8 +459,8 @@ export default function CreateMaterialRejection() {
                 </>
               )}
               {!isHidden('debit_note_required') && (
-              <div className="flex items-center gap-3 pt-5">
-                <input type="checkbox" name="debit_note_required" checked={formData.debit_note_required} onChange={handleChange} disabled={isReadOnly('debit_note_required')} className="rounded border-slate-300 text-primary-600" />
+              <div className="flex items-center gap-x-2.5 gap-y-1 pt-5">
+                <input type="checkbox" name="debit_note_required" checked={formData.debit_note_required} onChange={handleChange} disabled={isReadOnly('debit_note_required')} className="rounded border-slate-200 text-primary-600" />
                 <label className="text-sm font-medium text-slate-700">Debit Note Required</label>
               </div>
               )}
@@ -469,18 +469,18 @@ export default function CreateMaterialRejection() {
 
           {/* Description & Remarks */}
           <div>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 mb-2 pb-1.5 border-b">Additional Information</h3>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-x-3 gap-y-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Additional Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">
               {!isHidden('description') && (
               <div>
                 <label className={labelClass}>Description</label>
-                <textarea name="description" value={formData.description} onChange={handleChange} rows={2} disabled={isReadOnly('description')} className={isReadOnly('description') ? lockedInputClass : inputClass} placeholder="Reason for rejection..." />
+                <textarea name="description" value={formData.description} onChange={handleChange} disabled={isReadOnly('description')} className={isReadOnly('description') ? lockedInputClass : inputClass} placeholder="Reason for rejection..." />
               </div>
               )}
               {!isHidden('remarks') && (
               <div>
                 <label className={labelClass}>Remarks</label>
-                <textarea name="remarks" value={formData.remarks} onChange={handleChange} rows={2} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} placeholder="Additional notes..." />
+                <textarea name="remarks" value={formData.remarks} onChange={handleChange} disabled={isReadOnly('remarks')} className={isReadOnly('remarks') ? lockedInputClass : inputClass} placeholder="Additional notes..." />
               </div>
               )}
             </div>
@@ -488,9 +488,9 @@ export default function CreateMaterialRejection() {
 
           <FileAttachments module="REJECTION" recordId={null} onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }} />
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={() => navigate(-1)} className="px-4 sm:px-6 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+            <button type="submit" disabled={isLoading} className="px-4 sm:px-6 py-2 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700 disabled:opacity-50">
               {isLoading ? 'Saving...' : 'Create Rejection'}
             </button>
           </div>

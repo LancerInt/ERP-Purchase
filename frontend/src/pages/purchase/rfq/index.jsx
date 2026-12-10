@@ -126,7 +126,6 @@ export default function RFQList() {
     <MainLayout>
       <PageHeader
         title="Request for Quotation"
-        subtitle="Manage RFQs sent to vendors"
         breadcrumbs={[{ label: 'Sourcing' }, { label: 'RFQ' }]}
         actions={{
           ...(canCreate('RFQ') ? { createLink: '/purchase/rfq/new', createLabel: 'New RFQ' } : {}),

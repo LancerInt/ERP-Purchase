@@ -734,7 +734,6 @@ export default function CreateWorkOrder() {
     <MainLayout>
       <PageHeader
         title="Create Work Order"
-        subtitle="Pick a BOM Template — the rest of the form scaffolds itself"
         breadcrumbs={[
           { label: 'Production', href: '/production' },
           { label: 'Work Orders', href: '/production/work-orders' },

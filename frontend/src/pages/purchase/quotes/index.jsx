@@ -188,7 +188,6 @@ export default function QuoteResponseList() {
     <MainLayout>
       <PageHeader
         title="Quote Responses"
-        subtitle="RFQ-wise summary of vendor quote responses"
         breadcrumbs={[{ label: 'Sourcing' }, { label: 'Quotes' }]}
         actions={{
           ...(canCreate('Quote')

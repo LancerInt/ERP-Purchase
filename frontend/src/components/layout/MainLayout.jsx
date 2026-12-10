@@ -147,7 +147,7 @@ export default function MainLayout({ children, breadcrumbs = [] }) {
               sidebar ("Tally sync" button), so this only renders when a page
               actually passes breadcrumbs — no empty bar otherwise. */}
           {breadcrumbs.length > 0 && (
-            <div className="hidden sm:flex items-center gap-3 px-3 sm:px-6 py-2 sm:py-3 bg-white border-b border-slate-200 print:hidden">
+            <div className="hidden sm:flex items-center gap-3 px-3 sm:px-6 py-1.5 sm:py-2 bg-white border-b border-slate-200 print:hidden">
               <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm min-w-0">
                 {breadcrumbs.map((crumb, idx) => (
                   <div key={idx} className="flex items-center gap-1.5 sm:gap-2">
@@ -184,8 +184,8 @@ export default function MainLayout({ children, breadcrumbs = [] }) {
               horizontal room is how you see more columns at once, so
               letterboxing a normal desktop would cost more than it gained. */}
           <div className={`${dense
-                            ? 'pg-dense px-2 py-1.5 sm:px-3 sm:py-2'
-                            : 'px-3 py-2 sm:px-4 sm:py-3'} pb-20 lg:pb-5 print:p-0
+                            ? 'pg-dense px-2 py-1 sm:px-3 sm:py-1.5'
+                            : 'px-3 py-1.5 sm:px-4 sm:py-2'} pb-20 lg:pb-5 print:p-0
                           max-w-[2400px] mx-auto w-full`}>
             {children}
           </div>

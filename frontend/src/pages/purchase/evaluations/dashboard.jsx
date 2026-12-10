@@ -373,7 +373,6 @@ export default function QuoteEvaluationDashboard() {
     >
       <PageHeader
         title="Quote Evaluation Dashboard"
-        subtitle="Compare vendor quotes and select the best offer"
         breadcrumbs={[
           { label: 'Purchase', href: '/purchase/requests' },
           { label: 'Evaluations', href: '/purchase/evaluations' },

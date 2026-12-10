@@ -115,7 +115,6 @@ export default function CompanyList() {
     <MainLayout>
       <PageHeader
         title="Companies"
-        subtitle="Manage company master records"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Companies' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),
