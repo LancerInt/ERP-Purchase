@@ -369,7 +369,7 @@ export default function PaymentEntries() {
   return (
     <MainLayout>
       <PageHeader title="Payment Entries"
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Payment Entries' }]} />
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Payment Entries' }]} />
 
       {/* Finance queue — one place for the finance actions on EVERY payment:
           acknowledge, then mark entered in Tally. Gated to Finance Manager +

@@ -1385,7 +1385,7 @@ export default function ReportsSummary() {
           subtitle={tabKey === 'payables'
             ? 'What to pay and when — payment calendar + vendor ageing'
             : 'Purchase spend — top vendors, payables ageing, by category and bill data-health'}
-          breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: tab.label }]} icon={BarChart3}
+          breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: tab.label }]} icon={BarChart3}
           actions={{ right: (
             <div className="flex gap-1.5">
               <button type="button" onClick={doExcel} title="Download Excel"

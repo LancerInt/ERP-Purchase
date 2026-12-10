@@ -3639,7 +3639,7 @@ export default function PurchaseDashboard() {
       {!ledgerOpen && (
         <PageHeader
           title="Purchase Analytics"
-          breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Analytics' }]}
+          breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Analytics' }]}
           actions={{
             // Company chips now come from the global header filter (CompanyFilter
             // in PageHeader) — no per-page duplicate here.

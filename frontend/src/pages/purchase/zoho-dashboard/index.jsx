@@ -260,7 +260,7 @@ export default function ZohoPurchaseDashboard() {
                   </tbody>
                 </table>
               </div>
-              <div className="px-4 py-2 text-[11px] text-slate-400">Full vendor list on <button onClick={() => navigate('/purchase/dashboard')} className="text-indigo-600 hover:underline">Purchase Analytics</button>.</div>
+              <div className="px-4 py-2 text-[11px] text-slate-400">Full vendor list on <button onClick={() => navigate('/purchase/analytics')} className="text-indigo-600 hover:underline">Purchase Analytics</button>.</div>
             </SectionCard>
 
             {/* Month-on-month trend */}
@@ -323,7 +323,7 @@ export default function ZohoPurchaseDashboard() {
               </div>
             </SectionCard>
 
-            <button type="button" onClick={() => navigate('/purchase/dashboard')} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700">
+            <button type="button" onClick={() => navigate('/purchase/analytics')} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700">
               Open Purchase Analytics <ChevronRight size={15} />
             </button>
             <p className="text-[11px] text-slate-400">Quantities are exact. Per-product value shown elsewhere is an estimate (bill total split by quantity) — money totals here are exact bill/vendor figures.</p>

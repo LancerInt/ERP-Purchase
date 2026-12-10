@@ -585,7 +585,7 @@ export default function PurchaseDashboardOverview() {
             </SectionCard>
 
             {/* Quick link to the work-tracking dashboard */}
-            <button type="button" onClick={() => navigate(`/purchase/dashboard${f.query}`)}
+            <button type="button" onClick={() => navigate(`/purchase/analytics${f.query}`)}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700">
               Open Purchase work-tracking dashboard <ChevronRight size={15} />
             </button>

@@ -885,7 +885,7 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
       )}
       <PageHeader
         title={expenseOnly ? 'Expense Bills' : 'Vendor Bills'}
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: expenseOnly ? 'Expense Bills' : 'Bills' }]}
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: expenseOnly ? 'Expense Bills' : 'Bills' }]}
         actions={expenseOnly ? {
           right: (
             <div className="flex items-center gap-1.5">

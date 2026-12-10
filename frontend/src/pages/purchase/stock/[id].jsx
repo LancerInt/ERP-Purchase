@@ -96,7 +96,7 @@ export default function StockProductDetail() {
       <PageHeader
         title={data?.product || 'Stock'}
         breadcrumbs={[
-          { label: 'Purchase', href: '/purchase/dashboard' },
+          { label: 'Purchase', href: '/purchase/analytics' },
           { label: 'Stock', href: '/purchase/stock' },
           { label: data?.product || 'Product' },
         ]}

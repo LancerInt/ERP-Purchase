@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronDown, AlertCircle, AlertTriangle,
+  ChevronLeft, ChevronDown, ChevronRight, AlertCircle, AlertTriangle,
   CreditCard, TrendingUp, Package, DollarSign,
   Shield, RotateCcw, Clock, Users as UsersIcon, Star,
   UserX, UserPlus, Target, BarChart3, ArrowLeftRight,

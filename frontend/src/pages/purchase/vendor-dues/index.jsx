@@ -157,7 +157,7 @@ export default function VendorDuesPage() {
     <MainLayout>
       <PageHeader
         title="Vendor Dues"
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Vendor Dues' }]}
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Vendor Dues' }]}
       />
 
       {/* Summary Cards */}

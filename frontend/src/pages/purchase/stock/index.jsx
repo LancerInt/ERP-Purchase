@@ -187,7 +187,7 @@ export default function Stock() {
     <MainLayout>
       <PageHeader
         title="Stock"
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Stock' }]}
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Stock' }]}
         actions={{
           right: <PeriodNavigator allowAll {...period.navProps} />,
         }}

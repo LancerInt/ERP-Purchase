@@ -172,7 +172,7 @@ export default function PaymentMadeDetail() {
             <button onClick={goBack} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">
               <ArrowLeft size={15} /> Back
             </button>
-            <button onClick={() => navigate('/purchase/dashboard')} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+            <button onClick={() => navigate('/purchase/analytics')} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700">
               Purchase Analytics
             </button>
           </div>

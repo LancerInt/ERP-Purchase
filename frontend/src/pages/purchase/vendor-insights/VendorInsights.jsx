@@ -935,7 +935,7 @@ export default function VendorInsights() {
       <PageHeader
         title="Vendor Insights"
         icon={Sparkles}
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Vendor Insights' }]}
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Vendor Insights' }]}
         /* company chips now come from the global header filter */
         onBack={id ? () => setIdKeepingScroll('') : undefined}
       />

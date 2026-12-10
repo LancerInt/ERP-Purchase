@@ -88,7 +88,7 @@ export const NAV_SECTIONS = [
     tabLabel: 'Purchase',
     groupIcon: ShoppingCart,
     items: [
-      { name: 'Analytics', path: '/purchase/dashboard', module: 'Purchase Dashboard', icon: BarChart3 },
+      { name: 'Analytics', path: '/purchase/analytics', module: 'Purchase Dashboard', icon: BarChart3 },
       { name: 'Bills', path: '/purchase/bills', module: 'Vendor Bill', icon: Receipt },
       // Scan Inbox lives under its own IMPORT DATA group (data ingestion).
       // 'Expense Reconcile' removed from the menu (route kept so old links don't 404).
@@ -428,7 +428,7 @@ export const ROLE_ITEM_WHITELIST = {
   // role below so that one is untouched.
   'office management (purchase)': [
     { section: 'purchase', items: [
-      '/purchase/dashboard',               // Analytics (Purchase Analytics)
+      '/purchase/analytics',               // Analytics (Purchase Analytics)
       '/purchase/bills',                   // Bills
       // Purchase Report dropped — Analytics workspace covers it.
     ] },
@@ -446,7 +446,7 @@ export const ROLE_ITEM_WHITELIST = {
       '/sales/receipts',            // Receipts
     ] },
     { section: 'purchase', items: [
-      '/purchase/dashboard',        // Analytics (Purchase Analytics)
+      '/purchase/analytics',        // Analytics (Purchase Analytics)
       '/purchase/bills',            // Bills
       '/purchase/payment-entries',  // Payment Entries
     ] },

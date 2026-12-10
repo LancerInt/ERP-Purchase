@@ -140,7 +140,7 @@ export default function VendorCreditList() {
     <MainLayout>
       <PageHeader
         title="Vendor Notes & Advances"
-        breadcrumbs={[{ label: 'Purchase', href: '/purchase/dashboard' }, { label: 'Vendor Notes & Advances' }]}
+        breadcrumbs={[{ label: 'Purchase', href: '/purchase/analytics' }, { label: 'Vendor Notes & Advances' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),
           ...(canCreate('Vendor Credit') ? { createLink: '/purchase/vendor-credits/new', createLabel: 'New Credit Note' } : {}),
