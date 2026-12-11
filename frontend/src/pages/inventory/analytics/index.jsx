@@ -10,6 +10,8 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
+import TopNav from '../../../components/layout/TopNav.jsx';
+import { useNavLayout } from '../../../hooks/useNavLayout.js';
 import apiClient from '../../../utils/api.js';
 import useLookup from '../../../hooks/useLookup.js';
 import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
@@ -224,7 +226,8 @@ function SidebarNav({ activeSection, selectSection }) {
 export default function InventoryAnalytics() {
   const navigate = useNavigate();
   const { company, companies, setCompany } = useGlobalCompany();
-  // Always use sidebar mode for this workspace (matches Purchase workspace when in sidebar layout)
+  const { layout: navLayout } = useNavLayout();
+  const isSidebar = navLayout === 'side';
   const { options: warehouseOptions } = useLookup(
     company ? `/api/warehouses/?company=${company}` : '/api/warehouses/',
   );
@@ -237,6 +240,13 @@ export default function InventoryAnalytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState(null);
+  const [topBandOpen, setTopBandOpen] = useState(() => {
+    try { return localStorage.getItem('inv-topband-open') !== '0'; } catch { return true; }
+  });
+  const toggleTopBand = useCallback(() => {
+    setTopBandOpen(v => { const n = !v; try { localStorage.setItem('inv-topband-open', n ? '1' : '0'); } catch {} return n; });
+  }, []);
 
   const goBack = useCallback(() => { navigate(-1); }, [navigate]);
   useEffect(() => {
@@ -307,10 +317,12 @@ export default function InventoryAnalytics() {
 
   const sectionTitle = SECTION_TITLES[activeSection] || 'Overview';
   const activeGroupTitle = NAV_GROUPS.find(g => g.items.some(i => i.id === activeSection))?.title;
-  const selectSection = useCallback((id) => { setActiveSection(id); }, []);
+  const selectSection = useCallback((id) => { setActiveSection(id); setOpenGroup(null); }, []);
 
   return createPortal(
     <div className="fixed inset-0 z-[60] bg-slate-50 flex flex-col text-[13px] leading-relaxed">
+      {/* ── TopNav for top-nav mode ── */}
+      {!isSidebar && <TopNav />}
       {/* ── Workspace top bar ── */}
       <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
@@ -349,17 +361,76 @@ export default function InventoryAnalytics() {
             </>
           )}
         </div>
-        <NavLayoutSwitcher className="hidden sm:inline-flex" />
+        {isSidebar && <NavLayoutSwitcher className="hidden sm:inline-flex" />}
+        {!isSidebar && (
+          <button onClick={toggleTopBand} title={topBandOpen ? 'Collapse menu & filters' : 'Expand menu & filters'}
+            className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-primary-600 transition ml-2">
+            <ChevronDown size={18} className={`transition-transform ${topBandOpen ? '' : '-rotate-90'}`} />
+          </button>
+        )}
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
       </div>
 
+      {/* ── Collapsed indicator: TopNav mode only, when the top band is hidden ── */}
+      {!isSidebar && !topBandOpen && (
+        <button onClick={toggleTopBand}
+          className="flex items-center gap-2 px-4 py-1 bg-primary-50/60 border-b border-primary-100 text-[11px] font-semibold text-primary-700 hover:bg-primary-50 transition flex-shrink-0">
+          <ChevronDown size={13} className="-rotate-90" />
+          <span className="uppercase tracking-wide">{activeGroupTitle}</span>
+          <span className="text-slate-400">·</span>
+          <span className="text-slate-600">{sectionTitle}</span>
+          <span className="ml-auto text-[10px] text-slate-400 font-medium">Show menu &amp; filters</span>
+        </button>
+      )}
+
+      {/* ── Nav bar — TopNav mode: horizontal group dropdowns ── */}
+      {!isSidebar && topBandOpen && (
+      <div className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0">
+        {NAV_GROUPS.map(g => {
+          const groupActive = g.title === activeGroupTitle;
+          const open = openGroup === g.title;
+          return (
+            <div key={g.title} className="relative flex-shrink-0">
+              <button onClick={() => setOpenGroup(open ? null : g.title)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold uppercase tracking-wide transition ${groupActive ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50'}`}>
+                <span>{g.title}</span>
+                <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+              </button>
+              {open && (
+                <>
+                  <div className="fixed inset-0 z-[60]" onClick={() => setOpenGroup(null)} />
+                  <div className="absolute left-0 top-full mt-1 z-[61] w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 max-h-[70vh] overflow-y-auto">
+                    {g.items.map(item => {
+                      const Icon = item.icon;
+                      const isActive = activeSection === item.id;
+                      return (
+                        <button key={item.id} onClick={() => selectSection(item.id)}
+                          className={`w-full flex items-center gap-2 px-3 py-2 text-[12.5px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}>
+                          <Icon size={14} className="flex-shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                          {isActive && <Check size={14} className="text-primary-600 flex-shrink-0 ml-auto" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      )}
+
       {/* ── Sidebar + content ── */}
       <div className="flex flex-1 min-h-0">
-        <SidebarNav activeSection={activeSection} selectSection={selectSection} />
+        {isSidebar && (
+          <SidebarNav activeSection={activeSection} selectSection={selectSection} />
+        )}
 
         {/* ── Content area ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
           {/* Content header: section title + filters */}
+          {(isSidebar || topBandOpen) && (
           <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
@@ -372,6 +443,7 @@ export default function InventoryAnalytics() {
               </select>
             </div>
           </div>
+          )}
 
           {/* Scrollable content */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/40">
