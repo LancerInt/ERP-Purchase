@@ -30,7 +30,7 @@ const ACCENT = '#0d9488';
 const ACCENT2 = '#6366f1';
 const WARN_COLOR = '#f59e0b';
 
-const selectCls = 'border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none';
+const selectCls = 'border border-slate-300 rounded-lg pl-2.5 pr-7 sm:pl-3 sm:pr-8 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[44vw] sm:max-w-none';
 
 const CATEGORY_OPTIONS = [
   { value: '', label: 'All Categories' },
@@ -75,11 +75,11 @@ function SectionCard({ icon: Icon, title, subtitle, tone = 'slate', children, ri
   }[tone] || 'bg-slate-100 text-slate-600';
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-slate-100">
         <div className="flex items-center gap-2 min-w-0">
           <span className={`p-1 rounded-lg shrink-0 ${toneCls}`}><Icon size={15} /></span>
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-800 truncate">{title}</h2>
+            <h2 className="text-xs sm:text-sm font-semibold text-slate-800 truncate">{title}</h2>
             {subtitle && <p className="text-[10px] text-slate-500 truncate">{subtitle}</p>}
           </div>
         </div>
@@ -111,7 +111,7 @@ function KpiTile({ label, value, sub, onClick, accent }) {
     <button onClick={onClick} type="button"
       className="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 text-left hover:shadow-md hover:border-teal-300 transition group">
       <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1">{label}</p>
-      <p className={`text-xl font-bold tabular-nums ${accent || 'text-slate-800'}`}>{value}</p>
+      <p className={`text-base sm:text-xl font-bold tabular-nums ${accent || 'text-slate-800'}`}>{value}</p>
       {sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}
     </button>
   );
@@ -621,13 +621,13 @@ export default function InventoryAnalytics() {
       {/* ── TopNav for top-nav mode ── */}
       {!isSidebar && <TopNav />}
       {/* ── Workspace top bar ── */}
-      <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
+      <div className="relative z-50 flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
         {/* Company switcher */}
         <div className="relative flex-1 min-w-0">
           <button type="button" onClick={() => setCompanyMenuOpen(o => !o)}
             className="flex items-center gap-2.5 max-w-full rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-primary-50/70 transition">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
+            <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[11px] sm:text-[13px] flex-shrink-0">{initials}</div>
             <div className="min-w-0 text-left">
               <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">
                 {companyName}
@@ -682,7 +682,7 @@ export default function InventoryAnalytics() {
 
       {/* ── Nav bar — TopNav mode: horizontal group dropdowns ── */}
       {!isSidebar && topBandOpen && (
-      <div className="relative z-40 flex flex-wrap items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0">
+      <div className="relative z-40 flex items-center gap-1 px-3 py-1.5 bg-white border-b-2 border-slate-200 flex-shrink-0 overflow-x-auto">
         {NAV_GROUPS.map(g => {
           const groupActive = g.title === activeGroupTitle;
           const open = openGroup === g.title;
@@ -721,15 +721,54 @@ export default function InventoryAnalytics() {
       {/* ── Sidebar + content ── */}
       <div className="flex flex-1 min-h-0">
         {isSidebar && (
-          <SidebarNav activeSection={activeSection} selectSection={selectSection} />
+          <div className="hidden md:block">
+            <SidebarNav activeSection={activeSection} selectSection={selectSection} />
+          </div>
         )}
 
         {/* ── Content area ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+          {/* Mobile-only horizontal nav (sidebar mode on small screens) */}
+          {isSidebar && (
+            <div className="md:hidden relative z-40 flex items-center gap-1 px-3 py-1.5 bg-white border-b border-slate-200 flex-shrink-0 overflow-x-auto">
+              {NAV_GROUPS.map(g => {
+                const groupActive = g.title === activeGroupTitle;
+                const open = openGroup === g.title;
+                return (
+                  <div key={g.title} className="relative flex-shrink-0">
+                    <button onClick={() => setOpenGroup(open ? null : g.title)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide whitespace-nowrap transition ${groupActive ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:bg-slate-50'}`}>
+                      <span>{g.title}</span>
+                      <ChevronDown size={11} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && (
+                      <>
+                        <div className="fixed inset-0 z-[60]" onClick={() => setOpenGroup(null)} />
+                        <div className="absolute left-0 top-full mt-1 z-[61] w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 max-h-[60vh] overflow-y-auto">
+                          {g.items.map(item => {
+                            const Icon = item.icon;
+                            const isActive = activeSection === item.id;
+                            return (
+                              <button key={item.id} onClick={() => selectSection(item.id)}
+                                className={`w-full flex items-center gap-2 px-3 py-2 text-[12px] text-left font-medium transition-colors ${isActive ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'}`}>
+                                <Icon size={13} className="flex-shrink-0" />
+                                <span className="truncate">{item.label}</span>
+                                {isActive && <Check size={13} className="text-primary-600 flex-shrink-0 ml-auto" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {/* Content header: section title + filters */}
           {(isSidebar || topBandOpen) && (
           <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
-            <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               <select value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className={selectCls}>
                 <option value="">All Warehouses</option>
@@ -743,7 +782,7 @@ export default function InventoryAnalytics() {
           )}
 
           {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/40">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-50/40">
             {loading && (
               <div className="flex items-center justify-center py-20 text-slate-400 gap-2">
                 <Loader2 size={18} className="animate-spin" />
