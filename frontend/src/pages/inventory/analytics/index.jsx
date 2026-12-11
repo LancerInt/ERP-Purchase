@@ -399,22 +399,22 @@ function ReportDialog({ open, onClose, onGenerate, defaults = {}, canChart }) {
 
 function TableExport({ cols, data, filename, title, metaLines = [], landscape, boldRow, kpis, chartSpec, companyName, initials }) {
   const [dlgOpen, setDlgOpen] = useState(false);
-  if (!data || data.length === 0) return null;
+  const empty = !data || data.length === 0;
   const btn = 'text-[11px] font-semibold rounded-md px-2.5 py-1 border inline-flex items-center gap-1 transition';
   const firstField = cols[0]?.field;
-  const hasNesting = firstField != null && data.some(r => /^\s/.test(String(r[firstField] ?? '')));
+  const hasNesting = !empty && firstField != null && data.some(r => /^\s/.test(String(r[firstField] ?? '')));
   const isBold = boldRow || (hasNesting ? (row) => !/^\s/.test(String(row[firstField] ?? '')) : null);
   const canChart = !!chartSpec;
   return (
     <div className="flex items-center gap-2">
-      <button type="button" title="Download Excel"
-        onClick={() => exportToExcel(data, cols, filename, 'Sheet1', null, [title, ...metaLines], isBold)}
-        className={`${btn} border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50`}>
+      <button type="button" title="Download Excel" disabled={empty}
+        onClick={() => !empty && exportToExcel(data, cols, filename, 'Sheet1', null, [title, ...metaLines], isBold)}
+        className={`${btn} border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 ${empty ? 'opacity-40 cursor-not-allowed' : ''}`}>
         <FileSpreadsheet size={12} /> Excel
       </button>
-      <button type="button" title="Build PDF report"
-        onClick={() => setDlgOpen(true)}
-        className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-primary-400 hover:text-primary-700`}>
+      <button type="button" title="Build PDF report" disabled={empty}
+        onClick={() => !empty && setDlgOpen(true)}
+        className={`${btn} border-slate-300 text-slate-600 bg-white hover:border-primary-400 hover:text-primary-700 ${empty ? 'opacity-40 cursor-not-allowed' : ''}`}>
         <FileText size={12} /> PDF
       </button>
       <ReportDialog
