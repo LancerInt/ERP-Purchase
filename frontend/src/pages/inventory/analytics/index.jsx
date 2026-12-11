@@ -130,9 +130,12 @@ function CatChip({ cat }) {
   return <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${cls}`}>{cat || '—'}</span>;
 }
 
-const TH = 'text-left px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-teal-700 bg-teal-50/60 border-b border-teal-100';
-const TD = 'px-3 py-2 text-xs text-slate-600';
-const trCls = (i) => i % 2 === 0 ? 'bg-white' : 'bg-teal-50/40';
+const TH_BASE = 'sticky top-0 z-10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-slate-100 border-b-2 border-slate-300 border-l border-slate-200 [&:first-child]:border-l-0';
+const TH = `text-left ${TH_BASE}`;
+const TH_R = `text-right ${TH_BASE}`;
+const TD = 'px-2 py-1.5 border-b border-slate-100 border-l border-slate-100 [&:first-child]:border-l-0 text-[11px] text-slate-600';
+const TD_R = `${TD} text-right tabular-nums text-slate-800 font-semibold`;
+const trCls = 'odd:bg-white even:bg-primary-50/40 hover:bg-primary-50/70';
 
 // ── Export infrastructure (mirrored from Purchase workspace) ────────
 const slug = (s) => String(s || 'export').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -881,20 +884,20 @@ export default function InventoryAnalytics() {
                       <table className="w-full">
                         <thead><tr>
                           <th className={TH}>Product</th><th className={TH}>Warehouse</th><th className={TH}>Cat</th>
-                          <th className={`${TH} text-right`}>On-Hand</th><th className={`${TH} text-right`}>Reorder</th>
-                          <th className={`${TH} text-right`}>Deficit</th><th className={TH}>Status</th>
+                          <th className={TH_R}>On-Hand</th><th className={TH_R}>Reorder</th>
+                          <th className={TH_R}>Deficit</th><th className={TH}>Status</th>
                         </tr></thead>
                         <tbody>
                           {lowStock.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-slate-400 text-xs">All items above reorder level</td></tr>}
                           {lowStock.map((r, i) => (
-                            <tr key={i} className={trCls(i)}>
-                              <td className={`${TD} font-medium text-slate-800`}>{r.product}</td>
+                            <tr key={i} className={trCls}>
+                              <td className={`${TD} font-semibold text-slate-800`}>{r.product}</td>
                               <td className={TD}>{r.warehouse}</td>
                               <td className={TD}><CatChip cat={r.category} /></td>
-                              <td className={`${TD} text-right tabular-nums font-semibold ${r.stock_status === 'negative' ? 'text-red-600' : r.stock_status === 'low' ? 'text-amber-600' : ''}`}>
+                              <td className={`${TD_R} ${r.stock_status === 'negative' ? 'text-red-600' : r.stock_status === 'low' ? 'text-amber-600' : ''}`}>
                                 {fmtQty(r.on_hand)} {r.uom}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{fmtQty(r.reorder_level)} {r.uom}</td>
-                              <td className={`${TD} text-right tabular-nums ${Number(r.deficit) < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtQty(r.deficit)}</td>
+                              <td className={TD_R}>{fmtQty(r.reorder_level)} {r.uom}</td>
+                              <td className={`${TD_R} ${Number(r.deficit) < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtQty(r.deficit)}</td>
                               <td className={TD}><StatusChip status={r.stock_status} /></td>
                             </tr>
                           ))}
@@ -913,17 +916,17 @@ export default function InventoryAnalytics() {
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead><tr>
-                          <th className={TH}>Product</th><th className={`${TH} text-right`}>Declared</th>
-                          <th className={`${TH} text-right`}>System</th><th className={`${TH} text-right`}>Var %</th>
+                          <th className={TH}>Product</th><th className={TH_R}>Declared</th>
+                          <th className={TH_R}>System</th><th className={TH_R}>Var %</th>
                         </tr></thead>
                         <tbody>
                           {declVariance.length === 0 && <tr><td colSpan={4} className="text-center py-8 text-slate-400 text-xs">No declarations to compare</td></tr>}
                           {declVariance.map((r, i) => (
-                            <tr key={i} className={trCls(i)}>
-                              <td className={`${TD} font-medium text-slate-800`}>{r.product}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{fmtQty(r.declared_qty)}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{fmtQty(r.system_qty)}</td>
-                              <td className={`${TD} text-right tabular-nums font-semibold ${r.variance_pct?.startsWith('-') ? 'text-red-600' : 'text-emerald-600'}`}>{r.variance_pct}</td>
+                            <tr key={i} className={trCls}>
+                              <td className={`${TD} font-semibold text-slate-800`}>{r.product}</td>
+                              <td className={TD_R}>{fmtQty(r.declared_qty)}</td>
+                              <td className={TD_R}>{fmtQty(r.system_qty)}</td>
+                              <td className={`${TD_R} ${r.variance_pct?.startsWith('-') ? 'text-red-600' : 'text-emerald-600'}`}>{r.variance_pct}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -941,16 +944,16 @@ export default function InventoryAnalytics() {
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead><tr>
-                          <th className={TH}>Product</th><th className={`${TH} text-right`}>On-Hand</th>
-                          <th className={`${TH} text-right`}>Idle</th><th className={TH}>Age</th>
+                          <th className={TH}>Product</th><th className={TH_R}>On-Hand</th>
+                          <th className={TH_R}>Idle</th><th className={TH}>Age</th>
                         </tr></thead>
                         <tbody>
                           {slowMovers.length === 0 && <tr><td colSpan={4} className="text-center py-8 text-slate-400 text-xs">All items active</td></tr>}
                           {slowMovers.map((r, i) => (
-                            <tr key={i} className={trCls(i)}>
-                              <td className={`${TD} font-medium text-slate-800`}>{r.product}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{fmtQty(r.on_hand)} {r.uom}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{r.days_idle}d</td>
+                            <tr key={i} className={trCls}>
+                              <td className={`${TD} font-semibold text-slate-800`}>{r.product}</td>
+                              <td className={TD_R}>{fmtQty(r.on_hand)} {r.uom}</td>
+                              <td className={TD_R}>{r.days_idle}d</td>
                               <td className={TD}>
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${r.days_idle >= 90 ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'}`}>
                                   {r.days_idle >= 90 ? '90d' : r.days_idle >= 60 ? '60d' : '30d'}
@@ -1018,16 +1021,16 @@ export default function InventoryAnalytics() {
                       <table className="w-full">
                         <thead><tr>
                           <th className={TH}>Date</th><th className={TH}>Product</th><th className={TH}>Warehouse</th>
-                          <th className={`${TH} text-right`}>Qty</th><th className={TH}>UOM</th><th className={TH}>Note</th>
+                          <th className={TH_R}>Qty</th><th className={TH}>UOM</th><th className={TH}>Note</th>
                         </tr></thead>
                         <tbody>
                           {recentIssues.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-xs">No recent issues</td></tr>}
                           {recentIssues.map((r, i) => (
-                            <tr key={i} className={trCls(i)}>
+                            <tr key={i} className={trCls}>
                               <td className={TD}>{fmtDate(r.date)}</td>
-                              <td className={`${TD} font-medium text-slate-800`}>{r.product}</td>
+                              <td className={`${TD} font-semibold text-slate-800`}>{r.product}</td>
                               <td className={TD}>{r.warehouse}</td>
-                              <td className={`${TD} text-right tabular-nums font-medium`}>{fmtQty(r.quantity)}</td>
+                              <td className={TD_R}>{fmtQty(r.quantity)}</td>
                               <td className={TD}>{r.uom}</td>
                               <td className={`${TD} text-slate-400`}>{r.note || '—'}</td>
                             </tr>
@@ -1102,18 +1105,18 @@ export default function InventoryAnalytics() {
                       <table className="w-full">
                         <thead><tr>
                           <th className={TH}>Date</th><th className={TH}>DC No</th><th className={TH}>From</th>
-                          <th className={TH}>To</th><th className={`${TH} text-right`}>Items</th><th className={TH}>Status</th>
+                          <th className={TH}>To</th><th className={TH_R}>Items</th><th className={TH}>Status</th>
                         </tr></thead>
                         <tbody>
                           {recentTransfers.length === 0 && <tr><td colSpan={6} className="text-center py-8 text-slate-400 text-xs">No recent transfers</td></tr>}
                           {recentTransfers.map((r, i) => (
-                            <tr key={i} className={trCls(i)} style={{ cursor: 'pointer' }}
+                            <tr key={i} className={trCls} style={{ cursor: 'pointer' }}
                               onClick={() => r.id && navigate(`/inventory/transfers/${r.id}`)}>
                               <td className={TD}>{fmtDate(r.date)}</td>
-                              <td className={`${TD} font-medium text-slate-800`}>{r.dc_no || '—'}</td>
+                              <td className={`${TD} font-semibold text-slate-800`}>{r.dc_no || '—'}</td>
                               <td className={TD}>{r.from_warehouse}</td>
                               <td className={TD}>{r.to_warehouse}</td>
-                              <td className={`${TD} text-right tabular-nums`}>{r.line_count}</td>
+                              <td className={TD_R}>{r.line_count}</td>
                               <td className={TD}>
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                                   r.status === 'RECEIVED' ? 'bg-emerald-50 text-emerald-600'
