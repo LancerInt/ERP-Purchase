@@ -19,9 +19,9 @@ const PLACEHOLDERS = [
   { tag: '{{quote_no}}', desc: 'Sales quotation number' },
 ];
 
-const inputCls = 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300';
-const textareaCls = 'w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm font-mono leading-relaxed focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300 resize-y';
-const labelCls = 'block text-xs font-medium text-slate-600 mb-1.5';
+const inputCls = 'w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300';
+const textareaCls = 'w-full px-2.5 py-2 border border-slate-200 rounded-lg text-sm font-mono leading-relaxed focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300 resize-y';
+const labelCls = 'block text-xs font-medium text-slate-600 mb-1';
 
 export default function EmailTemplateForm() {
   const { id } = useParams();
@@ -119,18 +119,18 @@ export default function EmailTemplateForm() {
         ]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* Main Form */}
         <div className="lg:col-span-3">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-3">
 
             {/* Basic Information */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+              <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/60">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Basic Information</h3>
               </div>
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>
                       Template Name <span className="text-red-500">*</span>
@@ -158,23 +158,23 @@ export default function EmailTemplateForm() {
 
             {/* Email Body */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+              <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/60">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Email Body</h3>
               </div>
-              <div className="p-5">
+              <div className="p-4">
                 <label className={labelCls}>Email Body (HTML supported)</label>
                 <textarea name="body_html" value={formData.body_html} onChange={handleChange}
-                  rows={12} className={textareaCls}
+                  rows={8} className={textareaCls}
                   placeholder={`<p>Dear {{vendor_name}},</p>\n<p>Please find attached our Request for Quotation {{rfq_number}}.</p>\n<p>{{product_table}}</p>\n<p>Best regards,<br/>{{company_name}}</p>`} />
               </div>
             </div>
 
             {/* PDF Template */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+              <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/60">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">PDF Template</h3>
               </div>
-              <div className="p-5 space-y-4">
+              <div className="p-4 space-y-3">
                 <div>
                   <label className={labelCls}>PDF Header HTML</label>
                   <textarea name="pdf_header_html" value={formData.pdf_header_html} onChange={handleChange}
@@ -197,13 +197,13 @@ export default function EmailTemplateForm() {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => navigate(-1)}
-                className="px-5 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+                className="px-4 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
                 Cancel
               </button>
               <button type="submit" disabled={isLoading}
-                className="px-6 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 transition shadow-sm">
+                className="px-5 py-2 bg-primary-600 text-white rounded-lg text-xs font-medium hover:bg-primary-700 disabled:opacity-50 transition shadow-sm">
                 {isLoading ? 'Saving...' : isEdit ? 'Save Changes' : 'Save Template'}
               </button>
             </div>
