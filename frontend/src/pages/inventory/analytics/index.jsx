@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import {
   BarChart3, Package, AlertTriangle, Loader2,
   TrendingUp, ArrowRightLeft, Clock, ClipboardCheck, Box, Truck,
-  ChevronLeft, ChevronRight, ChevronDown,
+  ChevronLeft, ChevronRight, ChevronDown, X, Building2, Check,
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
-import MainLayout from '../../../components/layout/MainLayout';
-import PageHeader from '../../../components/common/PageHeader';
+import TopNav from '../../../components/layout/TopNav.jsx';
+import { useNavLayout } from '../../../hooks/useNavLayout.js';
 import apiClient from '../../../utils/api.js';
 import useLookup from '../../../hooks/useLookup.js';
 import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
@@ -224,20 +225,37 @@ function SidebarNav({ activeSection, selectSection }) {
 
 export default function InventoryAnalytics() {
   const navigate = useNavigate();
-  const { company: globalCompany } = useGlobalCompany();
+  const { company, companies, setCompany } = useGlobalCompany();
+  const { layout: navLayout } = useNavLayout();
+  const isSidebar = navLayout === 'sidebar';
   const { options: warehouseOptions } = useLookup(
-    globalCompany ? `/api/warehouses/?company=${globalCompany}` : '/api/warehouses/',
+    company ? `/api/warehouses/?company=${company}` : '/api/warehouses/',
   );
 
   const [activeSection, setActiveSection] = useState('overview');
-  const [companyId, setCompanyId] = useState(globalCompany || '');
+  const [companyId, setCompanyId] = useState(company || '');
   const [warehouseId, setWarehouseId] = useState('');
   const [category, setCategory] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
 
-  useEffect(() => { if (globalCompany) setCompanyId(globalCompany); }, [globalCompany]);
+  const goBack = useCallback(() => { navigate(-1); }, [navigate]);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') goBack(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goBack]);
+
+  useEffect(() => { if (company) setCompanyId(company); }, [company]);
+
+  const co = useMemo(
+    () => (companies || []).find(c => String(c.id) === String(company)) || null,
+    [companies, company],
+  );
+  const companyName = co ? (co.legal_name || co.trade_name || co.company_code || 'Company') : 'All Companies';
+  const initials = (companyName || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 
   useEffect(() => {
     let cancelled = false;
@@ -291,22 +309,66 @@ export default function InventoryAnalytics() {
   const recentTransfers = data?.recent_transfers || [];
 
   const sectionTitle = SECTION_TITLES[activeSection] || 'Overview';
+  const activeGroupTitle = NAV_GROUPS.find(g => g.items.some(i => i.id === activeSection))?.title;
+  const selectSection = useCallback((id) => { setActiveSection(id); }, []);
 
-  return (
-    <MainLayout>
-      <PageHeader
-        title="Inventory Analytics"
-        subtitle="Stock overview, consumption trends and warehouse movements"
-      />
+  return createPortal(
+    <div className="fixed inset-0 z-[60] bg-slate-50 flex flex-col text-[13px] leading-relaxed">
+      {/* ── TopNav for top-nav mode ── */}
+      {!isSidebar && <TopNav />}
 
-      {/* ── Workspace shell: sidebar + content ── */}
-      <div className="flex flex-1 min-h-0 -mx-4 sm:-mx-6 border-t border-slate-200" style={{ minHeight: 'calc(100vh - 140px)' }}>
-        <SidebarNav activeSection={activeSection} selectSection={setActiveSection} />
+      {/* ── Workspace top bar ── */}
+      <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
+        {/* Company switcher */}
+        <div className="relative flex-1 min-w-0">
+          <button type="button" onClick={() => setCompanyMenuOpen(o => !o)}
+            className="flex items-center gap-2.5 max-w-full rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-primary-50/70 transition">
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-violet-500 text-white flex items-center justify-center font-extrabold text-[13px] flex-shrink-0">{initials}</div>
+            <div className="min-w-0 text-left">
+              <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1">
+                {companyName}
+                <ChevronDown size={13} className={`text-slate-400 transition-transform ${companyMenuOpen ? 'rotate-180' : ''}`} />
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">Inventory workspace</div>
+            </div>
+          </button>
+          {companyMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-[60]" onClick={() => setCompanyMenuOpen(false)} />
+              <div className="absolute left-0 top-full mt-1.5 z-[61] w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5">
+                <div className="px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Building2 size={11} /> Company</div>
+                {[{ id: '', legal_name: 'All Companies', trade_name: '' }, ...(companies || [])].map((c) => {
+                  const cid = String(c.id || '');
+                  const isActive = cid === String(company || '');
+                  const nm = c.legal_name || c.trade_name || c.company_code || 'Company';
+                  return (
+                    <button key={cid || 'all'} type="button"
+                      onClick={() => { setCompany(cid); setCompanyMenuOpen(false); }}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] text-left hover:bg-primary-50 ${isActive ? 'text-primary-700 font-semibold bg-primary-50/60' : 'text-slate-700'}`}>
+                      <span className="truncate">{nm}</span>
+                      {isActive && <Check size={14} className="text-primary-600 flex-shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+        {isSidebar && <NavLayoutSwitcher className="hidden sm:inline-flex" />}
+        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
+      </div>
+
+      {/* ── Sidebar + content ── */}
+      <div className="flex flex-1 min-h-0">
+        {isSidebar && (
+          <SidebarNav activeSection={activeSection} selectSection={selectSection} />
+        )}
 
         {/* ── Content area ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
           {/* Content header: section title + filters */}
-          <div className="px-4 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
+          <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 flex-shrink-0">
             <h2 className="text-base font-bold text-slate-900 shrink-0">{sectionTitle}</h2>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               <select value={warehouseId} onChange={e => setWarehouseId(e.target.value)} className={selectCls}>
@@ -679,6 +741,7 @@ export default function InventoryAnalytics() {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </div>,
+    document.body,
   );
 }
