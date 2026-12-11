@@ -237,6 +237,7 @@ export const NAV_SECTIONS = [
       // (Movement Requests → Transfers / Shifting) ported from production.
       // Production Stock/Entries, Wages, Job Work, Returns, Adjustments remain
       // removed — their backends aren't ported (they 404'd).
+      { name: 'Analytics', path: '/inventory/analytics', module: 'Inventory Analytics', icon: BarChart3 },
       { name: 'Stock', path: '/purchase/stock', module: 'Stock', icon: Box },
       { name: 'Stock Declarations', path: '/inventory/stock-declarations', module: 'Stock Declaration', icon: ClipboardCheck },
       { name: 'Movement Requests', path: '/inventory/stock-movement', module: 'Stock Movement Request', icon: ArrowRightLeft },
@@ -317,6 +318,7 @@ export const NAV_SECTIONS = [
       { name: 'Roles', path: '/admin/roles', module: 'Role Management', icon: Shield },
       { name: 'Permissions', path: '/admin/permissions', module: 'Permission Management', icon: Shield },
       { name: 'Audit Logs', path: '/admin/audit-logs', module: 'Audit Log', icon: BookOpen },
+      { name: 'Email Templates', path: '/admin/email-templates', module: 'Email Template', icon: Mail },
     ],
   },
   {

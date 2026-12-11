@@ -349,6 +349,8 @@ const LabJobNew = lazy(() => import('./pages/quality/lab-jobs/new.jsx'));
 const QCReportNew = lazy(() => import('./pages/quality/reports/new.jsx'));
 const CounterSampleNew = lazy(() => import('./pages/quality/counter-samples/new.jsx'));
 
+// Inventory - Analytics
+const InventoryAnalytics = lazy(() => import('./pages/inventory/analytics/index.jsx'));
 // Inventory - List
 const StockLedger = lazy(() => import('./pages/inventory/stock-ledger/index.jsx'));
 const StockLedgerWarehouseDetail = lazy(() => import('./pages/inventory/stock-ledger/[warehouseId].jsx'));
@@ -868,6 +870,7 @@ function App() {
           <Route path="/quality/counter-samples/new" element={<ProtectedRoute module="Counter Sample" action="create"><CounterSampleNew /></ProtectedRoute>} />
 
           {/* ========== INVENTORY ========== */}
+          <Route path="/inventory/analytics" element={<ProtectedRoute module="Inventory Analytics"><InventoryAnalytics /></ProtectedRoute>} />
           <Route path="/inventory/stock-ledger" element={<ProtectedRoute module="Inventory Ledger"><StockLedger /></ProtectedRoute>} />
           {/* The product-transactions page reads ?warehouse= and
               ?product= from the query string. It MUST be registered

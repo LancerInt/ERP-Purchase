@@ -16,6 +16,7 @@ from core.views import (
     CompanyViewSet, WarehouseViewSet, GodownViewSet,
     RoleDefinitionViewSet, StakeholderUserViewSet, AppSettingsView,
 )
+from inventory.analytics_views import InventoryAnalyticsView
 from master.views import (
     ProductViewSet, ServiceCatalogueViewSet, VendorViewSet, CustomerViewSet,
     TransporterViewSet, PriceListViewSet, TaxMasterViewSet,
@@ -215,6 +216,9 @@ urlpatterns = [
     # Stock on-hand (derived from purchase receipts)
     path('api/purchase/stock/', StockView.as_view(), name='purchase-stock'),
     path('api/purchase/stock/<uuid:product_id>/', StockProductView.as_view(), name='purchase-stock-product'),
+    # Inventory analytics
+    path('api/inventory/analytics/', InventoryAnalyticsView.as_view(), name='inventory-analytics'),
+
     # GST 2B reconciliation (upload GSTR-2B, match against purchase bills)
     path('api/purchase/gst2b/upload/', Gst2BUploadView.as_view(), name='gst2b-upload'),
     path('api/purchase/gst2b/', Gst2BListView.as_view(), name='gst2b-list'),
