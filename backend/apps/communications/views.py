@@ -11,31 +11,138 @@ from .models import EmailTemplate, EmailLog
 from .serializers import EmailTemplateSerializer, EmailLogSerializer
 
 
+def _fmt_addr(addr):
+    if not addr:
+        return ''
+    if isinstance(addr, str):
+        return addr.strip()
+    if isinstance(addr, list):
+        return ', '.join(str(a).strip() for a in addr if str(a).strip())
+    if isinstance(addr, dict):
+        parts = []
+        for k in ('street', 'line1', 'address_line', 'raw_address', 'line',
+                  'city', 'district', 'state', 'pincode', 'postal_code', 'pin', 'country'):
+            v = addr.get(k, '')
+            if v:
+                parts.append(str(v).strip())
+        return ', '.join(parts) if parts else str(addr)
+    return str(addr)
+
+
 class EmailTemplateViewSet(viewsets.ModelViewSet):
-    queryset = EmailTemplate.objects.filter(is_active=True)
     serializer_class = EmailTemplateSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = EmailTemplate.objects.filter(is_active=True)
+        ttype = self.request.query_params.get('type')
+        if ttype:
+            qs = qs.filter(Q(template_type=ttype) | Q(template_type='general'))
+        return qs
 
     @action(detail=True, methods=['post'])
     def preview(self, request, pk=None):
         template = self.get_object()
-        context = {
-            'company_name': request.data.get('company_name', 'SS Biochem India Pvt Ltd'),
-            'company_address': request.data.get('company_address', 'Salem, Tamil Nadu'),
-            'vendor_name': request.data.get('vendor_name', 'Sample Vendor'),
-            'vendor_email': request.data.get('vendor_email', 'vendor@example.com'),
-            'rfq_number': request.data.get('rfq_number', 'RFQ-2026-0001'),
-            'date': request.data.get('date', datetime.date.today().strftime('%d-%b-%Y')),
-            'notes': request.data.get('notes', ''),
-            'product_table': request.data.get('product_table', '<table><tr><th>Product</th><th>Qty</th><th>UOM</th></tr><tr><td>Sample Product</td><td>100</td><td>KG</td></tr></table>'),
-        }
+        context = self._build_preview_context(request)
         html = template.body_html
         for key, val in context.items():
             html = html.replace('{{' + key + '}}', str(val))
         subject = template.subject
         for key, val in context.items():
             subject = subject.replace('{{' + key + '}}', str(val))
-        return Response({'subject': subject, 'body_html': html})
+        return Response({
+            'subject': subject,
+            'body_html': html,
+            'context_data': context,
+        })
+
+    @staticmethod
+    def _build_preview_context(request):
+        rfq_id = request.data.get('rfq_id')
+        vendor_id = request.data.get('vendor_id')
+        product_ids = request.data.get('product_ids') or []
+
+        company = None
+        rfq = None
+        vendor = None
+
+        if rfq_id:
+            from purchase.models import RFQHeader
+            try:
+                rfq = RFQHeader.objects.select_related().get(pk=rfq_id)
+                for pr in rfq.linked_prs.select_related('company').all():
+                    if pr.company_id:
+                        company = pr.company
+                        break
+                if not company:
+                    for pr in rfq.linked_prs.select_related('warehouse__company').all():
+                        wh = getattr(pr, 'warehouse', None)
+                        if wh and getattr(wh, 'company_id', None):
+                            company = wh.company
+                            break
+            except RFQHeader.DoesNotExist:
+                pass
+
+        if vendor_id:
+            from master.models import Vendor
+            try:
+                vendor = Vendor.objects.get(pk=vendor_id)
+            except Vendor.DoesNotExist:
+                pass
+
+        product_table = ''
+        if rfq:
+            product_id_strs = [str(x) for x in product_ids] if product_ids else []
+            lines = []
+            for pr in rfq.linked_prs.prefetch_related('lines__product_service', 'lines__service_catalogue').all():
+                for ln in pr.lines.all():
+                    if ln.allow_rfq_skip:
+                        continue
+                    if product_id_strs:
+                        if ln.product_service_id and str(ln.product_service_id) not in product_id_strs:
+                            continue
+                        if ln.service_catalogue_id and f'SERVICE:{ln.service_catalogue_id}' not in product_id_strs:
+                            continue
+                    ps = ln.product_service
+                    sc = getattr(ln, 'service_catalogue', None)
+                    name = ''
+                    if ps:
+                        name = getattr(ps, 'product_name', '') or getattr(ps, 'name', '') or ''
+                    elif sc:
+                        name = getattr(sc, 'name', '') or ''
+                    else:
+                        name = ln.description_override or ''
+                    lines.append({
+                        'name': name,
+                        'qty': ln.quantity_requested or 0,
+                        'uom': ln.uom or '',
+                    })
+            if lines:
+                rows = ''.join(
+                    f'<tr><td>{l["name"]}</td><td>{l["qty"]}</td><td>{l["uom"]}</td></tr>'
+                    for l in lines
+                )
+                product_table = (
+                    '<table><tr><th>Product</th><th>Qty</th><th>UOM</th></tr>'
+                    + rows + '</table>'
+                )
+
+        from communications.services import get_mailer
+        company_code = getattr(company, 'company_code', None)
+        purchase_email = get_mailer('purchase', company_code)[0] if company_code else ''
+
+        return {
+            'company_name': (getattr(company, 'legal_name', '') or '') if company else request.data.get('company_name', ''),
+            'company_address': _fmt_addr(getattr(company, 'registered_address', None)) if company else request.data.get('company_address', ''),
+            'company_email': (getattr(company, 'contact_email', '') or purchase_email) if company else '',
+            'company_phone': (getattr(company, 'contact_phone', '') or '') if company else '',
+            'vendor_name': (vendor.vendor_name if vendor else request.data.get('vendor_name', '')),
+            'vendor_email': (vendor.contact_email if vendor else request.data.get('vendor_email', '')),
+            'rfq_number': (rfq.rfq_no if rfq else request.data.get('rfq_number', '')),
+            'date': request.data.get('date', datetime.date.today().strftime('%d-%b-%Y')),
+            'notes': request.data.get('notes', ''),
+            'product_table': product_table or request.data.get('product_table', ''),
+        }
 
 
 class EmailLogViewSet(viewsets.ReadOnlyModelViewSet):
@@ -110,17 +217,76 @@ def send_rfq_emails(request):
     except EmailTemplate.DoesNotExist:
         return Response({'error': 'Template not found'}, status=status.HTTP_404_NOT_FOUND)
 
+    # Resolve company from linked PRs
+    company = None
+    for pr in rfq.linked_prs.select_related('company').all():
+        if pr.company_id:
+            company = pr.company
+            break
+    if not company:
+        for pr in rfq.linked_prs.select_related('warehouse__company').all():
+            wh = getattr(pr, 'warehouse', None)
+            if wh and getattr(wh, 'company_id', None):
+                company = wh.company
+                break
+
+    company_name = (getattr(company, 'legal_name', '') or '') if company else ''
+    company_address = _fmt_addr(getattr(company, 'registered_address', None)) if company else ''
+    company_email = (getattr(company, 'contact_email', '') or '') if company else ''
+    company_phone = (getattr(company, 'contact_phone', '') or '') if company else ''
+
+    # Build product table
+    vendor_products_map = request.data.get('vendor_products') or {}
+
     vendors = Vendor.objects.filter(pk__in=vendor_ids)
     sent = []
     for vendor in vendors:
+        # Build per-vendor product table
+        v_product_ids = vendor_products_map.get(str(vendor.id), [])
+        v_pid_strs = [str(x) for x in v_product_ids] if v_product_ids else []
+        lines = []
+        for pr in rfq.linked_prs.prefetch_related('lines__product_service', 'lines__service_catalogue').all():
+            for ln in pr.lines.all():
+                if ln.allow_rfq_skip:
+                    continue
+                if v_pid_strs:
+                    if ln.product_service_id and str(ln.product_service_id) not in v_pid_strs:
+                        continue
+                    if ln.service_catalogue_id and f'SERVICE:{ln.service_catalogue_id}' not in v_pid_strs:
+                        continue
+                ps = ln.product_service
+                sc = getattr(ln, 'service_catalogue', None)
+                name = ''
+                if ps:
+                    name = getattr(ps, 'product_name', '') or getattr(ps, 'name', '') or ''
+                elif sc:
+                    name = getattr(sc, 'name', '') or ''
+                else:
+                    name = ln.description_override or ''
+                lines.append({
+                    'name': name,
+                    'qty': ln.quantity_requested or 0,
+                    'uom': ln.uom or '',
+                })
+        product_table = ''
+        if lines:
+            rows = ''.join(
+                f'<tr><td>{l["name"]}</td><td>{l["qty"]}</td><td>{l["uom"]}</td></tr>'
+                for l in lines
+            )
+            product_table = '<table><tr><th>Product</th><th>Qty</th><th>UOM</th></tr>' + rows + '</table>'
+
         context = {
-            'company_name': rfq.company_name if hasattr(rfq, 'company_name') else '',
+            'company_name': company_name,
+            'company_address': company_address,
+            'company_email': company_email,
+            'company_phone': company_phone,
             'vendor_name': vendor.vendor_name,
             'vendor_email': vendor.contact_email,
             'rfq_number': rfq.rfq_no,
             'date': timezone.now().strftime('%d-%b-%Y'),
             'notes': '',
-            'product_table': '',
+            'product_table': product_table,
         }
         subject = template.subject
         body = template.body_html

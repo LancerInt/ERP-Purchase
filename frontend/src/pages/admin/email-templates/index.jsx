@@ -34,8 +34,19 @@ export default function EmailTemplateList() {
     }
   };
 
+  const TYPE_LABELS = { rfq: 'RFQ', po: 'Purchase Order', general: 'General' };
   const columns = [
     { key: 'name', label: 'Name', sortable: true },
+    {
+      key: 'template_type',
+      label: 'Type',
+      sortable: true,
+      render: (value) => (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+          {TYPE_LABELS[value] || value || 'General'}
+        </span>
+      ),
+    },
     { key: 'subject', label: 'Subject', sortable: true },
     {
       key: 'is_default',
@@ -102,6 +113,7 @@ export default function EmailTemplateList() {
             ? { label: 'Default', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
             : null,
           fields: (row) => [
+            { label: 'Type', value: TYPE_LABELS[row.template_type] || row.template_type || 'General' },
             { label: 'Created', value: row.created_at ? formatDate(row.created_at) : '-' },
           ],
           actions: (row) => [

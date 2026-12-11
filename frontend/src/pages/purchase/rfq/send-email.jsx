@@ -322,7 +322,7 @@ export default function SendRFQEmail() {
         const [rfqRes, vendorsRes, templatesRes, logsRes, autoVendorsRes, productsRes, routingRes] = await Promise.allSettled([
           apiClient.get(`/api/purchase/rfq/${id}/`),
           apiClient.get('/api/vendors/', { params: { page_size: 500 } }),
-          apiClient.get('/api/communications/templates/'),
+          apiClient.get('/api/communications/templates/', { params: { type: 'rfq' } }),
           apiClient.get(`/api/communications/email-logs/?rfq=${id}`),
           apiClient.get(`/api/purchase/rfq/${id}/vendors/`),
           apiClient.get(`/api/purchase/rfq/${id}/products/`),
@@ -363,10 +363,10 @@ export default function SendRFQEmail() {
         if (templatesRes.status === 'fulfilled') {
           const templateData = templatesRes.value.data?.results || templatesRes.value.data || [];
           setTemplates(templateData);
-          // Auto-select default template
+          const rfqTpl = templateData.find(t => t.template_type === 'rfq');
           const defaultTpl = templateData.find(t => t.is_default);
-          if (defaultTpl) setSelectedTemplate(defaultTpl.id);
-          else if (templateData.length > 0) setSelectedTemplate(templateData[0].id);
+          const chosen = rfqTpl || defaultTpl || templateData[0];
+          if (chosen) setSelectedTemplate(chosen.id);
         }
 
         if (logsRes.status === 'fulfilled') {

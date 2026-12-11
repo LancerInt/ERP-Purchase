@@ -3639,7 +3639,7 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         from communications.services import PDFGenerator
 
         po = self.get_object()
-        template = (EmailTemplate.objects.filter(name__iregex=r'purchase\s*order').first()
+        template = (EmailTemplate.objects.filter(template_type='po').first()
                     or EmailTemplate.objects.filter(is_default=True).first()
                     or EmailTemplate.objects.first())
         if not template:

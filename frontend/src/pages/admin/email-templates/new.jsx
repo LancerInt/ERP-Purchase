@@ -31,6 +31,7 @@ export default function EmailTemplateForm() {
   const [isFetching, setIsFetching] = useState(isEdit);
   const [formData, setFormData] = useState({
     name: '',
+    template_type: 'general',
     subject: '',
     body_html: '',
     pdf_header_html: '',
@@ -46,6 +47,7 @@ export default function EmailTemplateForm() {
         const t = res.data;
         setFormData({
           name: t.name || '',
+          template_type: t.template_type || 'general',
           subject: t.subject || '',
           body_html: t.body_html || '',
           pdf_header_html: t.pdf_header_html || '',
@@ -130,13 +132,24 @@ export default function EmailTemplateForm() {
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Basic Information</h3>
               </div>
               <div className="p-4 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className={labelCls}>
                       Template Name <span className="text-red-500">*</span>
                     </label>
                     <input type="text" name="name" value={formData.name} onChange={handleChange}
                       required className={inputCls} placeholder="e.g., Standard RFQ Email" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>
+                      Template Type <span className="text-red-500">*</span>
+                    </label>
+                    <select name="template_type" value={formData.template_type} onChange={handleChange}
+                      required className={inputCls}>
+                      <option value="general">General</option>
+                      <option value="rfq">RFQ</option>
+                      <option value="po">Purchase Order</option>
+                    </select>
                   </div>
                   <div>
                     <label className={labelCls}>Email Subject</label>

@@ -3,7 +3,17 @@ from common.models import BaseModel
 
 
 class EmailTemplate(BaseModel):
+    TEMPLATE_TYPE_CHOICES = [
+        ('rfq', 'RFQ'),
+        ('po', 'Purchase Order'),
+        ('general', 'General'),
+    ]
+
     name = models.CharField(max_length=255)
+    template_type = models.CharField(
+        max_length=20, choices=TEMPLATE_TYPE_CHOICES,
+        default='general', db_index=True,
+    )
     subject = models.CharField(max_length=500, blank=True, default='')
     body_html = models.TextField(blank=True, default='')
     pdf_header_html = models.TextField(blank=True, default='')

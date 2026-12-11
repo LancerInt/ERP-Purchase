@@ -50,7 +50,7 @@ export default function SendPOEmail() {
       try {
         const [poRes, templatesRes, logsRes] = await Promise.allSettled([
           apiClient.get(`/api/purchase/orders/${id}/`),
-          apiClient.get('/api/communications/templates/'),
+          apiClient.get('/api/communications/templates/', { params: { type: 'po' } }),
           apiClient.get(`/api/communications/email-logs/?po=${id}`),
         ]);
         if (poRes.status === 'fulfilled') setPo(poRes.value.data);
@@ -59,11 +59,7 @@ export default function SendPOEmail() {
         if (templatesRes.status === 'fulfilled') {
           const tplData = templatesRes.value.data?.results || templatesRes.value.data || [];
           setTemplates(tplData);
-          // Default to the Purchase Order template on THIS page — it's a PO
-          // send screen, so the PO template should win over any globally-
-          // marked default (e.g. the RFQ/quote template). Fall back to the
-          // flagged default, then the first template.
-          const poTpl = tplData.find(t => /purchase\s*order/i.test(t.name || ''));
+          const poTpl = tplData.find(t => t.template_type === 'po');
           const def = tplData.find(t => t.is_default);
           const chosen = poTpl || def || tplData[0];
           if (chosen) setSelectedTemplate(chosen.id);

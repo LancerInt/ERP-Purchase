@@ -6,7 +6,7 @@ class EmailTemplateSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmailTemplate
         fields = [
-            'id', 'name', 'subject', 'body_html',
+            'id', 'name', 'template_type', 'subject', 'body_html',
             'pdf_header_html', 'pdf_body_html', 'pdf_footer_html',
             'is_default', 'is_active',
             'created_at', 'updated_at',
