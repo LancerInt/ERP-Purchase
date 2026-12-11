@@ -15,7 +15,13 @@ const PLACEHOLDERS = [
   { tag: '{{product_table}}', desc: 'Product details table (HTML)' },
   { tag: '{{date}}', desc: 'Current date' },
   { tag: '{{notes}}', desc: 'RFQ notes / remarks' },
+  { tag: '{{po_number}}', desc: 'Purchase order number' },
+  { tag: '{{quote_no}}', desc: 'Sales quotation number' },
 ];
+
+const inputCls = 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300';
+const textareaCls = 'w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm font-mono leading-relaxed focus:ring-2 focus:ring-primary-400/40 focus:border-primary-400 transition placeholder:text-slate-300 resize-y';
+const labelCls = 'block text-xs font-medium text-slate-600 mb-1.5';
 
 export default function EmailTemplateForm() {
   const { id } = useParams();
@@ -33,7 +39,6 @@ export default function EmailTemplateForm() {
     is_default: false,
   });
 
-  // Fetch existing template data in edit mode
   useEffect(() => {
     if (!isEdit) return;
     apiClient.get(`/api/communications/templates/${id}/`)
@@ -84,7 +89,6 @@ export default function EmailTemplateForm() {
   };
 
   const insertPlaceholder = (tag) => {
-    // Copy to clipboard for easy pasting
     navigator.clipboard?.writeText(tag).then(() => {
       toast.success(`Copied ${tag} to clipboard`);
     }).catch(() => {
@@ -107,6 +111,7 @@ export default function EmailTemplateForm() {
       <PageHeader
         title={isEdit ? `Edit Template: ${formData.name}` : 'Create Email Template'}
         subtitle={isEdit ? 'Update email template details' : 'Add a new email template for RFQ communications'}
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Email Templates', href: '/admin/email-templates' },
@@ -114,158 +119,108 @@ export default function EmailTemplateForm() {
         ]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-x-2 gap-y-1 sm:gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Main Form */}
-        <div className="col-span-2 lg:col-span-3">
-          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-            <form onSubmit={handleSubmit} className="divide-y divide-slate-100 compact-sections">
-              {/* Basic Information */}
-              <div>
-                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Basic Information</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-x-2 gap-y-1">
-                  <div className="col-span-1">
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
+        <div className="lg:col-span-3">
+          <form onSubmit={handleSubmit} className="space-y-5">
+
+            {/* Basic Information */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Basic Information</h3>
+              </div>
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={labelCls}>
                       Template Name <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      required
-                      className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                      placeholder="e.g., Standard RFQ Email"
-                    />
+                    <input type="text" name="name" value={formData.name} onChange={handleChange}
+                      required className={inputCls} placeholder="e.g., Standard RFQ Email" />
                   </div>
-                  <div className="col-span-1">
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
-                      Email Subject
-                    </label>
-                    <input
-                      type="text"
-                      name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                      placeholder="e.g., Request for Quotation - {{rfq_number}} from {{company_name}}"
-                    />
-                    <p className="mt-1 text-xs text-slate-500">
+                  <div>
+                    <label className={labelCls}>Email Subject</label>
+                    <input type="text" name="subject" value={formData.subject} onChange={handleChange}
+                      className={inputCls}
+                      placeholder="e.g., Request for Quotation - {{rfq_number}} from {{company_name}}" />
+                    <p className="mt-1.5 text-[11px] text-slate-400">
                       Use placeholders like {'{{rfq_number}}'} or {'{{company_name}}'} in the subject line.
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      name="is_default"
-                      checked={formData.is_default}
-                      onChange={handleChange}
-                      className="rounded border-slate-200 text-primary-600 focus:ring-primary-500"
-                    />
-                    <label className="text-xs text-slate-600">Set as Default Template</label>
-                  </div>
                 </div>
+                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" name="is_default" checked={formData.is_default} onChange={handleChange}
+                    className="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+                  <span className="text-sm text-slate-600">Set as Default Template</span>
+                </label>
               </div>
+            </div>
 
-              {/* Email Body */}
-              <div>
-                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Email Body</h3>
+            {/* Email Body */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Email Body</h3>
+              </div>
+              <div className="p-5">
+                <label className={labelCls}>Email Body (HTML supported)</label>
+                <textarea name="body_html" value={formData.body_html} onChange={handleChange}
+                  rows={12} className={textareaCls}
+                  placeholder={`<p>Dear {{vendor_name}},</p>\n<p>Please find attached our Request for Quotation {{rfq_number}}.</p>\n<p>{{product_table}}</p>\n<p>Best regards,<br/>{{company_name}}</p>`} />
+              </div>
+            </div>
+
+            {/* PDF Template */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">PDF Template</h3>
+              </div>
+              <div className="p-5 space-y-4">
                 <div>
-                  <label className="block text-[10px] font-medium text-slate-500 mb-0">
-                    Email Body (HTML supported)
-                  </label>
-                  <textarea
-                    name="body_html"
-                    value={formData.body_html}
-                    onChange={handleChange}
-                    rows={10}
-                    className="w-full px-2 py-1 border border-slate-200 rounded text-sm font-mono focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                    placeholder={`<p>Dear {{vendor_name}},</p>\n<p>Please find attached our Request for Quotation {{rfq_number}}.</p>\n<p>{{product_table}}</p>\n<p>Best regards,<br/>{{company_name}}</p>`}
-                  />
+                  <label className={labelCls}>PDF Header HTML</label>
+                  <textarea name="pdf_header_html" value={formData.pdf_header_html} onChange={handleChange}
+                    rows={3} className={textareaCls}
+                    placeholder="<div style='text-align:center;'><h1>{{company_name}}</h1><p>{{company_address}}</p></div>" />
+                </div>
+                <div>
+                  <label className={labelCls}>PDF Body HTML</label>
+                  <textarea name="pdf_body_html" value={formData.pdf_body_html} onChange={handleChange}
+                    rows={6} className={textareaCls}
+                    placeholder="<h2>Request for Quotation: {{rfq_number}}</h2><p>Date: {{date}}</p><p>To: {{vendor_name}}</p>{{product_table}}" />
+                </div>
+                <div>
+                  <label className={labelCls}>PDF Footer HTML</label>
+                  <textarea name="pdf_footer_html" value={formData.pdf_footer_html} onChange={handleChange}
+                    rows={2} className={textareaCls}
+                    placeholder="<p style='text-align:center; font-size:10px;'>{{company_name}} | {{company_address}}</p>" />
                 </div>
               </div>
+            </div>
 
-              {/* PDF Template */}
-              <div>
-                <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">PDF Template</h3>
-                <div className="divide-y divide-slate-100 compact-sections">
-                  <div>
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
-                      PDF Header HTML
-                    </label>
-                    <textarea
-                      name="pdf_header_html"
-                      value={formData.pdf_header_html}
-                      onChange={handleChange}
-                     
-                      className="w-full px-2 py-1 border border-slate-200 rounded text-sm font-mono focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                      placeholder="<div style='text-align:center;'><h1>{{company_name}}</h1><p>{{company_address}}</p></div>"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
-                      PDF Body HTML
-                    </label>
-                    <textarea
-                      name="pdf_body_html"
-                      value={formData.pdf_body_html}
-                      onChange={handleChange}
-                      rows={6}
-                      className="w-full px-2 py-1 border border-slate-200 rounded text-sm font-mono focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                      placeholder="<h2>Request for Quotation: {{rfq_number}}</h2><p>Date: {{date}}</p><p>To: {{vendor_name}}</p>{{product_table}}"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0">
-                      PDF Footer HTML
-                    </label>
-                    <textarea
-                      name="pdf_footer_html"
-                      value={formData.pdf_footer_html}
-                      onChange={handleChange}
-                     
-                      className="w-full px-2 py-1 border border-slate-200 rounded text-sm font-mono focus:ring-1 focus:ring-primary-400 focus:border-primary-400"
-                      placeholder="<p style='text-align:center; font-size:10px;'>{{company_name}} | {{company_address}}</p>"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => navigate(-1)}
-                  className="px-4 sm:px-5 py-2 border border-slate-200 rounded text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-4 sm:px-5 py-2 bg-primary-600 text-white rounded text-xs font-medium hover:bg-primary-700 disabled:opacity-50"
-                >
-                  {isLoading ? 'Saving...' : isEdit ? 'Save Changes' : 'Save'}
-                </button>
-              </div>
-            </form>
-          </div>
+            {/* Actions */}
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
+              <button type="button" onClick={() => navigate(-1)}
+                className="px-5 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+                Cancel
+              </button>
+              <button type="submit" disabled={isLoading}
+                className="px-6 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 transition shadow-sm">
+                {isLoading ? 'Saving...' : isEdit ? 'Save Changes' : 'Save Template'}
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Placeholder Sidebar */}
         <div className="lg:col-span-1">
-          <div className="bg-white rounded-lg border border-slate-200 p-4 sticky top-4">
-            <h3 className="text-sm font-semibold text-slate-800 mb-1 pb-0.5 border-b">Available Placeholders</h3>
-            <p className="text-xs text-slate-500 mb-3">Click to copy a placeholder to your clipboard, then paste it into any field.</p>
-            <div className="space-y-2">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sticky top-4">
+            <h3 className="text-sm font-semibold text-slate-800 mb-1">Available Placeholders</h3>
+            <p className="text-xs text-slate-400 mb-3">Click to copy, then paste into any field.</p>
+            <div className="space-y-1.5">
               {PLACEHOLDERS.map(({ tag, desc }) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => insertPlaceholder(tag)}
-                  className="w-full text-left px-2 py-1 rounded-lg border border-slate-200 hover:border-primary-300 hover:bg-primary-50 transition group"
-                >
+                <button key={tag} type="button" onClick={() => insertPlaceholder(tag)}
+                  className="w-full text-left px-2.5 py-2 rounded-lg border border-slate-100 hover:border-primary-300 hover:bg-primary-50/60 transition group">
                   <code className="text-xs font-mono text-primary-700 group-hover:text-primary-800">{tag}</code>
-                  <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{desc}</p>
                 </button>
               ))}
             </div>
