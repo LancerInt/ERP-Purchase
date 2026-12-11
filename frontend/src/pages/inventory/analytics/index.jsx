@@ -10,8 +10,6 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
-import TopNav from '../../../components/layout/TopNav.jsx';
-import { useNavLayout } from '../../../hooks/useNavLayout.js';
 import apiClient from '../../../utils/api.js';
 import useLookup from '../../../hooks/useLookup.js';
 import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
@@ -226,8 +224,7 @@ function SidebarNav({ activeSection, selectSection }) {
 export default function InventoryAnalytics() {
   const navigate = useNavigate();
   const { company, companies, setCompany } = useGlobalCompany();
-  const { layout: navLayout } = useNavLayout();
-  const isSidebar = navLayout === 'sidebar';
+  // Always use sidebar mode for this workspace (matches Purchase workspace when in sidebar layout)
   const { options: warehouseOptions } = useLookup(
     company ? `/api/warehouses/?company=${company}` : '/api/warehouses/',
   );
@@ -314,9 +311,6 @@ export default function InventoryAnalytics() {
 
   return createPortal(
     <div className="fixed inset-0 z-[60] bg-slate-50 flex flex-col text-[13px] leading-relaxed">
-      {/* ── TopNav for top-nav mode ── */}
-      {!isSidebar && <TopNav />}
-
       {/* ── Workspace top bar ── */}
       <div className="relative z-50 flex items-center gap-2.5 px-4 py-2 bg-white border-b-2 border-slate-200 flex-shrink-0">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-primary-600 transition"><ChevronLeft size={18} /></button>
@@ -355,15 +349,13 @@ export default function InventoryAnalytics() {
             </>
           )}
         </div>
-        {isSidebar && <NavLayoutSwitcher className="hidden sm:inline-flex" />}
+        <NavLayoutSwitcher className="hidden sm:inline-flex" />
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-primary-50 text-slate-400 hover:text-slate-600 transition"><X size={16} /></button>
       </div>
 
       {/* ── Sidebar + content ── */}
       <div className="flex flex-1 min-h-0">
-        {isSidebar && (
-          <SidebarNav activeSection={activeSection} selectSection={selectSection} />
-        )}
+        <SidebarNav activeSection={activeSection} selectSection={selectSection} />
 
         {/* ── Content area ── */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
