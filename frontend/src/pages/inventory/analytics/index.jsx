@@ -8,7 +8,6 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
-import CustomSelect from '@/components/ui/CustomSelect';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import apiClient from '../../../utils/api.js';
@@ -198,42 +197,52 @@ export default function InventoryAnalytics() {
         subtitle="Stock overview, consumption trends and warehouse movements"
       />
 
-      {/* ── Filters ── */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        {companyButtons.map(c => {
-          const active = String(companyId) === String(c.value);
-          return (
-            <button key={c.value} type="button"
-              onClick={() => { setCompanyId(active ? '' : c.value); setWarehouseId(''); }}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${
-                active ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
-                       : 'bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:text-teal-600'}`}>
-              {shortName(c.label)}
+      {/* ── Filter bar (matches Purchase workspace content header) ── */}
+      <div className="bg-white rounded-lg border border-slate-200 shadow-sm mb-4">
+        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {/* Company toggles + tab selector on the left */}
+          <div className="flex items-center gap-2">
+            {companyButtons.map(c => {
+              const active = String(companyId) === String(c.value);
+              return (
+                <button key={c.value} type="button"
+                  onClick={() => { setCompanyId(active ? '' : c.value); setWarehouseId(''); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${
+                    active ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                           : 'bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:text-teal-600'}`}>
+                  {shortName(c.label)}
+                </button>
+              );
+            })}
+          </div>
+          {/* Filters on the right */}
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <select value={warehouseId} onChange={e => setWarehouseId(e.target.value)}
+              className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[160px] max-w-[46vw] sm:max-w-none">
+              <option value="">All Warehouses</option>
+              {warehouseOptions.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
+            </select>
+            <select value={category} onChange={e => setCategory(e.target.value)}
+              className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[150px] max-w-[46vw] sm:max-w-none">
+              {CATEGORY_OPTIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </div>
+        </div>
+        {/* Tab bar inside the card */}
+        <div className="flex gap-0 border-t border-slate-100 px-2">
+          {TABS.map(t => (
+            <button key={t.key} type="button" onClick={() => setTab(t.key)}
+              className={`px-4 py-2 text-xs font-medium border-b-2 -mb-[1px] transition whitespace-nowrap ${
+                tab === t.key
+                  ? 'border-teal-500 text-teal-600 font-semibold'
+                  : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+              {t.label}
+              {t.key === 'health' && lowStock.length > 0 && (
+                <span className="ml-1.5 text-[10px] text-red-500 font-semibold">{lowStock.length}</span>
+              )}
             </button>
-          );
-        })}
-        <CustomSelect value={warehouseId} onChange={setWarehouseId}
-          options={[{ value: '', label: 'All Warehouses' }, ...warehouseOptions]}
-          className="text-xs" style={{ maxWidth: 160 }} />
-        <CustomSelect value={category} onChange={setCategory}
-          options={CATEGORY_OPTIONS}
-          className="text-xs" style={{ maxWidth: 150 }} />
-      </div>
-
-      {/* ── Tab bar ── */}
-      <div className="flex gap-0 border-b border-slate-200 mb-4">
-        {TABS.map(t => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-xs font-medium border-b-2 -mb-[1px] transition whitespace-nowrap ${
-              tab === t.key
-                ? 'border-teal-500 text-teal-600 font-semibold'
-                : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
-            {t.label}
-            {t.key === 'health' && lowStock.length > 0 && (
-              <span className="ml-1.5 text-[10px] text-red-500 font-semibold">{lowStock.length}</span>
-            )}
-          </button>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* ── Loading / Error ── */}
