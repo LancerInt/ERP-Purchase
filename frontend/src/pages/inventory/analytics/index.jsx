@@ -841,6 +841,24 @@ export default function InventoryAnalytics() {
                         </ResponsiveContainer>
                       ) : <p className="text-center text-slate-400 text-xs pt-20">No warehouse data</p>}
                     </div>
+                    {whChart.length > 0 && (
+                      <div className="overflow-x-auto border-t border-slate-200">
+                        <table className="w-full">
+                          <thead><tr>
+                            <th className={TH}>Warehouse</th><th className={TH_R}>RM Qty</th><th className={TH_R}>PM Qty</th>
+                          </tr></thead>
+                          <tbody>
+                            {whChart.map((w, i) => (
+                              <tr key={i} className={trCls}>
+                                <td className={`${TD} font-semibold text-slate-800`}>{w.name}</td>
+                                <td className={TD_R}>{fmtQty(w.rm)}</td>
+                                <td className={TD_R}>{fmtQty(w.pm)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </SectionCard>
                 )}
 
@@ -865,6 +883,25 @@ export default function InventoryAnalytics() {
                         </ResponsiveContainer>
                       ) : <p className="text-center text-slate-400 text-xs pt-16">No product data</p>}
                     </div>
+                    {topProducts.length > 0 && (
+                      <div className="overflow-x-auto border-t border-slate-200">
+                        <table className="w-full">
+                          <thead><tr>
+                            <th className={TH}>Product</th><th className={TH_R}>On-Hand</th><th className={TH}>Category</th><th className={TH}>UOM</th>
+                          </tr></thead>
+                          <tbody>
+                            {topProducts.map((p, i) => (
+                              <tr key={i} className={trCls}>
+                                <td className={`${TD} font-semibold text-slate-800`}>{p.name}</td>
+                                <td className={TD_R}>{fmtQty(p.qty)}</td>
+                                <td className={TD}><CatChip cat={p.cat} /></td>
+                                <td className={TD}>{p.uom}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </SectionCard>
                 )}
 
@@ -986,6 +1023,24 @@ export default function InventoryAnalytics() {
                         </ResponsiveContainer>
                       ) : <p className="text-center text-slate-400 text-xs pt-20">No issue data</p>}
                     </div>
+                    {monthlyIssues.length > 0 && (
+                      <div className="overflow-x-auto border-t border-slate-200">
+                        <table className="w-full">
+                          <thead><tr>
+                            <th className={TH}>Month</th><th className={TH_R}>Issues</th><th className={TH_R}>Qty</th>
+                          </tr></thead>
+                          <tbody>
+                            {monthlyIssues.map((m, i) => (
+                              <tr key={i} className={trCls}>
+                                <td className={`${TD} font-semibold text-slate-800`}>{m.name}</td>
+                                <td className={TD_R}>{fmtInt(m.count)}</td>
+                                <td className={TD_R}>{fmtQty(m.qty)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </SectionCard>
                 )}
 
@@ -1008,6 +1063,24 @@ export default function InventoryAnalytics() {
                         </ResponsiveContainer>
                       ) : <p className="text-center text-slate-400 text-xs pt-20">No data</p>}
                     </div>
+                    {topIssued.length > 0 && (
+                      <div className="overflow-x-auto border-t border-slate-200">
+                        <table className="w-full">
+                          <thead><tr>
+                            <th className={TH}>Product</th><th className={TH_R}>Qty</th><th className={TH}>UOM</th>
+                          </tr></thead>
+                          <tbody>
+                            {topIssued.map((p, i) => (
+                              <tr key={i} className={trCls}>
+                                <td className={`${TD} font-semibold text-slate-800`}>{p.name}</td>
+                                <td className={TD_R}>{fmtQty(p.qty)}</td>
+                                <td className={TD}>{p.uom}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </SectionCard>
                 )}
 
@@ -1060,6 +1133,23 @@ export default function InventoryAnalytics() {
                         </ResponsiveContainer>
                       ) : <p className="text-center text-slate-400 text-xs pt-16">No transfer data</p>}
                     </div>
+                    {transferVolume.length > 0 && (
+                      <div className="overflow-x-auto border-t border-slate-200">
+                        <table className="w-full">
+                          <thead><tr>
+                            <th className={TH}>Route</th><th className={TH_R}>DCs</th>
+                          </tr></thead>
+                          <tbody>
+                            {transferVolume.map((t, i) => (
+                              <tr key={i} className={trCls}>
+                                <td className={`${TD} font-semibold text-slate-800`}>{t.name}</td>
+                                <td className={TD_R}>{fmtInt(t.count)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </SectionCard>
                 )}
 
