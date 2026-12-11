@@ -115,7 +115,6 @@ const trCls = (i) => i % 2 === 0 ? 'bg-white' : 'bg-teal-50/40';
 export default function InventoryAnalytics() {
   const navigate = useNavigate();
   const { company: globalCompany } = useGlobalCompany();
-  const { options: companyOptions } = useLookup('/api/companies/');
   const { options: warehouseOptions } = useLookup(
     globalCompany ? `/api/warehouses/?company=${globalCompany}` : '/api/warehouses/',
   );
@@ -182,14 +181,6 @@ export default function InventoryAnalytics() {
   const recentIssues = data?.recent_issues || [];
   const recentTransfers = data?.recent_transfers || [];
 
-  // Company quick-toggle
-  const companyButtons = useMemo(() => {
-    const bio = companyOptions.find(c => /biochem/i.test(c.label));
-    const uai = companyOptions.find(c => /united\s*agro/i.test(c.label));
-    return [...(bio ? [bio] : []), ...(uai ? [uai] : [])];
-  }, [companyOptions]);
-  const shortName = (label) => /biochem/i.test(label) ? 'SS Biochem' : /united\s*agro/i.test(label) ? 'United Agro' : label;
-
   return (
     <MainLayout>
       <PageHeader
@@ -200,22 +191,6 @@ export default function InventoryAnalytics() {
       {/* ── Filter bar (matches Purchase workspace content header) ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm mb-4">
         <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          {/* Company toggles + tab selector on the left */}
-          <div className="flex items-center gap-2">
-            {companyButtons.map(c => {
-              const active = String(companyId) === String(c.value);
-              return (
-                <button key={c.value} type="button"
-                  onClick={() => { setCompanyId(active ? '' : c.value); setWarehouseId(''); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${
-                    active ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
-                           : 'bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:text-teal-600'}`}>
-                  {shortName(c.label)}
-                </button>
-              );
-            })}
-          </div>
-          {/* Filters on the right */}
           <div className="flex flex-wrap items-center gap-2 ml-auto">
             <select value={warehouseId} onChange={e => setWarehouseId(e.target.value)}
               className="border border-slate-300 rounded-lg pl-3 pr-8 py-1.5 text-sm font-medium text-slate-700 bg-white focus:border-primary-400 focus:ring-1 focus:ring-primary-100 min-w-0 sm:min-w-[160px] max-w-[46vw] sm:max-w-none">
