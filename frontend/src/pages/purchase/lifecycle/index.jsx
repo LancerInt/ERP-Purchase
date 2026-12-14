@@ -225,6 +225,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
             <DetailRow label="Priority" value={d.priority} />
             <DetailRow label="Requested By" value={d.requested_by} />
             <DetailRow label="Approved By" value={d.approved_by} />
+            <DetailRow label="Created By" value={d.created_by} />
             <DetailRow label="Approved At" value={fmtDate(d.approved_at)} />
             <DetailRow label="Required By" value={fmtDate(d.required_by)} />
             {d.justification && <DetailRow label="Justification" value={d.justification} />}

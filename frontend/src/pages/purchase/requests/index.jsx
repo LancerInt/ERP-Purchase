@@ -1119,6 +1119,7 @@ function NodeDetailPanel({ node, onClose }) {
             <DetailRow label="Priority" value={d.priority} />
             <DetailRow label="Requested By" value={d.requested_by} />
             <DetailRow label="Approved By" value={d.approved_by} />
+            <DetailRow label="Created By" value={d.created_by} />
             <DetailRow label="Required By" value={fmtDate(d.required_by)} />
             {d.items?.length > 0 && (
               <div>

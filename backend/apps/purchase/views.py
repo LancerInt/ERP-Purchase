@@ -8832,11 +8832,12 @@ class PurchaseLifecycleGraphView(APIView):
             'data': {
                 'warehouse': pr.warehouse.name if pr.warehouse else '',
                 'priority': pr.priority,
-                'requested_by': pr.requested_by.user.get_full_name() if pr.requested_by and pr.requested_by.user else '',
+                'requested_by': (pr.requested_by.user.get_full_name() if pr.requested_by and pr.requested_by.user else '') or self._user_display(pr.created_by),
                 'approved_by': pr.approved_by.get_full_name() if pr.approved_by else '',
                 'approved_at': pr.approved_at.isoformat() if pr.approved_at else None,
                 'required_by': pr.required_by_date.isoformat() if pr.required_by_date else None,
                 'justification': pr.justification or '',
+                'created_by': (pr.requested_by.user.get_full_name() if pr.requested_by and pr.requested_by.user else '') or self._user_display(pr.created_by),
                 'items': [{
                     'product': l.product_service.product_name if l.product_service else '',
                     'qty': float(l.quantity_requested), 'uom': l.uom,
