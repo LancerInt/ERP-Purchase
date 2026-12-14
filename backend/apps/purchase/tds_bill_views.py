@@ -67,7 +67,7 @@ def _bill_base(b):
     sub = _d(b.subtotal)
     if sub > 0:
         return sub
-    return _d(b.total_amount) - _d(b.tax_amount)
+    return max(Z, _d(b.total_amount) - _d(b.tax_amount))
 
 
 def _tally_tds_for(b, linked_by_bill):

@@ -1151,6 +1151,7 @@ function NodeDetailPanel({ node, onClose }) {
             <DetailRow label="Total Value" value={fmtCurrency(d.total_value)} />
             <DetailRow label="Payment Terms" value={d.payment_terms} />
             <DetailRow label="Expected Delivery" value={fmtDate(d.expected_delivery)} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -1178,6 +1179,7 @@ function NodeDetailPanel({ node, onClose }) {
             <DetailRow label="Total Amount" value={fmtCurrency(d.total)} />
             <DetailRow label="Amount Paid" value={fmtCurrency(d.paid)} />
             <DetailRow label="Due Date" value={fmtDate(d.due_date)} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -1186,6 +1188,7 @@ function NodeDetailPanel({ node, onClose }) {
             <DetailRow label="Amount" value={fmtCurrency(d.amount)} />
             <DetailRow label="Mode" value={(d.mode || '').replace(/_/g, ' ')} />
             <DetailRow label="Reference" value={d.reference} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -1194,6 +1197,7 @@ function NodeDetailPanel({ node, onClose }) {
             <DetailRow label="Type" value={d.type} />
             <DetailRow label="Amount" value={fmtCurrency(d.amount)} />
             <DetailRow label="Reason" value={d.reason} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -1201,6 +1205,7 @@ function NodeDetailPanel({ node, onClose }) {
           <>
             <DetailRow label="Recommended Vendor" value={d.recommended_vendor} />
             <DetailRow label="Justification" value={d.justification} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -1208,6 +1213,7 @@ function NodeDetailPanel({ node, onClose }) {
           <>
             <DetailRow label="Mode" value={d.mode} />
             <DetailRow label="Quotes Received" value={`${d.quote_count} / ${d.expected_quotes}`} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
       </div>

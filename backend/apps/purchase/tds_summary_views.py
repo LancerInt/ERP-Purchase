@@ -83,7 +83,8 @@ class TdsSummaryView(APIView):
             if v is None:
                 continue
             row = agg.setdefault(v.id, {'vendor': v, 'goods': Z, 'cats': {}, 'base_by_regime': {}})
-            base = Decimal(b.subtotal or 0) or (Decimal(b.total_amount or 0) - Decimal(b.tax_amount or 0))
+            _sub = Decimal(b.subtotal or 0)
+            base = _sub if _sub > 0 else max(Z, Decimal(b.total_amount or 0) - Decimal(b.tax_amount or 0))
             cat = (b.purchase_category or '').upper()
             if cat in _GOODS:
                 row['goods'] += base

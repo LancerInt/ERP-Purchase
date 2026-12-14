@@ -8,7 +8,7 @@ been issued against it. Optional warehouse / company / as-of filters.
 """
 from decimal import Decimal
 
-from django.db.models import Sum, Count
+from django.db.models import Q, Sum, Count
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -132,6 +132,8 @@ class StockView(APIView):
         opening_qs = OpeningStock.objects.all()
         if warehouse_id:
             opening_qs = opening_qs.filter(warehouse_id=warehouse_id)
+        if company_id:
+            opening_qs = opening_qs.filter(Q(warehouse__company_id=company_id) | Q(warehouse__isnull=True))
         if as_of:
             opening_qs = opening_qs.filter(as_of_date__lte=as_of)
         opening_map = {}
@@ -143,7 +145,6 @@ class StockView(APIView):
         # Issued / used per product: SUM(StockIssue.quantity) up to the viewed
         # date, scoped by the same warehouse / company filters. Subtracted from
         # on-hand; also surfaced as the 'Used' figure.
-        from django.db.models import Q
         issue_qs = StockIssue.objects.all()
         if warehouse_id:
             issue_qs = issue_qs.filter(warehouse_id=warehouse_id)
@@ -498,7 +499,6 @@ class StockProductView(APIView):
         if not product:
             return Response({'detail': 'product not found.'}, status=404)
 
-        from django.db.models import Q
         moves = []
         # Opening balances (one or more, latest kept as the base). A manually
         # entered opening with NO warehouse is company-agnostic, so a company

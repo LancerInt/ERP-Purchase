@@ -87,6 +87,7 @@ def apply_payment_to_bill(bill, amount, *, payment_date, payment_mode='BANK_TRAN
         )
         bill.amount_paid = (bill.amount_paid or _ZERO) + amount
         # Settled when payments + TDS withheld cover the gross total (vendor paid net).
+        tds = bill.tds_withheld or _ZERO
         if bill.amount_paid + tds >= (bill.total_amount or _ZERO) - _CENT:
             bill.status = 'PAID'
         elif bill.amount_paid > _ZERO:

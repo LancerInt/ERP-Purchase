@@ -146,11 +146,14 @@ function TimelineView({ timeline }) {
             <div key={i} className="relative flex items-start gap-3 py-2">
               <div className={`absolute left-[-13px] top-3 w-3 h-3 rounded-full border-2 border-white ${colors.bg} shadow-sm z-10`} />
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium text-slate-800">{ev.label}</span>
                   <StatusBadge status={ev.status} />
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">{fmtDate(ev.date)}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {fmtDate(ev.date)}
+                  {ev.actor ? <span className="text-slate-500"> · by <span className="font-medium text-slate-600">{ev.actor}</span></span> : null}
+                </p>
               </div>
             </div>
           );
@@ -280,6 +283,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
             <DetailRow label="Payment Terms" value={d.payment_terms} />
             <DetailRow label="Expected Delivery" value={fmtDate(d.expected_delivery)} />
             <DetailRow label="Fully Received" value={d.is_fully_received ? 'Yes' : 'No'} />
+            <DetailRow label="Created By" value={d.created_by} />
             {d.lines?.length > 0 && (
               <div>
                 <p className="text-xs font-semibold text-slate-500 uppercase mb-2">PO Lines</p>
@@ -335,6 +339,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
             <DetailRow label="Total Amount" value={fmtCurrency(d.total)} />
             <DetailRow label="Amount Paid" value={fmtCurrency(d.paid)} />
             <DetailRow label="Due Date" value={fmtDate(d.due_date)} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -344,6 +349,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
             <DetailRow label="Amount" value={fmtCurrency(d.amount)} />
             <DetailRow label="Mode" value={(d.mode || '').replace(/_/g, ' ')} />
             <DetailRow label="Reference" value={d.reference} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -353,6 +359,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
             <DetailRow label="Type" value={d.type} />
             <DetailRow label="Amount" value={fmtCurrency(d.amount)} />
             <DetailRow label="Reason" value={d.reason} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
 
@@ -380,6 +387,7 @@ function NodeDetailPanel({ node, onClose, inline = false, showBack = false }) {
           <>
             <DetailRow label="Mode" value={d.mode} />
             <DetailRow label="Quotes Received" value={`${d.quote_count} / ${d.expected_quotes}`} />
+            <DetailRow label="Created By" value={d.created_by} />
           </>
         )}
       </div>

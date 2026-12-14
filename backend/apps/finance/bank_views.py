@@ -59,13 +59,13 @@ class BankPositionView(APIView):
 
         line_filter = Q()
         if date_from:
-            line_filter &= Q(lines__txn_date__gte=date_from)
+            line_filter &= Q(statement_uploads__lines__txn_date__gte=date_from)
         if date_to:
-            line_filter &= Q(lines__txn_date__lte=date_to)
+            line_filter &= Q(statement_uploads__lines__txn_date__lte=date_to)
 
         accounts = accounts.annotate(
-            total_inflow=Sum('lines__credit', filter=line_filter, default=Decimal('0')),
-            total_outflow=Sum('lines__debit', filter=line_filter, default=Decimal('0')),
+            total_inflow=Sum('statement_uploads__lines__credit', filter=line_filter, default=Decimal('0')),
+            total_outflow=Sum('statement_uploads__lines__debit', filter=line_filter, default=Decimal('0')),
         )
 
         rows = []

@@ -451,7 +451,9 @@ class FreightWorkspaceView(APIView):
             # ageing + due windows on the still-owing balance
             if bal > 0:
                 due = getattr(fa, 'expected_arrival_date', None) or fd
-                if due:
+                if not due:
+                    ageing['b90p'] += bal; ageing_n['b90p'] += 1
+                else:
                     delta = (due - today).days
                     if delta < 0:
                         od = -delta

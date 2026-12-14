@@ -45,6 +45,9 @@ class Migration(migrations.Migration):
                 ('created_by', models.ForeignKey(blank=True, help_text='User who created this record', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='%(class)s_created_by', to=settings.AUTH_USER_MODEL)),
                 ('updated_by', models.ForeignKey(blank=True, help_text='User who last updated this record', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='%(class)s_updated_by', to=settings.AUTH_USER_MODEL)),
             ],
+            options={
+                'db_table': 'stock_transfer_dc',
+            },
         ),
         migrations.CreateModel(
             name='WarehouseShifting',
@@ -58,5 +61,8 @@ class Migration(migrations.Migration):
                 ('created_by', models.ForeignKey(blank=True, help_text='User who created this record', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='%(class)s_created_by', to=settings.AUTH_USER_MODEL)),
                 ('updated_by', models.ForeignKey(blank=True, help_text='User who last updated this record', null=True, on_delete=django.db.models.deletion.PROTECT, related_name='%(class)s_updated_by', to=settings.AUTH_USER_MODEL)),
             ],
+            options={
+                'db_table': 'warehouse_shifting',
+            },
         ),
     ]

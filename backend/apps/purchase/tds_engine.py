@@ -256,7 +256,7 @@ def taxable_base_of(bill):
     total = Decimal(getattr(bill, 'total_amount', 0) or 0)
     tax = Decimal(getattr(bill, 'tax_amount', 0) or 0)
     if total > 0:
-        return total - tax if tax else total
+        return max(ZERO, total - tax) if tax else total
     # Header is 0 — sum the lines instead (abs, since legacy lines could be signed).
     if getattr(bill, 'pk', None):
         from django.db.models import Sum
@@ -279,7 +279,7 @@ def _ytd_base(bill, vendor, section):
     from .models import VendorBill
     fy_start, _ = _fy_bounds(bill.bill_date)
     qs = (VendorBill.objects.filter(vendor=vendor, is_active=True,
-                                    bill_date__gte=fy_start, bill_date__lt=bill.bill_date)
+                                    bill_date__gte=fy_start, bill_date__lte=bill.bill_date)
           .exclude(status='CANCELLED').exclude(pk=bill.pk))
     if section and section.code == '194Q':
         qs = qs.filter(purchase_category__in=list(_GOODS_CATS))

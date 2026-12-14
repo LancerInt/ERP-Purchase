@@ -171,8 +171,8 @@ class StockDeclarationViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSe
             OpeningStock.objects.update_or_create(
                 product=product,
                 warehouse=decl.warehouse,
+                as_of_date=date.today(),
                 defaults={
-                    'as_of_date': date.today(),
                     'quantity': decl.quantity,
                     'uom': decl.uom,
                     'created_by': request.user,
@@ -315,9 +315,10 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
                 'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at', 'updated_at',
             ])
         except Exception as e:
+            t.ai_match_status = 'FAILED'
             t.ai_match_details = {'error': str(e)}
             t.ai_matched_at = timezone.now()
-            t.save(update_fields=['ai_match_details', 'ai_matched_at', 'updated_at'])
+            t.save(update_fields=['ai_match_status', 'ai_match_details', 'ai_matched_at', 'updated_at'])
             return Response({'error': f'AI verification failed: {e}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response(self.get_serializer(t).data)
 
@@ -331,18 +332,19 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
         action_val = request.data.get('action', '').upper()
         if action_val not in ('APPROVED', 'REJECTED'):
             return Response({'error': 'action must be APPROVED or REJECTED.'}, status=status.HTTP_400_BAD_REQUEST)
-        t.manual_verify_status = action_val
-        t.manual_verified_by = _stakeholder(request.user)
-        t.manual_verified_at = timezone.now()
-        t.manual_verify_remarks = request.data.get('remarks', '')
-        fields = ['manual_verify_status', 'manual_verified_by', 'manual_verified_at',
-                   'manual_verify_remarks', 'updated_at']
-        if action_val == 'APPROVED':
-            t.status = 'CLOSED'
-            fields.append('status')
-        t.save(update_fields=fields)
-        if action_val == 'APPROVED':
-            post_transfer_stock(t)
+        with transaction.atomic():
+            t.manual_verify_status = action_val
+            t.manual_verified_by = _stakeholder(request.user)
+            t.manual_verified_at = timezone.now()
+            t.manual_verify_remarks = request.data.get('remarks', '')
+            fields = ['manual_verify_status', 'manual_verified_by', 'manual_verified_at',
+                       'manual_verify_remarks', 'updated_at']
+            if action_val == 'APPROVED':
+                t.status = 'CLOSED'
+                fields.append('status')
+            t.save(update_fields=fields)
+            if action_val == 'APPROVED':
+                post_transfer_stock(t)
         return Response(self.get_serializer(t).data)
 
     @action(detail=True, methods=['post'])
@@ -352,9 +354,10 @@ class StockTransferDCViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet
         if t.status != 'APPROVED':
             return Response({'error': f'Only APPROVED transfers can be completed (current: {t.get_status_display()}).'},
                             status=status.HTTP_400_BAD_REQUEST)
-        t.status = 'COMPLETED'
-        t.save(update_fields=['status', 'updated_at'])
-        post_transfer_stock(t)
+        with transaction.atomic():
+            t.status = 'COMPLETED'
+            t.save(update_fields=['status', 'updated_at'])
+            post_transfer_stock(t)
         return Response(self.get_serializer(t).data)
 
     @action(detail=True, methods=['post'])
@@ -464,9 +467,10 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
                 'ai_match_status', 'ai_match_score', 'ai_match_details', 'ai_matched_at', 'updated_at',
             ])
         except Exception as e:
+            s.ai_match_status = 'FAILED'
             s.ai_match_details = {'error': str(e)}
             s.ai_matched_at = timezone.now()
-            s.save(update_fields=['ai_match_details', 'ai_matched_at', 'updated_at'])
+            s.save(update_fields=['ai_match_status', 'ai_match_details', 'ai_matched_at', 'updated_at'])
             return Response({'error': f'AI verification failed: {e}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response(self.get_serializer(s).data)
 
@@ -480,18 +484,19 @@ class WarehouseShiftingViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewS
         action_val = request.data.get('action', '').upper()
         if action_val not in ('APPROVED', 'REJECTED'):
             return Response({'error': 'action must be APPROVED or REJECTED.'}, status=status.HTTP_400_BAD_REQUEST)
-        s.manual_verify_status = action_val
-        s.manual_verified_by = _stakeholder(request.user)
-        s.manual_verified_at = timezone.now()
-        s.manual_verify_remarks = request.data.get('remarks', '')
-        fields = ['manual_verify_status', 'manual_verified_by', 'manual_verified_at',
-                   'manual_verify_remarks', 'updated_at']
-        if action_val == 'APPROVED':
-            s.status = 'CLOSED'
-            fields.append('status')
-        s.save(update_fields=fields)
-        if action_val == 'APPROVED':
-            post_shifting_stock(s)
+        with transaction.atomic():
+            s.manual_verify_status = action_val
+            s.manual_verified_by = _stakeholder(request.user)
+            s.manual_verified_at = timezone.now()
+            s.manual_verify_remarks = request.data.get('remarks', '')
+            fields = ['manual_verify_status', 'manual_verified_by', 'manual_verified_at',
+                       'manual_verify_remarks', 'updated_at']
+            if action_val == 'APPROVED':
+                s.status = 'CLOSED'
+                fields.append('status')
+            s.save(update_fields=fields)
+            if action_val == 'APPROVED':
+                post_shifting_stock(s)
         return Response(self.get_serializer(s).data)
 
 
@@ -601,10 +606,21 @@ class StockMovementRequestViewSet(StaleUpdateCheckMixin, WarehouseScopedQueryset
         transfer_id = request.data.get('transfer_id')
         shifting_id = request.data.get('shifting_id')
         if transfer_id:
-            smr.converted_transfer_id = transfer_id
+            try:
+                transfer = StockTransferDC.objects.get(id=transfer_id, is_active=True)
+            except StockTransferDC.DoesNotExist:
+                return Response({'error': 'Transfer not found.'}, status=status.HTTP_400_BAD_REQUEST)
+            if smr.company_id and transfer.company_id and smr.company_id != transfer.company_id:
+                return Response({'error': 'Transfer belongs to a different company.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            smr.converted_transfer = transfer
             fields.append('converted_transfer')
         if shifting_id:
-            smr.converted_shifting_id = shifting_id
+            try:
+                shifting = WarehouseShifting.objects.get(id=shifting_id, is_active=True)
+            except WarehouseShifting.DoesNotExist:
+                return Response({'error': 'Shifting not found.'}, status=status.HTTP_400_BAD_REQUEST)
+            smr.converted_shifting = shifting
             fields.append('converted_shifting')
         smr.save(update_fields=fields)
         return Response(self.get_serializer(smr).data)

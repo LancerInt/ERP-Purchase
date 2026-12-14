@@ -32,7 +32,10 @@ def _b64pad(s):
 
 
 def _cfg(name, default=''):
-    return getattr(settings, name, '') or os.environ.get(name, '') or default
+    val = getattr(settings, name, None)
+    if val is not None:
+        return val or default
+    return os.environ.get(name, '') or default
 
 
 def vapid_public_key():

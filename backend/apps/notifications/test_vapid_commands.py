@@ -54,9 +54,14 @@ class GenerateVapidKeysTests(TestCase):
 
 class CheckVapidTests(TestCase):
     def test_unset_keys_fail_clearly(self):
-        with override_settings(VAPID_PUBLIC_KEY='', VAPID_PRIVATE_KEY=''):
-            with self.assertRaisesMessage(CommandError, 'VAPID_PUBLIC_KEY is not set'):
-                call_command('check_vapid')
+        import os
+        from unittest.mock import patch as _patch
+        env_clean = {k: v for k, v in os.environ.items()
+                     if not k.startswith('VAPID_')}
+        with _patch.dict(os.environ, env_clean, clear=True):
+            with override_settings(VAPID_PUBLIC_KEY='', VAPID_PRIVATE_KEY=''):
+                with self.assertRaisesMessage(CommandError, 'VAPID_PUBLIC_KEY is not set'):
+                    call_command('check_vapid')
 
     def test_matching_pair_passes_and_is_served_to_the_browser(self):
         public, private = generate_pair()

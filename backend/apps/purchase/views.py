@@ -5609,22 +5609,23 @@ class FreightAdviceInboundViewSet(viewsets.ModelViewSet):
                 {'error': 'Only DRAFT or PENDING_APPROVAL freight can be approved'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        freight.status = 'APPROVED'
-        # Use the StakeholderUser linked to the request user
-        try:
-            from apps.core.models import StakeholderUser
-            freight.approved_by = StakeholderUser.objects.get(user=request.user)
-        except Exception:
-            pass
-        freight.approved_at = timezone.now()
-        freight.save()
+        with transaction.atomic():
+            freight.status = 'APPROVED'
+            # Use the StakeholderUser linked to the request user
+            try:
+                from apps.core.models import StakeholderUser
+                freight.approved_by = StakeholderUser.objects.get(user=request.user)
+            except Exception:
+                pass
+            freight.approved_at = timezone.now()
+            freight.save()
 
-        # Update linked receipt's freight details: TO_PAY → PAID
-        if freight.receipt_advice_id:
-            FreightDetail.objects.filter(
-                receipt=freight.receipt_advice,
-                freight_terms='TO_PAY',
-            ).update(freight_terms='PAID')
+            # Update linked receipt's freight details: TO_PAY → PAID
+            if freight.receipt_advice_id:
+                FreightDetail.objects.filter(
+                    receipt=freight.receipt_advice,
+                    freight_terms='TO_PAY',
+                ).update(freight_terms='PAID')
 
         return Response(self.get_serializer(freight).data)
 
@@ -5650,16 +5651,17 @@ class FreightAdviceInboundViewSet(viewsets.ModelViewSet):
             approver = None
         now = timezone.now()
         approved = 0
-        for freight in qs:
-            freight.status = 'APPROVED'
-            freight.approved_by = approver
-            freight.approved_at = now
-            freight.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
-            if freight.receipt_advice_id:
-                FreightDetail.objects.filter(
-                    receipt=freight.receipt_advice, freight_terms='TO_PAY',
-                ).update(freight_terms='PAID')
-            approved += 1
+        with transaction.atomic():
+            for freight in qs:
+                freight.status = 'APPROVED'
+                freight.approved_by = approver
+                freight.approved_at = now
+                freight.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+                if freight.receipt_advice_id:
+                    FreightDetail.objects.filter(
+                        receipt=freight.receipt_advice, freight_terms='TO_PAY',
+                    ).update(freight_terms='PAID')
+                approved += 1
         return Response({'approved': approved})
 
     @action(detail=True, methods=['post'], url_path='update-status')
@@ -6546,14 +6548,15 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
         bill = self.get_object()
         if bill.status != 'DRAFT':
             return Response({'error': f'Cannot approve bill in {bill.get_status_display()} status.'}, status=status.HTTP_400_BAD_REQUEST)
-        bill.status = 'OPEN'
-        update_fields = ['status']
-        # Auto-calculate due_date = bill_date + 15 days if not already set
-        if not bill.due_date and bill.bill_date:
-            bill.due_date = bill.bill_date + timedelta(days=15)
-            update_fields.append('due_date')
-        bill.save(update_fields=update_fields)
-        self._auto_create_debit_note(bill)
+        with transaction.atomic():
+            bill.status = 'OPEN'
+            update_fields = ['status']
+            # Auto-calculate due_date = bill_date + 15 days if not already set
+            if not bill.due_date and bill.bill_date:
+                bill.due_date = bill.bill_date + timedelta(days=15)
+                update_fields.append('due_date')
+            bill.save(update_fields=update_fields)
+            self._auto_create_debit_note(bill)
         return Response(self.get_serializer(bill).data)
 
     @action(detail=False, methods=['get'], url_path='filter-options')
@@ -6774,18 +6777,19 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
             return Response({'error': 'No bill ids provided.'}, status=status.HTTP_400_BAD_REQUEST)
         ids = list(ids)[:2000]  # backstop against a runaway request
         approved = 0
-        for bill in VendorBill.objects.filter(id__in=ids, status='DRAFT'):
-            bill.status = 'OPEN'
-            update_fields = ['status']
-            if not bill.due_date and bill.bill_date:
-                bill.due_date = bill.bill_date + timedelta(days=15)
-                update_fields.append('due_date')
-            bill.save(update_fields=update_fields)
-            try:
-                self._auto_create_debit_note(bill)
-            except Exception:  # noqa: BLE001 — a debit-note hiccup must not abort the batch
-                pass
-            approved += 1
+        with transaction.atomic():
+            for bill in VendorBill.objects.filter(id__in=ids, status='DRAFT'):
+                bill.status = 'OPEN'
+                update_fields = ['status']
+                if not bill.due_date and bill.bill_date:
+                    bill.due_date = bill.bill_date + timedelta(days=15)
+                    update_fields.append('due_date')
+                bill.save(update_fields=update_fields)
+                try:
+                    self._auto_create_debit_note(bill)
+                except Exception:  # noqa: BLE001 — a debit-note hiccup must not abort the batch
+                    pass
+                approved += 1
         return Response({'approved': approved, 'requested': len(ids)})
 
     @action(detail=True, methods=['post'], url_path='generate-debit-note')
@@ -8784,6 +8788,16 @@ class PurchaseLifecycleGraphView(APIView):
     """
     permission_classes = [IsAuthenticated]
 
+    @staticmethod
+    def _user_display(user):
+        """Return a readable display name for a User or StakeholderUser FK, or ''."""
+        if user is None:
+            return ''
+        # StakeholderUser wraps auth.User via a .user OneToOne
+        auth_user = getattr(user, 'user', user)
+        full = (getattr(auth_user, 'get_full_name', lambda: '')() or '').strip()
+        return full or getattr(auth_user, 'username', '')
+
     def get(self, request):
         pr_id = request.query_params.get('pr_id')
         pr_no = request.query_params.get('pr_no')
@@ -8860,9 +8874,13 @@ class PurchaseLifecycleGraphView(APIView):
         for rfq in RFQHeader.objects.filter(linked_prs=pr):
             rfq_ids.add(rfq.id)
 
-        rfqs = RFQHeader.objects.filter(id__in=rfq_ids).prefetch_related(
-            'quote_responses__vendor', 'quote_responses__quote_lines__product_service',
-            'evaluations__recommended_vendor', 'evaluations__comparison_entries__vendor',
+        rfqs = RFQHeader.objects.filter(id__in=rfq_ids).select_related(
+            'created_by',
+        ).prefetch_related(
+            'quote_responses__vendor', 'quote_responses__created_by',
+            'quote_responses__quote_lines__product_service',
+            'evaluations__recommended_vendor', 'evaluations__created_by',
+            'evaluations__comparison_entries__vendor',
         )
 
         if pr.approval_status == 'APPROVED' and not rfq_ids:
@@ -8877,11 +8895,14 @@ class PurchaseLifecycleGraphView(APIView):
                 'data': {
                     'mode': rfq.rfq_mode, 'quote_count': rfq.get_active_quote_count(),
                     'expected_quotes': rfq.quote_count_expected,
+                    'created_by': self._user_display(rfq.created_by),
                 },
             })
             edges.append({'from': pr_data['id'], 'to': rfq_node_id, 'label': 'RFQ Created'})
+            _rfq_actor = self._user_display(rfq.created_by)
             timeline.append({'date': rfq.creation_date.isoformat() if rfq.creation_date else None,
-                             'label': f'{rfq.rfq_no} created', 'type': 'rfq', 'status': rfq.rfq_status})
+                             'label': f'{rfq.rfq_no} created', 'type': 'rfq', 'status': rfq.rfq_status,
+                             'actor': _rfq_actor})
 
             # ── 3. QUOTE NODES ──────────────────────────────────
             for quote in rfq.quote_responses.filter(is_active=True):
@@ -8927,7 +8948,7 @@ class PurchaseLifecycleGraphView(APIView):
 
         # ── 5. PO NODES ────────────────────────────────────────
         pos = PurchaseOrder.objects.filter(linked_prs=pr).select_related(
-            'vendor', 'warehouse', 'transporter'
+            'vendor', 'warehouse', 'transporter', 'created_by',
         ).prefetch_related('po_lines__product_service')
 
         if pr.approval_status == 'APPROVED' and rfq_ids and not pos.exists():
@@ -8948,6 +8969,7 @@ class PurchaseLifecycleGraphView(APIView):
                     'payment_terms': po.payment_terms or '',
                     'expected_delivery': po.expected_delivery_end.isoformat() if po.expected_delivery_end else None,
                     'is_fully_received': po.is_fully_received(),
+                    'created_by': self._user_display(po.created_by),
                     'lines': [{
                         'product': pl.product_service.product_name if pl.product_service else '',
                         'qty_ordered': float(pl.quantity_ordered),
@@ -8962,15 +8984,17 @@ class PurchaseLifecycleGraphView(APIView):
                 linked = True
             if not linked:
                 edges.append({'from': pr_data['id'], 'to': po_node_id, 'label': 'PO Created'})
+            _po_actor = self._user_display(po.created_by)
             timeline.append({'date': po.po_date.isoformat() if po.po_date else None,
-                             'label': f'{po.po_no} ({po.vendor.vendor_name if po.vendor else ""})', 'type': 'po', 'status': po.status})
+                             'label': f'{po.po_no} ({po.vendor.vendor_name if po.vendor else ""})', 'type': 'po', 'status': po.status,
+                             'actor': _po_actor})
 
             if po.status in ('APPROVED', 'ISSUED') and not po.is_fully_received():
                 kpis['pending_receipts'] += 1
 
             # ── 6. RECEIPT / GRN NODES ──────────────────────────
-            receipts = po.receipt_advices.select_related('vendor', 'warehouse').prefetch_related(
-                'receipt_lines__product', 'freight_advices__transporter',
+            receipts = po.receipt_advices.select_related('vendor', 'warehouse', 'created_by').prefetch_related(
+                'receipt_lines__product', 'freight_advices__transporter', 'freight_advices__created_by',
             )
             for ra in receipts.all():
                 ra_node_id = f'grn-{ra.id}'
@@ -8995,8 +9019,10 @@ class PurchaseLifecycleGraphView(APIView):
                             } for rl in ra.receipt_lines.all()],
                         },
                     })
+                    _grn_actor = self._user_display(ra.created_by)
                     timeline.append({'date': ra.receipt_date.isoformat() if ra.receipt_date else None,
-                                     'label': f'{ra.receipt_advice_no} received', 'type': 'grn', 'status': ra.qc_status or 'RECEIVED'})
+                                     'label': f'{ra.receipt_advice_no} received', 'type': 'grn', 'status': ra.qc_status or 'RECEIVED',
+                                     'actor': _grn_actor})
                 edges.append({'from': po_node_id, 'to': ra_node_id, 'label': 'Received'})
 
                 # ── 7. FREIGHT NODES ────────────────────────────
@@ -9013,15 +9039,18 @@ class PurchaseLifecycleGraphView(APIView):
                                 'lorry': fa.lorry_no or '',
                             },
                         })
+                        _fa_actor = self._user_display(fa.created_by)
                         timeline.append({'date': fa.created_date.isoformat() if fa.created_date else None,
-                                         'label': f'{fa.advice_no}', 'type': 'freight', 'status': fa.status})
+                                         'label': f'{fa.advice_no}', 'type': 'freight', 'status': fa.status,
+                                         'actor': _fa_actor})
                     edges.append({'from': ra_node_id, 'to': fa_node_id, 'label': 'Freight'})
 
                 # ── 8. VENDOR BILL from Receipt ─────────────────
-                for bill in VendorBill.objects.filter(receipt_advice=ra, is_active=True):
+                for bill in VendorBill.objects.filter(receipt_advice=ra, is_active=True).select_related('vendor', 'created_by'):
                     bill_node_id = f'bill-{bill.id}'
                     if not any(n['id'] == bill_node_id for n in nodes):
                         kpis['total_billed'] += float(bill.total_amount)
+                        _bill_actor = self._user_display(bill.created_by)
                         nodes.append({
                             'id': bill_node_id, 'type': 'bill', 'label': bill.bill_no,
                             'status': bill.status,
@@ -9031,18 +9060,21 @@ class PurchaseLifecycleGraphView(APIView):
                                 'invoice_no': bill.vendor_invoice_no or '',
                                 'total': float(bill.total_amount), 'paid': float(bill.amount_paid),
                                 'due_date': bill.due_date.isoformat() if bill.due_date else None,
+                                'created_by': _bill_actor,
                             },
                         })
                         timeline.append({'date': bill.bill_date.isoformat() if bill.bill_date else None,
-                                         'label': f'{bill.bill_no}', 'type': 'bill', 'status': bill.status})
+                                         'label': f'{bill.bill_no}', 'type': 'bill', 'status': bill.status,
+                                         'actor': _bill_actor})
                     edges.append({'from': ra_node_id, 'to': bill_node_id, 'label': 'Billed'})
                     self._add_payment_nodes(bill, bill_node_id, nodes, edges, timeline, kpis)
 
             # ── 8b. VENDOR BILL from PO (no receipt link) ───────
-            for bill in VendorBill.objects.filter(purchase_order=po, is_active=True):
+            for bill in VendorBill.objects.filter(purchase_order=po, is_active=True).select_related('vendor', 'created_by'):
                 bill_node_id = f'bill-{bill.id}'
                 if not any(n['id'] == bill_node_id for n in nodes):
                     kpis['total_billed'] += float(bill.total_amount)
+                    _bill_actor = self._user_display(bill.created_by)
                     nodes.append({
                         'id': bill_node_id, 'type': 'bill', 'label': bill.bill_no,
                         'status': bill.status,
@@ -9052,10 +9084,12 @@ class PurchaseLifecycleGraphView(APIView):
                             'invoice_no': bill.vendor_invoice_no or '',
                             'total': float(bill.total_amount), 'paid': float(bill.amount_paid),
                             'due_date': bill.due_date.isoformat() if bill.due_date else None,
+                            'created_by': _bill_actor,
                         },
                     })
                     timeline.append({'date': bill.bill_date.isoformat() if bill.bill_date else None,
-                                     'label': f'{bill.bill_no}', 'type': 'bill', 'status': bill.status})
+                                     'label': f'{bill.bill_no}', 'type': 'bill', 'status': bill.status,
+                                     'actor': _bill_actor})
                     edges.append({'from': po_node_id, 'to': bill_node_id, 'label': 'Billed'})
                     self._add_payment_nodes(bill, bill_node_id, nodes, edges, timeline, kpis)
 
@@ -9092,13 +9126,13 @@ class PurchaseLifecycleGraphView(APIView):
             'anomalies': anomalies,
         })
 
-    @staticmethod
-    def _add_payment_nodes(bill, bill_node_id, nodes, edges, timeline, kpis):
+    def _add_payment_nodes(self, bill, bill_node_id, nodes, edges, timeline, kpis):
         """Add payment and credit nodes for a bill."""
-        for pay in PaymentMade.objects.filter(bill=bill, is_active=True):
+        for pay in PaymentMade.objects.filter(bill=bill, is_active=True).select_related('created_by'):
             pay_node_id = f'payment-{pay.id}'
             if not any(n['id'] == pay_node_id for n in nodes):
                 kpis['total_paid'] += float(pay.amount)
+                _pay_actor = self._user_display(pay.created_by)
                 nodes.append({
                     'id': pay_node_id, 'type': 'payment', 'label': pay.payment_no,
                     'status': pay.status,
@@ -9106,15 +9140,18 @@ class PurchaseLifecycleGraphView(APIView):
                     'data': {
                         'amount': float(pay.amount), 'mode': pay.payment_mode,
                         'reference': pay.reference_no or '',
+                        'created_by': _pay_actor,
                     },
                 })
                 timeline.append({'date': pay.payment_date.isoformat() if pay.payment_date else None,
-                                 'label': f'{pay.payment_no}', 'type': 'payment', 'status': pay.status})
+                                 'label': f'{pay.payment_no}', 'type': 'payment', 'status': pay.status,
+                                 'actor': _pay_actor})
             edges.append({'from': bill_node_id, 'to': pay_node_id, 'label': 'Paid'})
 
-        for cr in VendorCredit.objects.filter(bill=bill, is_active=True):
+        for cr in VendorCredit.objects.filter(bill=bill, is_active=True).select_related('created_by'):
             cr_node_id = f'credit-{cr.id}'
             if not any(n['id'] == cr_node_id for n in nodes):
+                _cr_actor = self._user_display(cr.created_by)
                 nodes.append({
                     'id': cr_node_id, 'type': 'credit', 'label': cr.credit_no,
                     'status': cr.status,
@@ -9122,6 +9159,7 @@ class PurchaseLifecycleGraphView(APIView):
                     'data': {
                         'type': cr.credit_type, 'amount': float(cr.total_amount),
                         'reason': cr.reason or '',
+                        'created_by': _cr_actor,
                     },
                 })
             edges.append({'from': bill_node_id, 'to': cr_node_id, 'label': cr.credit_type})
