@@ -4,6 +4,9 @@
 # Run migrations (SQLite — safe on single instance)
 python manage.py migrate --noinput
 
+# Create admin user if none exists (admin / Admin@123)
+python manage.py seed_superuser
+
 # Collect static files for WhiteNoise
 python manage.py collectstatic --noinput
 
