@@ -52,21 +52,40 @@ class PDFGenerator:
 
 
 def get_mailer(purpose='purchase', company_code=None):
+    purpose_upper = purpose.upper()
+
+    # 1. Try company-prefixed: e.g. UAI_PURCHASE_EMAIL_HOST_USER
     if company_code:
-        env_key = f'{company_code}_{purpose.upper()}_EMAIL_HOST_USER'
-        custom = getattr(settings, env_key, None)
-        if custom:
-            host = getattr(settings, f'{company_code}_{purpose.upper()}_EMAIL_HOST', None)
-            port = getattr(settings, f'{company_code}_{purpose.upper()}_EMAIL_PORT', 587)
-            password = getattr(settings, f'{company_code}_{purpose.upper()}_EMAIL_HOST_PASSWORD', '')
-            if host:
-                from django.core.mail import get_connection
-                conn = get_connection(
-                    host=host, port=port,
-                    username=custom, password=password,
-                    use_tls=True,
-                )
-                return (custom, conn)
-            return (custom, None)
+        prefix = f'{company_code}_{purpose_upper}'
+        user = getattr(settings, f'{prefix}_EMAIL_HOST_USER', None)
+        if user:
+            from_email = getattr(settings, f'{prefix}_FROM_EMAIL', user)
+            host = getattr(settings, f'{prefix}_EMAIL_HOST', None) or settings.EMAIL_HOST
+            port = int(getattr(settings, f'{prefix}_EMAIL_PORT', None) or settings.EMAIL_PORT)
+            password = getattr(settings, f'{prefix}_EMAIL_HOST_PASSWORD', '')
+            from django.core.mail import get_connection
+            conn = get_connection(
+                host=host, port=port,
+                username=user, password=password,
+                use_tls=True,
+            )
+            return (from_email, conn)
+
+    # 2. Fall back to generic (non-prefixed): e.g. PURCHASE_EMAIL_HOST_USER
+    generic_user = getattr(settings, f'{purpose_upper}_EMAIL_HOST_USER', None)
+    if generic_user:
+        from_email = getattr(settings, f'{purpose_upper}_FROM_EMAIL', generic_user)
+        host = getattr(settings, f'{purpose_upper}_EMAIL_HOST', None) or settings.EMAIL_HOST
+        port = int(getattr(settings, f'{purpose_upper}_EMAIL_PORT', None) or settings.EMAIL_PORT)
+        password = getattr(settings, f'{purpose_upper}_EMAIL_HOST_PASSWORD', '')
+        from django.core.mail import get_connection
+        conn = get_connection(
+            host=host, port=port,
+            username=generic_user, password=password,
+            use_tls=True,
+        )
+        return (from_email, conn)
+
+    # 3. Fall back to Django default
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'purchase@company.com')
     return (from_email, None)

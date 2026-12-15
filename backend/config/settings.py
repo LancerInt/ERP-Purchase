@@ -295,6 +295,18 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
 
+# Per-company and generic email credentials loaded from env vars.
+# Company-prefixed: UAI_PURCHASE_EMAIL_HOST_USER, UAI_PURCHASE_FROM_EMAIL, …
+# Generic (fallback): PURCHASE_EMAIL_HOST_USER, PURCHASE_FROM_EMAIL, …
+_EMAIL_SUFFIXES = ('_EMAIL_HOST_USER', '_EMAIL_HOST_PASSWORD', '_EMAIL_HOST', '_EMAIL_PORT', '_FROM_EMAIL')
+for _env_key, _env_val in os.environ.items():
+    if 'PURCHASE' not in _env_key and 'SALES' not in _env_key:
+        continue
+    for _sfx in _EMAIL_SUFFIXES:
+        if _env_key.endswith(_sfx):
+            globals()[_env_key] = _env_val
+            break
+
 # --- WebAuthn (passkey / biometric login) ---
 WEBAUTHN_RP_ID = os.environ.get('WEBAUTHN_RP_ID', 'localhost')
 WEBAUTHN_RP_NAME = os.environ.get('WEBAUTHN_RP_NAME', 'ERP Master')

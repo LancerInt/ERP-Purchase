@@ -312,16 +312,20 @@ def send_rfq_emails(request):
             _body = body
             _recipient = recipient
 
-            def _send(_lid=_log_id, _subj=_subject, _b=_body, _r=_recipient):
+            _cc = getattr(company, 'company_code', None) if company else None
+
+            def _send(_lid=_log_id, _subj=_subject, _b=_body, _r=_recipient, _cc=_cc):
                 try:
-                    from django.core.mail import send_mail as django_send_mail
-                    from django.conf import settings as djsettings
-                    django_send_mail(
-                        subject=_subj, message='',
-                        from_email=djsettings.DEFAULT_FROM_EMAIL,
-                        recipient_list=[_r], html_message=_b,
-                        fail_silently=False,
+                    from django.core.mail import EmailMessage as DjangoEmail
+                    from communications.services import get_mailer
+                    from_email, conn = get_mailer('purchase', _cc)
+                    email = DjangoEmail(
+                        subject=_subj, body=_b,
+                        from_email=from_email,
+                        to=[_r], connection=conn,
                     )
+                    email.content_subtype = 'html'
+                    email.send(fail_silently=False)
                     EmailLog.objects.filter(pk=_lid).update(status='SENT')
                 except Exception as exc:
                     import logging
@@ -340,10 +344,11 @@ def send_rfq_emails(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def resolved_sender(request):
-    from django.conf import settings as djsettings
-    email = getattr(djsettings, 'DEFAULT_FROM_EMAIL', '') or ''
+    company_code = request.query_params.get('company_code')
+    from communications.services import get_mailer
+    email, conn = get_mailer('purchase', company_code)
     return Response({
-        'email': email,
+        'email': email or '',
         'name': 'Purchase Department',
-        'is_configured': bool(email and getattr(djsettings, 'EMAIL_HOST_PASSWORD', '')),
+        'is_configured': bool(email),
     })

@@ -3,9 +3,10 @@
 from datetime import timedelta
 from django.utils import timezone
 from celery import shared_task
-from django.core.mail import send_mail
+from django.core.mail import send_mail, EmailMessage
 from django.template.loader import render_to_string
 from django.conf import settings
+from communications.services import get_mailer
 
 from .models import (
     RFQHeader, PurchaseOrder, FreightPaymentSchedule,
@@ -14,6 +15,21 @@ from .models import (
 from .selectors import (
     PurchaseOrderSelectors, PaymentSelectors, ReceiptSelectors
 )
+
+
+def _company_send(subject, plain, html, recipients, company_code, purpose='purchase'):
+    """Send email using per-company SMTP credentials when available."""
+    from_email, conn = get_mailer(purpose, company_code)
+    email = EmailMessage(
+        subject=subject,
+        body=html or plain,
+        from_email=from_email,
+        to=recipients,
+        connection=conn,
+    )
+    if html:
+        email.content_subtype = 'html'
+    email.send(fail_silently=False)
 
 
 @shared_task(bind=True, max_retries=3)
@@ -54,15 +70,10 @@ def send_rfq_email(self, rfq_id, vendor_emails=None):
             context
         )
 
-        # Send email
-        send_mail(
-            subject=subject,
-            message=f"Please see the attached RFQ: {rfq.rfq_no}",
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=vendor_emails,
-            html_message=html_message,
-            fail_silently=False
-        )
+        pr = rfq.linked_prs.select_related('company').first()
+        cc = getattr(getattr(pr, 'company', None), 'company_code', None) if pr else None
+        _company_send(subject, f"Please see the attached RFQ: {rfq.rfq_no}",
+                      html_message, vendor_emails, cc)
 
         return {
             'status': 'sent',
@@ -155,14 +166,9 @@ def notify_po_overdue(self, po_id):
         recipients = [email for email in recipients if email]
 
         if recipients:
-            send_mail(
-                subject=subject,
-                message=f"Purchase order {po.po_no} is overdue",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=recipients,
-                html_message=html_message,
-                fail_silently=False
-            )
+            cc = getattr(getattr(po, 'company', None), 'company_code', None)
+            _company_send(subject, f"Purchase order {po.po_no} is overdue",
+                          html_message, recipients, cc)
 
         return {
             'status': 'notified',
@@ -252,14 +258,10 @@ def send_freight_reminder(self, schedule_id):
             recipients.append(schedule.transporter.email)
 
         if recipients:
-            send_mail(
-                subject=subject,
-                message=f"Freight payment reminder for {schedule.receipt.receipt_advice_no}",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=recipients,
-                html_message=html_message,
-                fail_silently=False
-            )
+            vendor = getattr(schedule.receipt, 'vendor', None)
+            cc = getattr(getattr(vendor, 'company', None), 'company_code', None) if vendor else None
+            _company_send(subject, f"Freight payment reminder for {schedule.receipt.receipt_advice_no}",
+                          html_message, recipients, cc)
 
         return {
             'status': 'sent',
@@ -334,14 +336,10 @@ def send_qc_reminder(self, receipt_id):
             recipients = receipt.warehouse.qc_team_emails
 
         if recipients:
-            send_mail(
-                subject=subject,
-                message=f"QC processing pending for {receipt.receipt_advice_no}",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=recipients,
-                html_message=html_message,
-                fail_silently=False
-            )
+            vendor = getattr(receipt, 'vendor', None)
+            cc = getattr(getattr(vendor, 'company', None), 'company_code', None) if vendor else None
+            _company_send(subject, f"QC processing pending for {receipt.receipt_advice_no}",
+                          html_message, recipients, cc)
 
         return {
             'status': 'sent',
@@ -416,14 +414,9 @@ def send_payment_due_notification(self, payment_id):
         recipients = [email for email in recipients if email]
 
         if recipients:
-            send_mail(
-                subject=subject,
-                message=f"Payment {payment.advice_no} is due on {payment.due_date}",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=recipients,
-                html_message=html_message,
-                fail_silently=False
-            )
+            cc = getattr(getattr(payment.vendor, 'company', None), 'company_code', None)
+            _company_send(subject, f"Payment {payment.advice_no} is due on {payment.due_date}",
+                          html_message, recipients, cc)
 
         return {
             'status': 'sent',
