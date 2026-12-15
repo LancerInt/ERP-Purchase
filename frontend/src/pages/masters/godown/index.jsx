@@ -123,6 +123,7 @@ export default function GodownList() {
     <MainLayout>
       <PageHeader
         title="Godowns"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Godowns' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),
