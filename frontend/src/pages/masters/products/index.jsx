@@ -158,6 +158,7 @@ export default function ProductList() {
     <MainLayout>
       <PageHeader
         title="Products"
+        hideCompanyFilter
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Products' }]}
         actions={{
           onFilter: () => setShowFilters(!showFilters),
