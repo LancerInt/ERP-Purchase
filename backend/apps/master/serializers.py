@@ -733,6 +733,25 @@ class VendorImportSerializer(VendorSerializer):
         'LABOR':            'CONTRACTOR',
     }
 
+    _PAYMENT_TERMS_ALIASES = {
+        'NET_30': '30 days', 'NET30': '30 days', 'NET 30': '30 days',
+        'NET_15': '15 days', 'NET15': '15 days', 'NET 15': '15 days',
+        'NET_45': '45 days', 'NET45': '45 days', 'NET 45': '45 days',
+        'NET_60': '60 days', 'NET60': '60 days', 'NET 60': '60 days',
+        'NET_90': '90 days', 'NET90': '90 days', 'NET 90': '90 days',
+        'NET_10': '10 days', 'NET10': '10 days', 'NET 10': '10 days',
+        'NET_5': '5 days', 'NET5': '5 days', 'NET 5': '5 days',
+        'CUSTOM': 'as agreed',
+    }
+
+    def validate_payment_terms(self, value):
+        if not value:
+            return value
+        mapped = self._PAYMENT_TERMS_ALIASES.get(value.strip().upper())
+        if mapped:
+            return mapped
+        return value
+
     def validate_gstin(self, value):
         # Normalise empty strings to None so the unique-constraint
         # check doesn't fire on stacked '' values (NULL is excluded

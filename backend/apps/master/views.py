@@ -405,6 +405,7 @@ class VendorViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
     # "Line | City | State | Pincode | Country" format. The mixin parses
     # them back into the JSONField dict shape the serializer expects.
     import_address_fields = ('address',)
+    import_restore_on_match = 'vendor_code'
 
     def get_queryset(self):
         qs = Vendor.objects.select_related('company').prefetch_related(
