@@ -254,6 +254,11 @@ CORS_ALLOW_HEADERS = (*_cors_default_headers, 'idempotency-key', 'x-offline-repl
 # Let the app read the "this was a replayed answer" marker.
 CORS_EXPOSE_HEADERS = ['Idempotent-Replayed']
 
+CSRF_TRUSTED_ORIGINS = [
+    'https://lancererp.azurewebsites.net',
+    'https://victorious-meadow-0e2e50800.4.azurestaticapps.net',
+]
+
 # Cache (LocMem — ResilientScopedRateThrottle fails open if absent).
 CACHES = {
     'default': {
