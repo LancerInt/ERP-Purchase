@@ -744,14 +744,6 @@ class VendorImportSerializer(VendorSerializer):
         'CUSTOM': 'as agreed',
     }
 
-    def validate_payment_terms(self, value):
-        if not value:
-            return value
-        mapped = self._PAYMENT_TERMS_ALIASES.get(value.strip().upper())
-        if mapped:
-            return mapped
-        return value
-
     def validate_gstin(self, value):
         # Normalise empty strings to None so the unique-constraint
         # check doesn't fire on stacked '' values (NULL is excluded
@@ -789,6 +781,13 @@ class VendorImportSerializer(VendorSerializer):
                     if mapped and mapped not in normalised:
                         normalised.append(mapped)
                 data['vendor_type'] = normalised
+
+            # ── payment_terms: legacy NET_30 → "30 days" ───────────
+            pt = data.get('payment_terms')
+            if isinstance(pt, str) and pt.strip():
+                mapped = self._PAYMENT_TERMS_ALIASES.get(pt.strip().upper())
+                if mapped:
+                    data['payment_terms'] = mapped
 
             # ── address dict → city/state/pincode/country mirrors ────
             addr = data.get('address')
