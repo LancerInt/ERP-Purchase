@@ -83,7 +83,7 @@ export default function BulkImportModal({ open, onClose, entityLabel, endpoint, 
       fd.append('file', file);
       const res = await apiClient.post(importUrl, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 120000,
+        timeout: 600000,
       });
       setResult(res.data);
       const created = res.data?.created || 0;
