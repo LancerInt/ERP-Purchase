@@ -107,10 +107,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # --- Database: SQLite by default (set DB_ENGINE=postgresql to switch) ---
 DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite3')
 if DB_ENGINE == 'sqlite3':
+    _sqlite_path = os.environ.get('SQLITE_PATH')
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': _sqlite_path if _sqlite_path else BASE_DIR / 'db.sqlite3',
             'OPTIONS': {'timeout': 60},
         }
     }
