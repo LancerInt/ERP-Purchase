@@ -88,10 +88,12 @@ export default function BulkImportModal({ open, onClose, entityLabel, endpoint, 
       setResult(res.data);
       const created = res.data?.created || 0;
       const updated = res.data?.updated || 0;
-      if (created > 0 || updated > 0) {
+      const skipped = res.data?.skipped || 0;
+      if (created > 0 || updated > 0 || skipped > 0) {
         const parts = [];
         if (created) parts.push(`${created} created`);
         if (updated) parts.push(`${updated} updated`);
+        if (skipped) parts.push(`${skipped} skipped (already exist)`);
         toast.success(`${entityLabel}: ${parts.join(', ')}.`);
         // The useLookup module cache survives SPA navigation, so a form
         // opened after this import would still serve the PRE-import
@@ -208,7 +210,7 @@ export default function BulkImportModal({ open, onClose, entityLabel, endpoint, 
                   }>
                     {result.error
                       ? result.error
-                      : `${result.created || 0} created · ${result.updated || 0} updated · ${result.failed || 0} failed · ${result.total_rows || 0} total`}
+                      : `${result.created || 0} created · ${result.updated || 0} updated${result.skipped ? ` · ${result.skipped} skipped` : ''} · ${result.failed || 0} failed · ${result.total_rows || 0} total`}
                   </span>
                 </div>
 

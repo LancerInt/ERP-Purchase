@@ -983,6 +983,7 @@ class BulkImportMixin:
 
         created_count = 0
         updated_count = 0
+        skipped_count = 0
         errors = []
         serializer_class = self.get_serializer_class()
 
@@ -1141,9 +1142,8 @@ class BulkImportMixin:
                 # field (e.g. sku_code), look up an existing instance
                 # by that field. If it exists and is soft-deleted,
                 # reactivate + update via the serializer's update path.
-                # Active duplicates still surface the normal "already
-                # exists" error so the operator sees the conflict.
                 existing_instance = None
+                skip_active_duplicate = False
                 match_field = self.import_restore_on_match
                 if match_field and payload.get(match_field):
                     try:
@@ -1156,14 +1156,18 @@ class BulkImportMixin:
                             .filter(**{match_field: payload[match_field]})
                             .first()
                         )
-                        # Only an inactive row gets the restore path —
-                        # an active row should report "already exists".
-                        is_inactive = existing_instance is not None and (
-                            getattr(existing_instance, 'is_active', True) is False
-                            or getattr(existing_instance, 'active_flag', True) is False
-                        )
-                        if existing_instance is not None and not is_inactive:
-                            existing_instance = None
+                        if existing_instance is not None:
+                            is_inactive = (
+                                getattr(existing_instance, 'is_active', True) is False
+                                or getattr(existing_instance, 'active_flag', True) is False
+                            )
+                            if not is_inactive:
+                                skip_active_duplicate = True
+                                existing_instance = None
+
+                if skip_active_duplicate:
+                    skipped_count += 1
+                    continue
 
                 if existing_instance is not None:
                     # Reactivate before validation so the serializer
@@ -1209,7 +1213,8 @@ class BulkImportMixin:
         return Response({
             'created': created_count,
             'updated': updated_count,
+            'skipped': skipped_count,
             'failed': len(errors),
-            'total_rows': created_count + updated_count + len(errors),
-            'errors': errors[:200],  # cap so a giant broken file doesn't return MB of JSON
+            'total_rows': created_count + updated_count + skipped_count + len(errors),
+            'errors': errors[:200],
         }, status=status.HTTP_200_OK)
