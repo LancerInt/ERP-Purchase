@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { Eye, Edit, Trash2 } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
-import TallyImportButton from '../../../components/common/TallyImportButton';
 import { matchesSelect } from '../../../components/common/FilterPanel';
 import CustomSelect from '@/components/ui/CustomSelect';
 import { CTRL_ROW, CTRL_FIELD } from '@/components/common/controls';
@@ -13,7 +12,7 @@ import StatusBadge from '../../../components/common/StatusBadge';
 import ActionButtons from '../../../components/common/ActionButtons';
 import { useUrlFilters } from '../../../hooks/useUrlState.js';
 import useApiData from '../../../hooks/useApiData.js';
-import useLookup from '../../../hooks/useLookup.js';
+
 import usePermissions from '../../../hooks/usePermissions.js';
 import apiClient from '../../../utils/api.js';
 import ConfigureFields, { useConfigureFields } from '../../../components/common/ConfigureFields';
@@ -41,7 +40,7 @@ const Chip = ({ children, tone = 'slate' }) => (
 
 // "All …" placeholder shown as the first option of each inline filter select.
 const FILTER_PLACEHOLDERS = {
-  vendor_type: 'All Types', msme: 'All MSME', company: 'All Companies',
+  vendor_type: 'All Types', msme: 'All MSME',
   state: 'All States', payment_terms: 'All Terms', status: 'All Status',
 };
 
@@ -50,17 +49,12 @@ export default function VendorList() {
   // Filters live in the URL so Back / refresh / sharing restore the filtered
   // view (and a record opened from here returns to it on Back).
   const { values: filterValues, setValue: setFilterValue, reset: clearFilters, anyActive: filtersActive } = useUrlFilters({
-    vendor_type: '', msme: '', company: '', state: '', payment_terms: '', status: '',
+    vendor_type: '', msme: '', state: '', payment_terms: '', status: '',
   });
   const [showImport, setShowImport] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { canCreate, canEdit, canDelete, canExport, canImport } = usePermissions();
   const { data, isLoading, error, refetch } = useApiData('/api/vendors/');
-  const { options: companiesRaw } = useLookup('/api/companies/', { labelField: 'legal_name' });
-  // Options carry the company id — the vendor row's `company` FK is matched on
-  // id. (company_name on the row is the company CODE, so filtering by the
-  // legal-name label would never match.)
-  const companyOptions = companiesRaw.filter(c => c.value);
   // Derive the State filter from values that actually exist on the
   // loaded vendors, so the dropdown never offers a dead choice.
   const stateOptions = (() => {
@@ -109,12 +103,6 @@ export default function VendorList() {
         { value: 'SMALL', label: 'Small' },
         { value: 'MEDIUM', label: 'Medium' },
       ],
-    },
-    {
-      key: 'company',
-      label: 'Company',
-      type: 'select',
-      options: companyOptions,
     },
     {
       key: 'state',
@@ -226,7 +214,6 @@ export default function VendorList() {
       if (['MICRO', 'SMALL', 'MEDIUM'].includes(fv)
           && String(row.msme_category || '').toUpperCase() !== fv) return false;
     }
-    if (!matchesSelect(row.company, filterValues.company)) return false;
     if (!matchesSelect(row.state, filterValues.state)) return false;
     if (!matchesSelect(row.payment_terms, filterValues.payment_terms)) return false;
     if (!matchesSelect(row.is_active ? 'Active' : 'Inactive', filterValues.status)) return false;
@@ -239,7 +226,6 @@ export default function VendorList() {
         title="Vendors"
         breadcrumbs={[{ label: 'Masters', href: '/masters' }, { label: 'Vendors' }]}
         actions={{
-          ...(canCreate('Vendor') ? { right: <TallyImportButton what="parties" partyKind="vendor" onDone={refetch} /> } : {}),
           onConfigureFields: () => setShowConfig(true),
           ...(canImport('Vendor') ? { onImport: () => setShowImport(true) } : {}),
           ...(canCreate('Vendor') ? { createLink: '/masters/vendor/new', createLabel: 'Add Vendor' } : {}),
