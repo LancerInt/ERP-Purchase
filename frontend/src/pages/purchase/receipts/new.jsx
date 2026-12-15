@@ -2774,11 +2774,11 @@ export default function CreateReceiptAdvice() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-3 gap-y-2 items-start">
               {!isDirectReceipt && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-0.5">PO No <span className="text-red-500">*</span></label>
+                <label className="block text-xs font-semibold text-slate-700 mb-0.5">PO No {fillMode !== 'autofill' && <span className="text-red-500">*</span>}</label>
                 {searchParams.get('po_id') && formData.po_no ? (
                   <input type="text" readOnly value={prefillPoNo || 'Loading...'} className={`${inputClass} bg-slate-50 cursor-not-allowed`} />
                 ) : (
-                  <CustomSelect name="po_no" value={formData.po_no} onChange={handlePOChange} required={!formData.job_work_no} disabled={!!formData.job_work_no} className={`${inputClass} ${formData.job_work_no ? 'bg-slate-50 cursor-not-allowed' : ''}`}>
+                  <CustomSelect name="po_no" value={formData.po_no} onChange={handlePOChange} required={fillMode !== 'autofill' && !formData.job_work_no} disabled={!!formData.job_work_no} className={`${inputClass} ${formData.job_work_no ? 'bg-slate-50 cursor-not-allowed' : ''}`}>
                     <option value="">{formData.job_work_no ? '— receiving against Job Work —' : 'Select PO'}</option>
                     {poOptions
                       // Once a vendor is picked (manually or auto-filled
