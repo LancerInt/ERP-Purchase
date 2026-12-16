@@ -282,6 +282,7 @@ export default function SalesPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Sales Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

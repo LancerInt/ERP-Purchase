@@ -170,6 +170,7 @@ export default function ExpensesPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Expenses Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

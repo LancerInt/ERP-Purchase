@@ -160,6 +160,7 @@ export default function MastersPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Master Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

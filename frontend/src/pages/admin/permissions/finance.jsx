@@ -197,6 +197,7 @@ export default function FinancePermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Finance Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

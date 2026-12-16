@@ -208,6 +208,7 @@ export default function HRPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="HR Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

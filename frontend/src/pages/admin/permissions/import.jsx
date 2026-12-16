@@ -191,6 +191,7 @@ export default function ImportPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Import Data Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

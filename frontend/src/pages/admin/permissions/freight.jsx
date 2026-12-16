@@ -256,6 +256,7 @@ export default function FreightPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Freight Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

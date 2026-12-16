@@ -234,6 +234,7 @@ export default function ProductionPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Production Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

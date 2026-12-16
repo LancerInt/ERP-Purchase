@@ -235,6 +235,7 @@ export default function InventoryPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Inventory Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },

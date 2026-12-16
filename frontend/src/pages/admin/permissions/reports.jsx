@@ -167,6 +167,7 @@ export default function ReportsPermissionsPage() {
     <MainLayout>
       <PageHeader
         title="Reports Module Permissions"
+        hideCompanyFilter
         breadcrumbs={[
           { label: 'Admin' },
           { label: 'Permissions', path: '/admin/permissions' },
