@@ -3283,19 +3283,23 @@ class PurchaseOrderViewSet(WarehouseScopedQuerysetMixin, viewsets.ModelViewSet):
         po.vendor_confirmed_by = request.user
         po.save(update_fields=['vendor_confirmed', 'vendor_confirmed_at', 'vendor_confirmed_by'])
 
-        uploaded_file = request.FILES.get('file')
-        if uploaded_file:
-            att = PurchaseAttachment.objects.create(
+        uploaded_files = request.FILES.getlist('file')
+        if uploaded_files:
+            from django.core.files.uploadedfile import SimpleUploadedFile
+            from .pdf_utils import merge_files_to_pdf
+            pdf_bytes, _ = merge_files_to_pdf(uploaded_files)
+            merged_name = f'ACK-{po.po_no}.pdf'
+            merged_file = SimpleUploadedFile(merged_name, pdf_bytes, content_type='application/pdf')
+            PurchaseAttachment.objects.create(
                 module='PO',
                 record_id=po.id,
                 category='ACKNOWLEDGEMENT',
-                file=uploaded_file,
-                file_name=uploaded_file.name,
-                file_size=uploaded_file.size,
-                file_type=uploaded_file.content_type or '',
+                file=merged_file,
+                file_name=merged_name,
+                file_size=len(pdf_bytes),
+                file_type='application/pdf',
                 uploaded_by=request.user,
             )
-            _convert_image_to_pdf(att)
 
         AuditLog.objects.create(
             user=request.user,
