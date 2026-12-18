@@ -11,6 +11,7 @@ import { cleanFormData, getApiErrorMessage } from '../../../utils/formHelpers.js
 import useLookup from '../../../hooks/useLookup.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
+import useValidation from '../../../hooks/useValidation.jsx';
 import EditGate from '../../../components/common/EditGate.jsx';
 
 export default function CreateRFQ() {
@@ -19,6 +20,7 @@ export default function CreateRFQ() {
   const { isHidden, isReadOnly } = useFieldPermissions('RFQ');
   const { canCreate } = usePermissions();
   const editable = canCreate('RFQ');
+  const v = useValidation();
   const { raw: prRaw } = useLookup('/api/purchase/requests/');
 
   const prOptions = prRaw
@@ -94,8 +96,10 @@ export default function CreateRFQ() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    v.clearAll();
     if (selectedPRs.length === 0) {
       toast.error('Please select at least one Purchase Request');
+      v.highlight('linked_prs', 'Please select at least one Purchase Request');
       return;
     }
     setIsLoading(true);
@@ -161,17 +165,18 @@ export default function CreateRFQ() {
 
         {/* Linked Purchase Requests */}
         {!isHidden('linked_prs') && (
-        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1">
+        <div className="bg-white rounded-[6px] border border-slate-200 px-2 py-1" data-field="linked_prs">
           <div className="flex items-center justify-between mb-1.5">
-            <p className={sectionTitle}>Linked Purchase Requests *</p>
+            <p className={`${sectionTitle} ${v.fieldClass('linked_prs')}`}>Linked Purchase Requests *</p>
           </div>
 
+          {v.errorMsg('linked_prs')}
           <div className="mb-2">
             <CustomSelect
               value=""
-              onChange={(e) => handleAddPR(e.target.value)}
+              onChange={(e) => { v.clearError('linked_prs'); handleAddPR(e.target.value); }}
               disabled={isReadOnly('linked_prs')}
-              className={`${isReadOnly('linked_prs') ? floatLocked : floatInput} max-w-md`}
+              className={`${isReadOnly('linked_prs') ? floatLocked : floatInput} max-w-md ${v.fieldClass('linked_prs')}`}
             >
               <option value="">+ Add Purchase Request...</option>
               {prOptions.filter(o => !selectedPRs.includes(o.value)).map(o => (

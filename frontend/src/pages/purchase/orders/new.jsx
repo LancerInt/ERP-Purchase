@@ -8,6 +8,7 @@ import PageHeader from '../../../components/common/PageHeader';
 import apiClient from '../../../utils/api.js';
 import { cleanFormData, getApiErrorMessage } from '../../../utils/formHelpers.js';
 import useLookup from '../../../hooks/useLookup.js';
+import useValidation from '../../../hooks/useValidation.jsx';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import EditGate from '../../../components/common/EditGate.jsx';
@@ -33,6 +34,7 @@ export default function CreatePurchaseOrder() {
   const editable = canCreate('Purchase Order');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Purchase Order Line');
 
+  const v = useValidation();
   const { options: vendorOptions } = useLookup('/api/vendors/');
   const { options: companyOptions } = useLookup('/api/companies/');
   const { options: rfqOptions } = useLookup('/api/purchase/rfq/');
@@ -45,7 +47,6 @@ export default function CreatePurchaseOrder() {
     .filter(p => p.approval_status === 'APPROVED' || p.approval_status === 'PARTIALLY_APPROVED')
     .map(p => ({ value: p.id, label: p.pr_no }));
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState({});
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
   const [skipRfqData, setSkipRfqData] = useState(null);
@@ -147,6 +148,7 @@ export default function CreatePurchaseOrder() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    v.clearError(name);
     if (name === 'company') {
       setFormData(prev => ({ ...prev, company: value, warehouse: '' }));
       return;
@@ -167,7 +169,6 @@ export default function CreatePurchaseOrder() {
       return;
     }
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-    if (errors[name]) setErrors(prev => { const n = { ...prev }; delete n[name]; return n; });
   };
 
   const handleLineChange = (index, field, value) => {
@@ -205,10 +206,47 @@ export default function CreatePurchaseOrder() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    v.clearAll();
     if (isSkipRfq && !formData.vendor) {
       const msg = 'Vendor is required. Please select a vendor before creating the PO.';
-      setErrors(prev => ({ ...prev, vendor: msg }));
       toast.error(msg);
+      v.highlight('vendor', msg);
+      return;
+    }
+    if (!formData.vendor) {
+      const msg = 'Vendor is required';
+      toast.error(msg);
+      v.highlight('vendor', msg);
+      return;
+    }
+    if (!formData.company) {
+      const msg = 'Company is required';
+      toast.error(msg);
+      v.highlight('company', msg);
+      return;
+    }
+    if (!formData.warehouse) {
+      const msg = 'Warehouse is required';
+      toast.error(msg);
+      v.highlight('warehouse', msg);
+      return;
+    }
+    if (!formData.po_date) {
+      const msg = 'PO Date is required';
+      toast.error(msg);
+      v.highlight('po_date', msg);
+      return;
+    }
+    if (!formData.freight_terms) {
+      const msg = 'Freight Terms is required';
+      toast.error(msg);
+      v.highlight('freight_terms', msg);
+      return;
+    }
+    if (!formData.currency) {
+      const msg = 'Currency is required';
+      toast.error(msg);
+      v.highlight('currency', msg);
       return;
     }
     setIsLoading(true);
@@ -306,31 +344,33 @@ export default function CreatePurchaseOrder() {
           <p className={`${sectionTitle} mb-1.5`}>Order Details</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             {!isHidden('vendor') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="vendor">
               <label htmlFor="po-vendor" className={floatLabel}>Vendor *</label>
-              <CustomSelect id="po-vendor" name="vendor" value={formData.vendor} onChange={handleChange} required aria-invalid={!!errors.vendor} disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? floatLocked : floatInput}>
+              <CustomSelect id="po-vendor" name="vendor" value={formData.vendor} onChange={handleChange} required aria-invalid={!!v.errors.vendor} disabled={isReadOnly('vendor')} className={`${isReadOnly('vendor') ? floatLocked : floatInput} ${v.fieldClass('vendor')}`}>
                 <option value="">Select Vendor</option>
                 {filteredVendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
-              {errors.vendor && <p role="alert" className="mt-0.5 text-[10px] font-medium text-red-600">{errors.vendor}</p>}
+              {v.errorMsg('vendor')}
             </div>
             )}
             {!isHidden('company') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="company">
               <label htmlFor="po-company" className={floatLabel}>Company *</label>
-              <CustomSelect id="po-company" name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={isReadOnly('company') ? floatLocked : floatInput}>
+              <CustomSelect id="po-company" name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={`${isReadOnly('company') ? floatLocked : floatInput} ${v.fieldClass('company')}`}>
                 <option value="">Select Company</option>
                 {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
+              {v.errorMsg('company')}
             </div>
             )}
             {!isHidden('warehouse') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="warehouse">
               <label htmlFor="po-warehouse" className={floatLabel}>Warehouse *</label>
-              <CustomSelect id="po-warehouse" name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`}>
+              <CustomSelect id="po-warehouse" name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={`${isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`} ${v.fieldClass('warehouse')}`}>
                 <option value="">{formData.company ? 'Select Warehouse' : 'Select company first...'}</option>
                 {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
+              {v.errorMsg('warehouse')}
             </div>
             )}
             {!isHidden('linked_prs') && (
@@ -362,9 +402,10 @@ export default function CreatePurchaseOrder() {
             </div>
             )}
             {!isHidden('po_date') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="po_date">
               <label htmlFor="po-date" className={floatLabel}>PO Date *</label>
-              <CustomDatePicker id="po-date" name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={isReadOnly('po_date') ? floatLocked : floatInput} />
+              <CustomDatePicker id="po-date" name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={`${isReadOnly('po_date') ? floatLocked : floatInput} ${v.fieldClass('po_date')}`} />
+              {v.errorMsg('po_date')}
             </div>
             )}
             {!isHidden('expected_delivery_start') && (
@@ -380,12 +421,13 @@ export default function CreatePurchaseOrder() {
             </div>
             )}
             {!isHidden('freight_terms') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="freight_terms">
               <label htmlFor="po-freight" className={floatLabel}>Freight Terms *</label>
-              <CustomSelect id="po-freight" name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? floatLocked : floatInput}>
+              <CustomSelect id="po-freight" name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={`${isReadOnly('freight_terms') ? floatLocked : floatInput} ${v.fieldClass('freight_terms')}`}>
                 <option value="">Select Freight Terms</option>
                 {withCurrent(FREIGHT_TERM_OPTIONS, formData.freight_terms).map(o => <option key={o} value={o}>{o}</option>)}
               </CustomSelect>
+              {v.errorMsg('freight_terms')}
             </div>
             )}
             {!isHidden('payment_terms') && (
@@ -398,13 +440,14 @@ export default function CreatePurchaseOrder() {
             </div>
             )}
             {!isHidden('currency') && (
-            <div className={floatWrap}>
+            <div className={floatWrap} data-field="currency">
               <label htmlFor="po-currency" className={floatLabel}>Currency *</label>
-              <CustomSelect id="po-currency" name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={isReadOnly('currency') ? floatLocked : floatInput}>
+              <CustomSelect id="po-currency" name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={`${isReadOnly('currency') ? floatLocked : floatInput} ${v.fieldClass('currency')}`}>
                 <option value="">Select Currency</option>
                 <option value="INR">INR</option>
                 <option value="USD">USD</option>
               </CustomSelect>
+              {v.errorMsg('currency')}
             </div>
             )}
             {!isHidden('broker_name') && (

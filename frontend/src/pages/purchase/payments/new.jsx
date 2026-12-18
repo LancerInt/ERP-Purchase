@@ -8,6 +8,7 @@ import PageHeader from '../../../components/common/PageHeader';
 import apiClient from '../../../utils/api.js';
 import { cleanFormData, getApiErrorMessage } from '../../../utils/formHelpers.js';
 import useLookup from '../../../hooks/useLookup.js';
+import useValidation from '../../../hooks/useValidation.jsx';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
 import { formatCurrency } from '@/utils/formatters';
 
@@ -19,6 +20,7 @@ export default function CreateVendorPaymentAdvice() {
     label: `${r.receipt_advice_no} — ${r.vendor_name || ''} (${r.warehouse_name || ''})`,
   }));
 
+  const v = useValidation();
   const [isLoading, setIsLoading] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
@@ -84,6 +86,7 @@ export default function CreateVendorPaymentAdvice() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    v.clearAll();
     setIsLoading(true);
     try {
       const payload = cleanFormData({

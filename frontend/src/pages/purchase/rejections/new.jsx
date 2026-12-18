@@ -12,6 +12,7 @@ import useLookup from '../../../hooks/useLookup.js';
 import useAllProducts from '../components/useAllProducts.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
+import useValidation from '../../../hooks/useValidation.jsx';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
 import { formatCurrency } from '@/utils/formatters';
 
@@ -40,6 +41,7 @@ export default function CreateMaterialRejection() {
   const [searchParams] = useSearchParams();
   const { staff } = usePermissions();
   const { isHidden, isReadOnly } = useFieldPermissions('Material Rejection');
+  const v = useValidation();
   const [isLoading, setIsLoading] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
@@ -185,7 +187,8 @@ export default function CreateMaterialRejection() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.receipt_advice) { toast.error('Please select a Receipt Advice.'); return; }
+    v.clearAll();
+    if (!formData.receipt_advice) { toast.error('Please select a Receipt Advice.'); v.highlight('receipt_advice', 'Please select a Receipt Advice.'); return; }
     // Validate lines
     for (const line of lines) {
       const rejected = parseFloat(line.rejected_quantity) || 0;
@@ -193,11 +196,12 @@ export default function CreateMaterialRejection() {
       if (rejected <= 0) continue; // skip lines with no rejection
       if (rejected > received) {
         toast.error(`Rejected qty cannot exceed received qty for ${line.product_name || 'item'}`);
+        v.highlight('rejection_lines', `Rejected qty cannot exceed received qty for ${line.product_name || 'item'}`);
         return;
       }
     }
     const validLines = lines.filter(l => parseFloat(l.rejected_quantity) > 0);
-    if (validLines.length === 0) { toast.error('At least one item must have a rejected quantity.'); return; }
+    if (validLines.length === 0) { toast.error('At least one item must have a rejected quantity.'); v.highlight('rejection_lines', 'At least one item must have a rejected quantity.'); return; }
 
     setIsLoading(true);
     try {
@@ -260,16 +264,17 @@ export default function CreateMaterialRejection() {
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Rejection Details</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
               {!isHidden('receipt_advice') && (
-              <div>
+              <div data-field="receipt_advice">
                 <label className={labelClass}>Receipt / GRN <span className="text-red-500">*</span></label>
                 {searchParams.get('receipt_id') && formData.receipt_advice ? (
                   <input type="text" readOnly value={receiptInfo?.receipt_advice_no || ''} className={readOnlyClass} />
                 ) : (
-                  <CustomSelect name="receipt_advice" value={formData.receipt_advice} onChange={handleReceiptChange} required disabled={isReadOnly('receipt_advice')} className={isReadOnly('receipt_advice') ? lockedInputClass : inputClass}>
+                  <CustomSelect name="receipt_advice" value={formData.receipt_advice} onChange={(e) => { v.clearError('receipt_advice'); handleReceiptChange(e); }} required disabled={isReadOnly('receipt_advice')} className={`${isReadOnly('receipt_advice') ? lockedInputClass : inputClass} ${v.fieldClass('receipt_advice')}`}>
                     <option value="">Select Receipt</option>
                     {receiptOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </CustomSelect>
                 )}
+                {v.errorMsg('receipt_advice')}
               </div>
               )}
               {!isHidden('purchase_order') && (
@@ -300,13 +305,14 @@ export default function CreateMaterialRejection() {
           </div>
 
           {/* Rejection Line Items */}
-          <div>
+          <div data-field="rejection_lines">
             <div className="flex items-center justify-between mb-2 pb-1.5 border-b">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Rejection Items ({lines.length})</h3>
+              <h3 className={`text-[11px] font-bold uppercase tracking-wider text-primary-600 ${v.fieldClass('rejection_lines')}`}>Rejection Items ({lines.length})</h3>
               <button type="button" onClick={addLine} className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
                 <Plus size={16} /> Add Item
               </button>
             </div>
+            {v.errorMsg('rejection_lines')}
             {lines.length === 0 ? (
               <p className="text-sm text-slate-400 italic">Click "Add Item" to enter rejection lines manually, or select a Receipt to auto-populate.</p>
             ) : (

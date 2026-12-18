@@ -10,6 +10,7 @@ import { cleanFormData, getApiErrorMessage } from '../../../utils/formHelpers.js
 import useLookup from '../../../hooks/useLookup.js';
 import usePermissions from '../../../hooks/usePermissions.js';
 import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
+import useValidation from '../../../hooks/useValidation.jsx';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
 
 const floatWrap = "relative";
@@ -24,6 +25,7 @@ export default function CreateQuoteEvaluation() {
   const { isHidden, isReadOnly } = useFieldPermissions('Quote Evaluation');
   const { options: rfqOptions } = useLookup('/api/purchase/rfq/');
   const { options: vendorOptions } = useLookup('/api/vendors/');
+  const v = useValidation();
   const [isLoading, setIsLoading] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const pendingAttachmentsRef = useRef([]);
@@ -42,6 +44,7 @@ export default function CreateQuoteEvaluation() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    v.clearAll();
     setIsLoading(true);
     try {
       const payload = cleanFormData(formData);
