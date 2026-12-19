@@ -627,6 +627,19 @@ export default function CreatePurchaseRequest() {
               </div>
             </div>
             )}
+            {!isHidden('notes') && (
+            <div className={`${floatWrap} col-span-2 lg:col-span-2 xl:col-span-3`}>
+              <label htmlFor="pr-notes" className={floatLabel}>Notes</label>
+              <div className="w-full flex items-center border border-slate-300 rounded-[6px] bg-white focus-within:ring-1 focus-within:ring-primary-500 focus-within:border-primary-500">
+                <input id="pr-notes" type="text" name="notes" value={formData.notes} onChange={handleChange} disabled={isReadOnly('notes')} placeholder="Additional notes..." className="flex-1 min-w-0 pt-[14px] pb-[3px] px-[7px] text-[11.5px] bg-transparent outline-none border-none" style={{ boxShadow: 'none' }} />
+                <div className="flex items-center gap-1 pr-[6px] shrink-0">
+                  {!isReadOnly('notes') && (
+                    <VoiceDictation compact hideLangPicker onText={(t) => appendDictation('notes', t)} onAudio={addVoiceAudio} />
+                  )}
+                </div>
+              </div>
+            </div>
+            )}
           </div>
         </div>
 
