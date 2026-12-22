@@ -552,12 +552,6 @@ export default function CreateReceiptAdvice() {
   const { options: transporterOptions } = useLookup('/api/transporters/');
   const [selectedCompany, setSelectedCompany] = useState('');
   const { options: companyOptions } = useLookup('/api/companies/');
-  useEffect(() => {
-    if (formData.vendor && !selectedCompany && vendorRaw?.length) {
-      const v = vendorRaw.find(x => x.id === formData.vendor);
-      if (v?.company) setSelectedCompany(v.company);
-    }
-  }, [formData.vendor, selectedCompany, vendorRaw]);
   // `fresh: true` — POs are transactional and change mid-session (created,
   // emailed to vendor, received). The shared useLookup cache would otherwise
   // pin the dropdown to a stale snapshot taken on first load, hiding POs
@@ -717,6 +711,17 @@ export default function CreateReceiptAdvice() {
     invoice_date: '',
     invoice_amount: '',
   });
+
+  // Auto-sync the selected company from the chosen vendor (used by AI
+  // extraction). Must live after formData is declared — referencing
+  // formData.vendor in the dependency array before the useState above would
+  // throw a TDZ error in production (minified) builds.
+  useEffect(() => {
+    if (formData.vendor && !selectedCompany && vendorRaw?.length) {
+      const match = vendorRaw.find(x => x.id === formData.vendor);
+      if (match?.company) setSelectedCompany(match.company);
+    }
+  }, [formData.vendor, selectedCompany, vendorRaw]);
 
   // Convenience flag used throughout the JSX to hide PO-only fields/columns
   // and show the direct-receipt-only ones.
