@@ -130,6 +130,16 @@ function diceSimilarity(a, b) {
 const FUZZY_AUTOFILL = 0.85;
 const FUZZY_SUGGEST  = 0.25;
 
+// Combined GST % (as a string) from an extracted invoice line: the explicit
+// combined `tax`, else IGST, else CGST+SGST. '' when none present. Used to keep
+// the single gst_percentage total in sync with the per-line split.
+function gstTotalFromExtract(it) {
+  if (it.tax != null && it.tax !== '') return String(it.tax);
+  if (it.igst != null && it.igst !== '') return String(it.igst);
+  const sum = (parseFloat(it.cgst) || 0) + (parseFloat(it.sgst) || 0);
+  return sum ? String(sum) : '';
+}
+
 // A PO is fully received once every line's received quantity meets or
 // exceeds its ordered quantity — there's nothing left to receive against
 // it, so the receipt form should refuse to open it.
@@ -262,6 +272,11 @@ const emptyReceiptLine = {
   // the Bill page can prefill instead of asking again).
   rate: '',
   gst_percentage: '',
+  // GST split — only the pair that matches the vendor's gst_type is shown:
+  // CGST+SGST for an intra-state vendor, IGST for an inter-state one.
+  cgst_percentage: '',
+  sgst_percentage: '',
+  igst_percentage: '',
   // Optional physical dimensions captured at receipt time. All four
   // are nullable on the backend — left blank when the receipt isn't
   // for items where size/weight matters per line.
@@ -727,6 +742,18 @@ export default function CreateReceiptAdvice() {
   // and show the direct-receipt-only ones.
   const isDirectReceipt = formData.receipt_source === 'DIRECT';
   const isPurchase = true;
+
+  // GST display mode for the direct-receipt line, driven by the selected
+  // vendor's master `gst_type`: 'IGST' (inter-state → one IGST % field) or
+  // 'CGST_SGST' (intra-state → CGST % + SGST % fields). Falls back to a single
+  // combined "GST %" when the vendor (or its gst_type) isn't known yet.
+  const selectedVendorRow = useMemo(
+    () => (vendorRaw || []).find(v => v.id === formData.vendor) || null,
+    [vendorRaw, formData.vendor]
+  );
+  const gstMode = selectedVendorRow?.gst_type === 'IGST' ? 'IGST'
+    : selectedVendorRow?.gst_type === 'CGST_SGST' ? 'CGST_SGST'
+    : 'COMBINED';
 
   const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
   const { options: godownOptions } = useLookup(
@@ -2100,7 +2127,19 @@ export default function CreateReceiptAdvice() {
           // cleanFormData() doesn't recognize `gst_percentage` as numeric so it
           // leaves '' in place — DRF rejects "" for a DecimalField. Drop both
           // gst_percentage and rate when blank so the backend stores null.
-          if (cleaned.gst_percentage === '') delete cleaned.gst_percentage;
+          // GST split → keep whichever pair the vendor's gst_type uses, and
+          // derive the combined gst_percentage total (IGST, or CGST+SGST) so
+          // downstream Bill prefill still gets a single figure.
+          if (gstMode === 'IGST') {
+            cleaned.gst_percentage = cleaned.igst_percentage;
+          } else if (gstMode === 'CGST_SGST') {
+            const c = parseFloat(cleaned.cgst_percentage) || 0;
+            const s = parseFloat(cleaned.sgst_percentage) || 0;
+            cleaned.gst_percentage = (c || s) ? String(c + s) : '';
+          }
+          for (const k of ['gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage']) {
+            if (cleaned[k] === '' || cleaned[k] == null) delete cleaned[k];
+          }
           if (cleaned.rate === '') delete cleaned.rate;
           // Same blank-→-null treatment for the optional dimension
           // fields. Sending '' would trip DRF's Decimal validator;
@@ -2560,7 +2599,13 @@ export default function CreateReceiptAdvice() {
           // Direct Receipt's line-level pricing fields. In PO mode they
           // get overridden when the PO line is later auto-applied.
           rate: it.rate != null && it.rate !== '' ? String(it.rate) : '',
-          gst_percentage: it.tax != null && it.tax !== '' ? String(it.tax) : '',
+          // GST split from the invoice. IGST / CGST / SGST are captured
+          // separately; `tax` is the combined figure when the invoice prints
+          // a single GST. gst_percentage holds the total (recomputed on save).
+          igst_percentage: it.igst != null && it.igst !== '' ? String(it.igst) : '',
+          cgst_percentage: it.cgst != null && it.cgst !== '' ? String(it.cgst) : '',
+          sgst_percentage: it.sgst != null && it.sgst !== '' ? String(it.sgst) : '',
+          gst_percentage: gstTotalFromExtract(it),
           _matched: !!match,
           _matchSource: matchSource,
           _unresolved: !match && !!(pName || pCode),
@@ -3403,7 +3448,9 @@ export default function CreateReceiptAdvice() {
                           <th className="text-left px-2 py-1 font-medium text-slate-600">Rate <span className="text-red-500">*</span></th>
                         )}
                         {!isLineHidden('gst_percentage') && (
-                          <th className="text-left px-2 py-1 font-medium text-slate-600">GST %</th>
+                          <th className="text-left px-2 py-1 font-medium text-slate-600">
+                            {gstMode === 'IGST' ? 'IGST %' : gstMode === 'CGST_SGST' ? 'CGST % / SGST %' : 'GST %'}
+                          </th>
                         )}
                       </>
                     )}
@@ -3637,18 +3684,47 @@ export default function CreateReceiptAdvice() {
                           )}
                           {!isLineHidden('gst_percentage') && (
                           <td className="px-2 py-1">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              max="100"
-                              value={line.gst_percentage || ''}
-                              onChange={(e) => handleReceiptLineChange(index, 'gst_percentage', e.target.value)}
-                              disabled={isLineRO('gst_percentage')}
-                              className={isLineRO('gst_percentage') ? lockedInputClass : inputClass}
-                              style={{ minWidth: '70px' }}
-                              placeholder="0"
-                            />
+                            {gstMode === 'CGST_SGST' ? (
+                              <div className="flex gap-1">
+                                <input
+                                  type="number" step="0.01" min="0" max="100"
+                                  value={line.cgst_percentage || ''}
+                                  onChange={(e) => handleReceiptLineChange(index, 'cgst_percentage', e.target.value)}
+                                  disabled={isLineRO('gst_percentage')}
+                                  className={isLineRO('gst_percentage') ? lockedInputClass : inputClass}
+                                  style={{ minWidth: '56px' }} placeholder="CGST"
+                                  title="CGST %"
+                                />
+                                <input
+                                  type="number" step="0.01" min="0" max="100"
+                                  value={line.sgst_percentage || ''}
+                                  onChange={(e) => handleReceiptLineChange(index, 'sgst_percentage', e.target.value)}
+                                  disabled={isLineRO('gst_percentage')}
+                                  className={isLineRO('gst_percentage') ? lockedInputClass : inputClass}
+                                  style={{ minWidth: '56px' }} placeholder="SGST"
+                                  title="SGST %"
+                                />
+                              </div>
+                            ) : gstMode === 'IGST' ? (
+                              <input
+                                type="number" step="0.01" min="0" max="100"
+                                value={line.igst_percentage || ''}
+                                onChange={(e) => handleReceiptLineChange(index, 'igst_percentage', e.target.value)}
+                                disabled={isLineRO('gst_percentage')}
+                                className={isLineRO('gst_percentage') ? lockedInputClass : inputClass}
+                                style={{ minWidth: '70px' }} placeholder="IGST"
+                                title="IGST %"
+                              />
+                            ) : (
+                              <input
+                                type="number" step="0.01" min="0" max="100"
+                                value={line.gst_percentage || ''}
+                                onChange={(e) => handleReceiptLineChange(index, 'gst_percentage', e.target.value)}
+                                disabled={isLineRO('gst_percentage')}
+                                className={isLineRO('gst_percentage') ? lockedInputClass : inputClass}
+                                style={{ minWidth: '70px' }} placeholder="0"
+                              />
+                            )}
                           </td>
                           )}
                         </>

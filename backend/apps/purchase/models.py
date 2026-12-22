@@ -2115,7 +2115,24 @@ class ReceiptLine(BaseModel):
         decimal_places=2,
         null=True,
         blank=True,
-        help_text="GST %% for this line. Used for direct receipts.",
+        help_text="Total GST %% for this line (IGST, or CGST+SGST combined). "
+                  "Used for direct receipts and downstream Bill prefill.",
+    )
+    # GST split captured on the line so an intra-state receipt shows CGST+SGST
+    # and an inter-state one shows IGST (matching the vendor's gst_type). Only
+    # one of {igst} or {cgst, sgst} is populated per line; gst_percentage above
+    # holds the total either way.
+    cgst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text="CGST %% (intra-state vendor).",
+    )
+    sgst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text="SGST %% (intra-state vendor).",
+    )
+    igst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text="IGST %% (inter-state vendor).",
     )
 
     # Optional physical-measurement fields captured at receipt time —
