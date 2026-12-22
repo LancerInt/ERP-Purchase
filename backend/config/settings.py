@@ -79,6 +79,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Stashes the current request on a thread-local so signal-based audit
+    # handlers (register_audited_model post_save/post_delete) can capture
+    # the actor + IP. Without this, every signal-driven AuditLog row logs
+    # as "System" instead of the user who made the change.
+    'common.audit.AuditRequestMiddleware',
     # Offline PWA replays: a write re-sent with the same Idempotency-Key gets
     # its stored answer back instead of creating a second record.
     'common.idempotency.IdempotencyMiddleware',
