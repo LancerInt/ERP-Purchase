@@ -552,6 +552,12 @@ export default function CreateReceiptAdvice() {
   const { options: transporterOptions } = useLookup('/api/transporters/');
   const [selectedCompany, setSelectedCompany] = useState('');
   const { options: companyOptions } = useLookup('/api/companies/');
+  useEffect(() => {
+    if (formData.vendor && !selectedCompany && vendorRaw?.length) {
+      const v = vendorRaw.find(x => x.id === formData.vendor);
+      if (v?.company) setSelectedCompany(v.company);
+    }
+  }, [formData.vendor, selectedCompany, vendorRaw]);
   // `fresh: true` — POs are transactional and change mid-session (created,
   // emailed to vendor, received). The shared useLookup cache would otherwise
   // pin the dropdown to a stale snapshot taken on first load, hiding POs
