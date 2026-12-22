@@ -68,6 +68,10 @@ LINE_FIELDS: List[str] = [
     'quantity',
     'uom',
     'rate',
+    # GST rate (%) for the line. The Direct Receipt form maps this to the
+    # per-line "GST %" column. Invoices may print it as GST%, IGST%, or the
+    # CGST%+SGST% pair — in the last case the parser sums the two halves.
+    'tax',
     'amount',
     'godown',
     'remarks',
@@ -115,12 +119,21 @@ Item 1:
   Quantity: 100
   UOM: KG
   Rate: 250
+  GST: 18
   Amount: 25000
   Godown: Main Godown
   (any other column the table has)
 
+GST / TAX RATE PER LINE (important — the receipt needs the GST % on every row):
+- Output the GST rate as a percentage number only, e.g. `GST: 18` (not the rupee tax amount).
+- If the line shows IGST %, use that number for `GST:`.
+- If the line shows CGST % and SGST % separately (e.g. 9% + 9%), output BOTH lines
+  (`CGST: 9` and `SGST: 9`) — they will be summed into the total GST %.
+- If GST is only shown once for the whole invoice, apply that same rate to every line.
+
 === TOTALS ===
-<Subtotal, Tax, Grand Total — every total/summary on the document>
+<Subtotal, Tax, Grand Total — every total/summary on the document.
+ALWAYS output the final payable as `Invoice Amount:` (the grand total incl. tax).>
 
 === OTHER ===
 <Anything else: bank details, terms & conditions, notes>
@@ -234,6 +247,7 @@ LINE_LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['quantity', 'qty', 'nos', 'pcs', 'received qty', 'qty received'], 'quantity'),
     (['uom', 'unit', 'units', 'per'], 'uom'),
     (['rate', 'unit price', 'price', 'per unit', 'cost', 'mrp'], 'rate'),
+    (['gst', 'gst %', 'gst percent', 'gst rate', 'igst', 'igst %', 'cgst', 'cgst %', 'sgst', 'sgst %', 'tax %', 'tax rate', 'gst percentage'], 'tax'),
     (['amount', 'total', 'line total', 'net amount', 'net value', 'subtotal'], 'amount'),
     (['godown', 'warehouse', 'location', 'storage'], 'godown'),
     (['remarks', 'notes'], 'remarks'),
@@ -309,7 +323,7 @@ def _parse_items_block(block: str) -> List[Dict[str, Any]]:
     if cur:
         blocks.append('\n'.join(cur).strip())
 
-    numeric_keys = {'quantity', 'rate', 'amount'}
+    numeric_keys = {'quantity', 'rate', 'amount', 'tax'}
     for raw in blocks:
         if not raw:
             continue
@@ -319,7 +333,14 @@ def _parse_items_block(block: str) -> List[Dict[str, Any]]:
             if not field:
                 continue
             if field in numeric_keys:
-                item[field] = _coerce_number(value)
+                n = _coerce_number(value)
+                # CGST% + SGST% are printed as two separate rows that both map
+                # to 'tax'. Sum them into the single GST% the form expects,
+                # instead of letting the second value overwrite the first.
+                if field == 'tax' and item.get('tax') is not None and n is not None:
+                    item['tax'] = item['tax'] + n
+                else:
+                    item[field] = n
             else:
                 item[field] = value
         if any(v not in ('', None) for v in item.values()):
