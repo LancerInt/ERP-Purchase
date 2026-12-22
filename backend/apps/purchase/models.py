@@ -1918,12 +1918,21 @@ class ReceiptAdvice(BaseModel):
         ids = list(receipt_ids)
         if not ids:
             return {}
+        from django.db.models import F
+        from django.db.models.functions import Coalesce
         # PHYSICAL received — same canonical definition as PO.totals_received.
-        return {
-            r['receipt_id']: r['total']
-            for r in ReceiptLine.objects.filter(receipt_id__in=ids)
-            .values('receipt_id').annotate(total=models.Sum(received_qty_expr()))
-        }
+        result = {}
+        for r in ReceiptLine.objects.filter(receipt_id__in=ids) \
+                .values('receipt_id').annotate(total=models.Sum(received_qty_expr())):
+            result[r['receipt_id']] = r['total']
+        # Include packing material quantities (net_quantity if weighed,
+        # else invoice quantity) — mirrors PO.totals_received.
+        for r in PackingMaterialLine.objects.filter(receipt_id__in=ids) \
+                .values('receipt_id').annotate(
+                    total=models.Sum(Coalesce(F('net_quantity'), F('quantity')))):
+            rid = r['receipt_id']
+            result[rid] = (result.get(rid) or Decimal('0')) + r['total']
+        return result
 
 
 class TransferPhoto(BaseModel):
