@@ -2365,7 +2365,19 @@ export default function CreateReceiptAdvice() {
               }
             }
           } catch {
-            warnings.push(`Vendor "${vendorName}" not found — please select manually.`);
+            // Alias API unavailable — still show mapping popup
+            const selectedVendorId = await new Promise((resolve) => {
+              vendorMapResolve.current = resolve;
+              setVendorMapName(vendorName);
+              setVendorMapOpen(true);
+            });
+            if (selectedVendorId) {
+              updates.vendor = selectedVendorId;
+              const matched = vendorRaw.find(v => v.id === selectedVendorId);
+              if (matched?.company) setSelectedCompany(matched.company);
+            } else {
+              warnings.push(`Vendor "${vendorName}" — please select manually.`);
+            }
           }
         }
       }
