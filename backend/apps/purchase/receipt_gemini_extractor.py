@@ -131,6 +131,7 @@ RULES:
 - Monetary values as plain numbers (no commas, no currency symbols).
 - Quantities as plain numbers (strip "kg", "nos" etc., put them in UOM).
 - Dates as printed; the parser will normalize them.
+- Vendor: use the COMPANY NAME (e.g. "Victory Cards", "Rathi Steel"), NOT the GSTIN/tax number (e.g. 33AAAFR6524Q1ZW). The GSTIN is a 15-character alphanumeric tax ID — never output it as the vendor name.
 - Return ONLY the formatted text above.
 """
 
@@ -224,6 +225,7 @@ LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['freight value', 'freight charges', 'freight amount'], 'freight_value'),
     (['advance amount', 'advance', 'advance paid'], 'advance_amount'),
     (['remarks', 'notes', 'comments', 'special instructions'], 'remarks'),
+    (['gstin', 'gst no', 'gst number', 'gst in', 'tax id', 'tin', 'pan', 'pan no'], '_ignore'),
 ]
 LINE_LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['product', 'item', 'description', 'material', 'goods', 'particulars'], 'product_name'),
@@ -333,7 +335,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
     parsed: Dict[str, Any] = {f: '' for f in HEADER_FIELDS}
     for label, value in _parse_label_value_block(header_block):
         field = _match_label(label, LABEL_TO_FIELD)
-        if not field:
+        if not field or field == '_ignore':
             continue
         if field in ('receipt_date', 'invoice_date'):
             parsed[field] = _coerce_date(value) or value
@@ -352,6 +354,9 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             parsed[field] = value
 
     parsed['items'] = _parse_items_block(items_block)
+    vn = parsed.get('vendor_name', '')
+    if vn and re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', vn.strip().upper()):
+        parsed['vendor_name'] = ''
     return parsed
 
 
