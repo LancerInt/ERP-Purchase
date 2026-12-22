@@ -2167,13 +2167,18 @@ export default function CreateReceiptAdvice() {
 
       let coords = null;
       try { coords = await getLocation(); } catch { /* user already notified */ }
-      if (pendingTransportAttachments.length > 0 && newId) {
+      // Guard on the refs, not React state. The save-gate above also reads
+      // pendingAttachmentsRef.current, and the files uploaded here come from
+      // the refs. State can lag the ref inside this submit closure, which
+      // would let the receipt save while its attachment upload is silently
+      // skipped (receipt created with "No attachments").
+      if (pendingTransportAttachmentsRef.current.length > 0 && newId) {
         await uploadPendingFiles('RECEIPT', newId, pendingTransportAttachmentsRef.current, 'TRANSPORT', coords, attachOpts);
       }
-      if (pendingWeighmentAttachments.length > 0 && newId) {
+      if (pendingWeighmentAttachmentsRef.current.length > 0 && newId) {
         await uploadPendingFiles('RECEIPT', newId, pendingWeighmentAttachmentsRef.current, 'WEIGHMENT', coords, attachOpts);
       }
-      if (pendingAttachments.length > 0 && newId) {
+      if (pendingAttachmentsRef.current.length > 0 && newId) {
         await uploadPendingFiles('RECEIPT', newId, pendingAttachmentsRef.current, 'GENERAL', coords, attachOpts);
       }
       for (const pk of packingLines) {
