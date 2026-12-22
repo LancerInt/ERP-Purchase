@@ -181,7 +181,7 @@ class WarehouseSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'warehouse_code', 'company', 'company_name', 'name', 'warehouse_type',
             'address', 'city', 'state', 'country', 'pincode', 'geo_latitude',
-            'geo_longitude', 'geo_fence_radius_km', 'time_zone', 'default_currency', 'active_flag', 'notes',
+            'geo_longitude', 'geo_fence_radius_km', 'geo_fence_enabled', 'time_zone', 'default_currency', 'active_flag', 'notes',
             'warehouse_coordinator_office', 'warehouse_hr_coordinator',
             'warehouse_managers_count', 'godowns_count',
             'is_active', 'created_at', 'updated_at'
@@ -238,7 +238,7 @@ class WarehouseDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'warehouse_code', 'company', 'company_name', 'name', 'warehouse_type',
             'address', 'city', 'state', 'country', 'pincode', 'geo_latitude',
-            'geo_longitude', 'geo_fence_radius_km', 'time_zone', 'default_currency', 'active_flag', 'notes',
+            'geo_longitude', 'geo_fence_radius_km', 'geo_fence_enabled', 'time_zone', 'default_currency', 'active_flag', 'notes',
             'warehouse_coordinator_office', 'warehouse_hr_coordinator',
             'godowns', 'warehouse_managers', 'warehouse_coordinators',
             'warehouse_supervisors', 'is_active', 'created_at', 'updated_at'

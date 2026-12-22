@@ -31,6 +31,7 @@ export default function CreateWarehouse() {
     geo_latitude: '',
     geo_longitude: '',
     geo_fence_radius_value: '',
+    geo_fence_enabled: false,
     time_zone: '',
     default_currency: '',
     active_flag: true,
@@ -149,8 +150,20 @@ export default function CreateWarehouse() {
 
           {/* Section: Geo & Settings */}
           <div>
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600 mb-0.5 pb-0 border-b border-slate-100">Geo & Settings</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
+            <div className="flex items-center justify-between mb-0.5 pb-0 border-b border-slate-100">
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary-600">Geo & Settings</h3>
+              <label className="inline-flex items-center cursor-pointer gap-1.5">
+                <span className={`text-[10px] font-medium ${formData.geo_fence_enabled ? 'text-green-700' : 'text-slate-400'}`}>
+                  Geo Fencing {formData.geo_fence_enabled ? 'ON' : 'OFF'}
+                </span>
+                <div className="relative">
+                  <input type="checkbox" name="geo_fence_enabled" checked={formData.geo_fence_enabled} onChange={handleChange} className="sr-only peer" />
+                  <div className="w-9 h-5 bg-slate-300 peer-checked:bg-green-500 rounded-full transition-colors"></div>
+                  <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
+                </div>
+              </label>
+            </div>
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1 mb-2 transition-opacity ${!formData.geo_fence_enabled ? 'opacity-40 pointer-events-none' : ''}`}>
               <div>
                 <label className="block text-[10px] font-medium text-slate-500 mb-0">Geo Latitude</label>
                 <input type="number" step="any" name="geo_latitude" value={formData.geo_latitude} onChange={handleChange} className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400" placeholder="Enter latitude" />
@@ -184,6 +197,8 @@ export default function CreateWarehouse() {
                   Capture My Location
                 </button>
               </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
               <div>
                 <label className="block text-[10px] font-medium text-slate-500 mb-0">Time Zone <span className="text-red-500">*</span></label>
                 <CustomSelect name="time_zone" value={formData.time_zone} onChange={handleChange} required className="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[11px] h-[28px] focus:ring-1 focus:ring-primary-400 focus:border-primary-400">

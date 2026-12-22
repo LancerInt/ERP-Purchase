@@ -48,7 +48,7 @@ export default function WarehouseDetail() {
   const [formData, setFormData] = useState({
     warehouse_code: '', name: '', company: '', warehouse_type: '',
     address: '', city: '', state: '', country: '', pincode: '',
-    geo_latitude: '', geo_longitude: '', geo_fence_radius_value: '', time_zone: '', default_currency: '',
+    geo_latitude: '', geo_longitude: '', geo_fence_radius_value: '', geo_fence_enabled: false, time_zone: '', default_currency: '',
     active_flag: true, notes: '',
   });
 
@@ -69,6 +69,7 @@ export default function WarehouseDetail() {
           geo_latitude: d.geo_latitude || '',
           geo_longitude: d.geo_longitude || '',
           geo_fence_radius_value: d.geo_fence_radius_km || '',
+          geo_fence_enabled: d.geo_fence_enabled || false,
           time_zone: d.time_zone || '',
           default_currency: d.default_currency || '',
           active_flag: d.active_flag !== false,
@@ -215,8 +216,20 @@ export default function WarehouseDetail() {
           </div>
 
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4 pb-2 border-b">Geo & Settings</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div className="flex items-center justify-between mb-3 sm:mb-4 pb-2 border-b">
+              <h3 className="text-base sm:text-lg font-semibold text-slate-800">Geo & Settings</h3>
+              <label className="inline-flex items-center cursor-pointer gap-2">
+                <span className={`text-sm font-medium ${formData.geo_fence_enabled ? 'text-green-700' : 'text-slate-500'}`}>
+                  Geo Fencing {formData.geo_fence_enabled ? 'ON' : 'OFF'}
+                </span>
+                <div className="relative">
+                  <input type="checkbox" name="geo_fence_enabled" checked={formData.geo_fence_enabled} onChange={handleChange} disabled={!isEditing} className="sr-only peer" />
+                  <div className="w-11 h-6 bg-slate-300 peer-checked:bg-green-500 rounded-full transition-colors"></div>
+                  <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform peer-checked:translate-x-5"></div>
+                </div>
+              </label>
+            </div>
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 transition-opacity ${!formData.geo_fence_enabled ? 'opacity-40 pointer-events-none' : ''}`}>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Geo Latitude</label>
                 <input type="number" step="any" name="geo_latitude" value={formData.geo_latitude} onChange={handleChange} readOnly={!isEditing} className={inputClass.replace('text-sm', 'text-base').replace('py-2', 'py-3')} />
@@ -252,6 +265,8 @@ export default function WarehouseDetail() {
                   </button>
                 </div>
               )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Time Zone</label>
                 <CustomSelect name="time_zone" value={formData.time_zone} onChange={handleChange} disabled={!isEditing} className={inputClass}>

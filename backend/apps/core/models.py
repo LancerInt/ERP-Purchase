@@ -309,6 +309,10 @@ class Warehouse(BaseModel):
         blank=True,
         help_text="Geo-fence radius in kilometers for approve/reject actions"
     )
+    geo_fence_enabled = models.BooleanField(
+        default=False,
+        help_text="Enable or disable geo-fencing for this warehouse"
+    )
     time_zone = models.CharField(
         max_length=50,
         default='Asia/Kolkata'

@@ -284,6 +284,9 @@ def check_geo_fence(request, warehouse):
     if warehouse is None:
         return True, None
 
+    if not getattr(warehouse, 'geo_fence_enabled', False):
+        return True, None
+
     radius = warehouse.geo_fence_radius_km
     if not radius:
         return True, None
