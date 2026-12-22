@@ -3927,10 +3927,36 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         #   vendor_bills     - get_bill_info; filtered and ordered HERE so the
         #                      cached list's first entry is the same row the
         #                      old per-object query returned
+        from django.db.models import Count, IntegerField, OuterRef, Subquery
+        from django.db.models.functions import Coalesce
+
+        # Receipt-level count of lines (goods + packing) whose received qty
+        # deviates from the invoiced qty. Subquery counts avoid the row
+        # multiplication two reverse-FK joins would cause, and power both the
+        # list's deviation marker and the ?has_deviation=true filter without
+        # fetching any lines per row.
+        rl_dev = (
+            ReceiptLine.objects.filter(receipt=OuterRef('pk'), is_deviation=True)
+            .order_by().values('receipt').annotate(c=Count('*')).values('c')
+        )
+        pm_dev = (
+            PackingMaterialLine.objects.filter(receipt=OuterRef('pk'), is_deviation=True)
+            .order_by().values('receipt').annotate(c=Count('*')).values('c')
+        )
         qs = super().get_queryset().select_related(
             'vendor', 'warehouse', 'godown',
             'from_company', 'from_warehouse', 'from_godown', 'to_company',
+        ).annotate(
+            deviation_count_ann=(
+                Coalesce(Subquery(rl_dev, output_field=IntegerField()), 0)
+                + Coalesce(Subquery(pm_dev, output_field=IntegerField()), 0)
+            ),
         )
+        # Filter to receipts that had a quantity deviation, so they can be
+        # pulled up later for review.
+        dev = (self.request.query_params.get('has_deviation') or '').lower()
+        if dev in ('1', 'true', 'yes'):
+            qs = qs.filter(deviation_count_ann__gt=0)
         if self._slim_list():
             # The slim list reads exactly four relations:
             #   product_names      -> receipt_lines.product

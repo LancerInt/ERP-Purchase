@@ -2207,6 +2207,27 @@ class ReceiptLine(BaseModel):
         help_text='QC status for packing material lines.',
     )
 
+    # Quantity deviation: received (net_quantity) differs from invoiced
+    # (quantity_received) beyond the category tolerance. Stored (computed in
+    # save) so a saved Receipt Advice shows the deviation and the Receipts
+    # list can be filtered for receipts that had one.
+    DEVIATION_TYPE_CHOICES = (
+        ('EXCESS', 'Excess (received more than invoiced)'),
+        ('SHORT', 'Short (received less than invoiced)'),
+    )
+    is_deviation = models.BooleanField(
+        default=False, db_index=True,
+        help_text='Received quantity deviates from the invoiced quantity.',
+    )
+    deviation_type = models.CharField(
+        max_length=10, choices=DEVIATION_TYPE_CHOICES, blank=True, default='',
+        help_text='EXCESS when received > invoiced, SHORT when received < invoiced.',
+    )
+    deviation_qty = models.DecimalField(
+        max_digits=18, decimal_places=4, default=0,
+        help_text='Absolute difference between received and invoiced quantity.',
+    )
+
     TOLERANCE_CATEGORIES = {'RAW_MATERIAL', 'PACKING_MATERIAL', 'FRUIT', 'MAIZE', 'FINISHED_GOODS'}
     TOLERANCE_MIN_QTY = Decimal('10')
     TOLERANCE_PCT = Decimal('5')
@@ -2234,6 +2255,22 @@ class ReceiptLine(BaseModel):
     def save(self, *args, **kwargs):
         if self.gross_weight is not None and self.tare_weight is not None:
             self.net_weight_calculated = self.gross_weight - self.tare_weight
+        # Flag a quantity deviation so it's recorded on the saved receipt and
+        # the list stays filterable. Receiving MORE than invoiced (excess) is
+        # always a deviation — you took in goods the invoice didn't bill.
+        # Receiving LESS (short) is a deviation only beyond the category
+        # tolerance (minor shortfalls in bulk materials are normal).
+        within, _ = self.qty_within_tolerance()
+        inv = self.quantity_received or Decimal('0')
+        net = self.net_quantity
+        if net is not None and inv > 0 and net != inv and (net > inv or not within):
+            self.is_deviation = True
+            self.deviation_type = 'EXCESS' if net > inv else 'SHORT'
+            self.deviation_qty = abs(net - inv)
+        else:
+            self.is_deviation = False
+            self.deviation_type = ''
+            self.deviation_qty = Decimal('0')
         super().save(*args, **kwargs)
 
     class Meta:
@@ -2331,6 +2368,43 @@ class PackingMaterialLine(BaseModel):
         choices=CONDITION_CHOICES,
         default='NEW'
     )
+    # Quantity deviation (received vs invoiced), mirrored from ReceiptLine so a
+    # saved receipt and the Receipts list flag packing-material deviations too.
+    is_deviation = models.BooleanField(
+        default=False, db_index=True,
+        help_text='Received quantity deviates from the invoiced quantity.',
+    )
+    deviation_type = models.CharField(
+        max_length=10, choices=ReceiptLine.DEVIATION_TYPE_CHOICES, blank=True, default='',
+    )
+    deviation_qty = models.DecimalField(
+        max_digits=18, decimal_places=4, default=0,
+    )
+
+    # Packing material is a tolerance category (±5% once invoiced qty > 10),
+    # matching ReceiptLine's PACKING_MATERIAL handling.
+    _TOL_MIN_QTY = Decimal('10')
+    _TOL_PCT = Decimal('5')
+
+    def save(self, *args, **kwargs):
+        inv = self.quantity or Decimal('0')
+        net = self.net_quantity
+        # Excess (received > invoiced) always flags; short only beyond ±5%.
+        if net is not None and inv > 0 and net != inv:
+            within = inv > self._TOL_MIN_QTY and abs(inv - net) / inv * 100 <= self._TOL_PCT
+            if net > inv or not within:
+                self.is_deviation = True
+                self.deviation_type = 'EXCESS' if net > inv else 'SHORT'
+                self.deviation_qty = abs(net - inv)
+            else:
+                self.is_deviation = False
+                self.deviation_type = ''
+                self.deviation_qty = Decimal('0')
+        else:
+            self.is_deviation = False
+            self.deviation_type = ''
+            self.deviation_qty = Decimal('0')
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ['receipt']

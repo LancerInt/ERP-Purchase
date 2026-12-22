@@ -448,6 +448,7 @@ export default function ReceiptAdviceDetail() {
             <div className="hidden sm:flex items-center gap-1.5 ml-1">
               {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
               {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
+              {receipt.has_deviation && <span className="px-2 py-0.5 rounded bg-red-50 text-[10px] font-semibold text-red-700 border border-red-200" title="One or more lines received a quantity that deviates from the invoice">Deviation{receipt.deviation_count > 1 ? ` (${receipt.deviation_count})` : ''}</span>}
               {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
               {receipt.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.company_name}</span>}
               {poNumbers.length > 0 && <span className="px-2 py-0.5 rounded bg-blue-50 text-[10px] font-medium text-blue-700">{poNumbers.join(', ')}</span>}
@@ -462,6 +463,7 @@ export default function ReceiptAdviceDetail() {
         <div className="flex sm:hidden items-center gap-1.5 flex-wrap ml-7">
           {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
           {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
+          {receipt.has_deviation && <span className="px-2 py-0.5 rounded bg-red-50 text-[10px] font-semibold text-red-700 border border-red-200" title="One or more lines received a quantity that deviates from the invoice">Deviation{receipt.deviation_count > 1 ? ` (${receipt.deviation_count})` : ''}</span>}
           {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
           {receipt.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.company_name}</span>}
           {poNumbers.length > 0 && <span className="px-2 py-0.5 rounded bg-blue-50 text-[10px] font-medium text-blue-700">{poNumbers.join(', ')}</span>}
@@ -947,10 +949,21 @@ export default function ReceiptAdviceDetail() {
                             const diff = Math.round((rcvd - net) * 100) / 100;
                             if (diff === 0) return <span className="font-medium text-emerald-600">0.00</span>;
                             const cat = line.category || line.po_line_category || '';
+                            // Excess = received MORE than invoiced (always a deviation).
+                            // Short within tolerance is acceptable (bulk variance).
+                            const excess = net > rcvd;
                             const within = isWithinTolerance(cat, rcvd, net);
-                            const cls = within ? 'text-blue-500' : diff > 0 ? 'text-red-600' : 'text-amber-600';
-                            const label = within ? `${diff.toFixed(2)} (ok)` : diff.toFixed(2);
-                            return <span className={`font-medium ${cls}`} title={within ? `Within ±${TOLERANCE_PCT}% tolerance for ${cat.replace('_', ' ')}` : ''}>{label}</span>;
+                            if (within && !excess) {
+                              return <span className="font-medium text-blue-500" title={`Within ±${TOLERANCE_PCT}% tolerance for ${cat.replace('_', ' ')}`}>{diff.toFixed(2)} (ok)</span>;
+                            }
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold border ${excess ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}
+                                title="Received quantity deviates from the invoiced quantity"
+                              >
+                                Deviation · {excess ? `Excess +${Math.abs(diff).toFixed(2)}` : `Short −${Math.abs(diff).toFixed(2)}`}
+                              </span>
+                            );
                           })()}
                         </td>
                         {!isLineHidden('is_debit_note') && (
@@ -1173,8 +1186,19 @@ export default function ReceiptAdviceDetail() {
                             if (!inv && isNaN(rcv)) return <span className="text-slate-400">-</span>;
                             if (isNaN(rcv)) return <span className="text-slate-400">-</span>;
                             const diff = Math.round((inv - rcv) * 100) / 100;
-                            const cls = diff > 0 ? 'text-red-600' : diff < 0 ? 'text-amber-600' : 'text-emerald-600';
-                            return <span className={`font-medium ${cls}`}>{diff.toFixed(2)}</span>;
+                            if (diff === 0) return <span className="font-medium text-emerald-600">0.00</span>;
+                            // Excess (received > invoiced) always flags; short within ±5% is ok.
+                            const excess = rcv > inv;
+                            const within = inv > 10 && Math.abs(diff) / inv * 100 <= 5;
+                            if (within && !excess) return <span className="font-medium text-blue-500" title="Within ±5% tolerance">{diff.toFixed(2)} (ok)</span>;
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold border ${excess ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}
+                                title="Received quantity deviates from the invoiced quantity"
+                              >
+                                Deviation · {excess ? `Excess +${Math.abs(diff).toFixed(2)}` : `Short −${Math.abs(diff).toFixed(2)}`}
+                              </span>
+                            );
                           })()}
                         </td>
                         {!isPackHidden('uom') && (

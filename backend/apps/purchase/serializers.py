@@ -2105,9 +2105,11 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'gross_weight', 'tare_weight', 'net_weight_calculated',
             'weighment_type', 'qc_line_status',
             'category', 'po_line_category', 'qty_within_tolerance', 'has_qty_tolerance',
+            'is_deviation', 'deviation_type', 'deviation_qty',
             'created_at', 'updated_at'
         ]
-        read_only_fields = ['created_at', 'updated_at', 'quantity_in_litres', 'has_qty_tolerance']
+        read_only_fields = ['created_at', 'updated_at', 'quantity_in_litres', 'has_qty_tolerance',
+                            'is_deviation', 'deviation_type', 'deviation_qty']
         extra_kwargs = {
             'product': {'required': False, 'allow_null': True},
             'service_catalogue': {'required': False, 'allow_null': True},
@@ -2278,7 +2280,9 @@ class PackingMaterialLineSerializer(FieldPermissionMixin, serializers.ModelSeria
             'length', 'breadth', 'width', 'weight',
             'uom', 'batch_no', 'godown_location', 'godown_name',
             'remarks', 'condition', 'condition_display',
+            'is_deviation', 'deviation_type', 'deviation_qty',
         ]
+        read_only_fields = ['is_deviation', 'deviation_type', 'deviation_qty']
         extra_kwargs = {
             'packaging_sku': {'required': False, 'allow_null': True},
             'po_line': {'required': False, 'allow_null': True},
@@ -2526,6 +2530,28 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
     # receipt — used by the detail page to disable the "Create Bill"
     # action once a bill exists. Shape: { id, bill_no, status } or null.
     bill_info = serializers.SerializerMethodField()
+    # Receipt-level deviation rollup: how many lines received a quantity that
+    # deviates from the invoice, so the detail page can show a header badge
+    # and the list a marker/filter.
+    has_deviation = serializers.SerializerMethodField()
+    deviation_count = serializers.SerializerMethodField()
+
+    def get_has_deviation(self, obj):
+        return self.get_deviation_count(obj) > 0
+
+    def get_deviation_count(self, obj):
+        # Prefer the queryset annotation (list view) so we don't fetch lines
+        # per row; fall back to counting prefetched lines (detail view). Covers
+        # both receipt lines and packing-material lines.
+        ann = getattr(obj, 'deviation_count_ann', None)
+        if ann is not None:
+            return ann
+        count = 0
+        for rel in ('receipt_lines', 'packing_materials'):
+            mgr = getattr(obj, rel, None)
+            if mgr is not None:
+                count += sum(1 for ln in mgr.all() if getattr(ln, 'is_deviation', False))
+        return count
 
     class Meta:
         model = ReceiptAdvice
@@ -2552,7 +2578,8 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             'manual_verify_remarks',
             'ai_match_status', 'ai_match_status_display', 'ai_match_score',
             'ai_match_details', 'ai_matched_at',
-            'total_received', 'product_names', 'receipt_status', 'bill_info', 'created_at', 'updated_at'
+            'total_received', 'product_names', 'receipt_status', 'bill_info',
+            'has_deviation', 'deviation_count', 'created_at', 'updated_at'
         ]
         read_only_fields = [
             'id', 'receipt_advice_no', 'receipt_date', 'created_at', 'updated_at'
@@ -3199,6 +3226,7 @@ class ReceiptAdviceListSerializer(ReceiptAdviceSerializer):
             'total_received', 'receipt_status',
             'receipt_type', 'approval_status', 'qc_status',
             'from_warehouse_name', 'to_company_name', 'shift',
+            'has_deviation', 'deviation_count',
         ]
 
 

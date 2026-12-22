@@ -29,6 +29,7 @@ export default function ReceiptAdviceList() {
   const [datePeriod, setDatePeriod] = useState('All');
   const [customRange, setCustomRange] = useState({ from: '', to: '' });
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [deviationOnly, setDeviationOnly] = useState(false);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 17;
@@ -151,6 +152,7 @@ export default function ReceiptAdviceList() {
       }
     }
     if (statusFilter !== 'ALL') result = result.filter(row => row.receipt_status === statusFilter);
+    if (deviationOnly) result = result.filter(row => row.has_deviation);
 
     if (searchTerm) {
       const s = searchTerm.toLowerCase();
@@ -158,7 +160,7 @@ export default function ReceiptAdviceList() {
     }
     result.sort((a, b) => new Date(b.receipt_date || 0).getTime() - new Date(a.receipt_date || 0).getTime());
     return result;
-  }, [data, datePeriod, customRange, statusFilter, searchTerm]);
+  }, [data, datePeriod, customRange, statusFilter, deviationOnly, searchTerm]);
 
   const pagedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   useEffect(() => { setPage(1); }, [filteredData.length]);
@@ -266,6 +268,14 @@ export default function ReceiptAdviceList() {
           <option value="Partial">Partial</option>
           <option value="Completed">Completed</option>
         </select>
+        <button
+          type="button"
+          onClick={() => setDeviationOnly(v => !v)}
+          title="Show only receipts with a quantity deviation"
+          className={`h-[30px] px-3 text-[11px] font-medium rounded-md border ${deviationOnly ? 'bg-red-600 text-white border-red-600' : 'text-red-700 border-red-200 bg-red-50 hover:bg-red-100'}`}
+        >
+          Deviations{deviationOnly ? ' ✓' : ''}
+        </button>
         {canExportReceipt && <button onClick={handleExport} className="h-[30px] px-3 text-[11px] font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50">Export</button>}
       </div>
 
@@ -279,6 +289,7 @@ export default function ReceiptAdviceList() {
           fields: (row) => [
             { label: 'Warehouse', value: row.warehouse_name },
             { label: 'POs', value: (row.linked_po_numbers || []).join(', ') || null }, { label: 'Qty', value: row.total_received },
+            ...(row.has_deviation ? [{ label: 'Deviation', value: `Yes${row.deviation_count > 1 ? ` (${row.deviation_count})` : ''}` }] : []),
           ],
           actions: (row) => [{ icon: Eye, label: 'View', cls: 'text-blue-700 hover:bg-blue-50', onClick: () => navigate(`/purchase/receipts/${row.id}`) }],
         }}
@@ -314,6 +325,11 @@ export default function ReceiptAdviceList() {
                   <tr key={row.id} onClick={() => navigate(`/purchase/receipts/${row.id}`)} className="odd:bg-white even:bg-primary-50/40 border-b border-slate-100 hover:bg-primary-50/70 cursor-pointer transition-colors">
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       <span className="font-semibold text-slate-800">{row.receipt_advice_no}</span>
+                      {row.has_deviation && (
+                        <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded bg-red-50 text-[10px] font-semibold text-red-700 border border-red-200" title="One or more lines received a quantity that deviates from the invoice">
+                          Deviation{row.deviation_count > 1 ? ` (${row.deviation_count})` : ''}
+                        </span>
+                      )}
                     </td>
                     {!colHidden('linked_po_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPoLinks(row)}</td>}
                     {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.vendor_name || '—'}</div></td>}
