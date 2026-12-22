@@ -293,9 +293,9 @@ export default function ReceiptAdviceList() {
               <tr className="bg-primary-50 border-b-2 border-slate-300">
                 <th className={thCls}>Receipt No</th>
                 {!colHidden('linked_po_numbers') && <th className={thCls}>PO No</th>}
-                {!colHidden('vendor_name') && <th className={thCls}>Vendor</th>}
-                {!colHidden('product_names') && <th className={thCls} style={{ width: 160 }}>Products</th>}
-                {!colHidden('warehouse_name') && <th className={thCls}>Warehouse</th>}
+                {!colHidden('vendor_name') && <th className={thCls} style={{ width: 160 }}>Vendor</th>}
+                {!colHidden('product_names') && <th className={thCls} style={{ width: 200 }}>Products</th>}
+                {!colHidden('warehouse_name') && <th className={thCls} style={{ width: 160 }}>Warehouse</th>}
                 {!colHidden('receipt_date') && <th className={thCls}>Date</th>}
                 {!colHidden('linked_pr_numbers') && <th className={thCls}>PR No</th>}
                 {!colHidden('total_received') && <th className={thCls}>Qty</th>}
@@ -316,9 +316,9 @@ export default function ReceiptAdviceList() {
                       <span className="font-semibold text-slate-800">{row.receipt_advice_no}</span>
                     </td>
                     {!colHidden('linked_po_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPoLinks(row)}</td>}
-                    {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-600 whitespace-nowrap">{row.vendor_name || '—'}</td>}
-                    {!colHidden('product_names') && <td className="px-2 py-1.5 whitespace-nowrap" style={{ maxWidth: 220 }}><ProductsCell names={row.product_names} /></td>}
-                    {!colHidden('warehouse_name') && <td className="px-2 py-1.5 text-slate-600 whitespace-nowrap">{row.warehouse_name || '—'}</td>}
+                    {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.vendor_name || '—'}</div></td>}
+                    {!colHidden('product_names') && <td className="px-2 py-1.5" style={{ maxWidth: 200 }}><div className="truncate"><ProductsCell names={row.product_names} /></div></td>}
+                    {!colHidden('warehouse_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.warehouse_name || '—'}</div></td>}
                     {!colHidden('receipt_date') && <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{row.receipt_date ? formatDate(row.receipt_date) : '—'}</td>}
                     {!colHidden('linked_pr_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPrLinks(row)}</td>}
                     {!colHidden('total_received') && <td className="px-2 py-1.5 text-slate-700 font-medium whitespace-nowrap">{row.total_received || 0}</td>}
