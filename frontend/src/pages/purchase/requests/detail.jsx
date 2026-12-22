@@ -986,7 +986,7 @@ export default function PurchaseRequestDetailPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-3 py-2.5 rounded-lg border border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50">
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-bold text-amber-900">
-                {isPendingApproval ? '⏳ Awaiting Your Approval' : '⏳ Awaiting Review'}
+                {isPendingApproval ? '⏳ Awaiting Purchase Coordinator Approval' : '⏳ Awaiting Warehouse Manager Approval'}
               </p>
               <p className="text-[11px] text-amber-700 mt-0.5">
                 Submitted by {pr.created_by_name || '—'} on {formatDate(pr.createdDate || pr.created_at || pr.created_date)}
