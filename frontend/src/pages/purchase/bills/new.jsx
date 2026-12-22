@@ -70,7 +70,7 @@ export default function CreateVendorBill() {
   // Bill can carry Machinery and Service rows (mirroring Receipt /
   // PO). Each row: { item_type, item_id, item_name, item_code, ... }.
   const { raw: purchaseItems } = useLookup('/api/purchase/items/');
-  const v = useValidation();
+  const vld = useValidation();
 
   // Fetch billed receipt IDs fresh (no cache) to exclude already-billed receipts
   const [billedReceiptIds, setBilledReceiptIds] = useState(new Set());
@@ -433,15 +433,15 @@ export default function CreateVendorBill() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
+    vld.clearAll();
     // Validate quantities and rates before submit
     for (const line of lines) {
       if (!line.product) continue;
       const qty = parseFloat(line.quantity) || 0;
-      if (qty <= 0) { toast.error('Quantity must be greater than 0.'); v.highlight('line_items', 'Quantity must be greater than 0.'); return; }
+      if (qty <= 0) { toast.error('Quantity must be greater than 0.'); vld.highlight('line_items', 'Quantity must be greater than 0.'); return; }
       if (line.max_quantity && Math.abs(qty - line.max_quantity) > 0.001) {
         toast.error('Quantity cannot be changed. Bill quantity must match the linked Receipt quantity.');
-        v.highlight('line_items', 'Bill quantity must match the linked Receipt quantity.');
+        vld.highlight('line_items', 'Bill quantity must match the linked Receipt quantity.');
         return;
       }
       // Rate must match PO price
@@ -449,14 +449,14 @@ export default function CreateVendorBill() {
         const rate = parseFloat(line.rate) || 0;
         if (Math.abs(rate - line.po_rate) > 0.001) {
           toast.error('Unit price cannot be changed. It must match the linked Purchase Order price.');
-          v.highlight('line_items', 'Unit price must match the linked Purchase Order price.');
+          vld.highlight('line_items', 'Unit price must match the linked Purchase Order price.');
           return;
         }
       }
     }
     if (chargesHaveValue(additionalCharges) && !chargesRemarks.trim()) {
       toast.error('Remarks are required when additional charges are added.');
-      v.highlight('charges_remarks', 'Remarks are required when additional charges are added.');
+      vld.highlight('charges_remarks', 'Remarks are required when additional charges are added.');
       return;
     }
     setIsLoading(true);
@@ -644,8 +644,8 @@ export default function CreateVendorBill() {
 
           {/* Line Items */}
           <div data-field="line_items">
-            <h3 className={`text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b ${v.fieldClass('line_items')}`}>Line Items</h3>
-            {v.errorMsg('line_items')}
+            <h3 className={`text-xs font-semibold text-slate-800 mb-1 pb-0.5 border-b ${vld.fieldClass('line_items')}`}>Line Items</h3>
+            {vld.errorMsg('line_items')}
             <div className="overflow-x-auto ios-scroll">
               <table className="w-full text-xs">
                 <thead>
@@ -761,9 +761,9 @@ export default function CreateVendorBill() {
           <AdditionalCharges
             charges={additionalCharges}
             remarks={chargesRemarks}
-            onChange={({ charges, remarks }) => { setAdditionalCharges(charges); v.clearError('charges_remarks'); setChargesRemarks(remarks); }}
+            onChange={({ charges, remarks }) => { setAdditionalCharges(charges); vld.clearError('charges_remarks'); setChargesRemarks(remarks); }}
           />
-          {v.errorMsg('charges_remarks')}
+          {vld.errorMsg('charges_remarks')}
           </div>
           </div>{/* end LEFT COLUMN */}
 

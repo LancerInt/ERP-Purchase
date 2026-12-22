@@ -328,7 +328,7 @@ export default function CreateQuoteResponse() {
   const editable = isEditMode ? canEdit('Quote') : canCreate('Quote');
   const { isHidden, isReadOnly } = useFieldPermissions('Quote');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Quote Line');
-  const v = useValidation();
+  const vld = useValidation();
   // Base input styling shared by the gated header fields; the locked
   // variant is applied when a field is READ_ONLY for the role.
   // Float design — compact floating-label inputs
@@ -1910,19 +1910,19 @@ export default function CreateQuoteResponse() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
+    vld.clearAll();
     // Block submission if any line item is still flagged as unresolved.
     const unresolved = lineItems.filter(l => l._unresolved);
     if (unresolved.length > 0) {
       toast.error(`Resolve ${unresolved.length} product mismatch${unresolved.length > 1 ? 'es' : ''} before saving.`);
-      v.highlight('lineItems', `Resolve ${unresolved.length} product mismatch${unresolved.length > 1 ? 'es' : ''} before saving.`);
+      vld.highlight('lineItems', `Resolve ${unresolved.length} product mismatch${unresolved.length > 1 ? 'es' : ''} before saving.`);
       if (mismatchRows.length > 0) setMismatchOpen(true);
       return;
     }
     // Payment Terms are mandatory.
     if (!(formData.payment_terms || '').trim()) {
       toast.error('Payment Terms are required.');
-      v.highlight('payment_terms', 'Payment Terms are required.');
+      vld.highlight('payment_terms', 'Payment Terms are required.');
       return;
     }
     // Quantity + Unit Price are mandatory on every line that has a
@@ -1936,20 +1936,20 @@ export default function CreateQuoteResponse() {
       const qty = parseFloat(l.quantity);
       if (!l.quantity && l.quantity !== 0 || Number.isNaN(qty) || qty <= 0) {
         toast.error(`Line ${i + 1}: Quantity is required and must be greater than 0.`);
-        v.highlight('lineItems', `Line ${i + 1}: Quantity is required and must be greater than 0.`);
+        vld.highlight('lineItems', `Line ${i + 1}: Quantity is required and must be greater than 0.`);
         return;
       }
       const price = parseFloat(l.unit_price);
       if (l.unit_price === '' || l.unit_price == null || Number.isNaN(price) || price <= 0) {
         toast.error(`Line ${i + 1}: Unit Price is required and must be greater than 0.`);
-        v.highlight('lineItems', `Line ${i + 1}: Unit Price is required and must be greater than 0.`);
+        vld.highlight('lineItems', `Line ${i + 1}: Unit Price is required and must be greater than 0.`);
         return;
       }
     }
     // Custom payment terms must carry the actual terms text.
     if (formData.payment_terms === 'CUSTOM' && !formData.custom_payment_terms.trim()) {
       toast.error('Enter the custom payment terms.');
-      v.highlight('custom_payment_terms', 'Enter the custom payment terms.');
+      vld.highlight('custom_payment_terms', 'Enter the custom payment terms.');
       return;
     }
     // Non-blocking heads-up: some lines are quoted with a quantity that
@@ -2486,7 +2486,7 @@ export default function CreateQuoteResponse() {
                   <AutoFillDot confidence={autoFilledFields.payment_terms} />
                   {fieldSources.payment_terms && <SourceTooltip text={fieldSources.payment_terms} />}
                 </label>
-                <CustomSelect name="payment_terms" value={formData.payment_terms} onChange={(e) => { v.clearError('payment_terms'); handleChange(e); }} disabled={isReadOnly('payment_terms')} className={`${isReadOnly('payment_terms') ? lockedInputClass : inputClass} ${v.fieldClass('payment_terms')}`}>
+                <CustomSelect name="payment_terms" value={formData.payment_terms} onChange={(e) => { vld.clearError('payment_terms'); handleChange(e); }} disabled={isReadOnly('payment_terms')} className={`${isReadOnly('payment_terms') ? lockedInputClass : inputClass} ${vld.fieldClass('payment_terms')}`}>
                   <option value="">Select Payment Terms</option>
                   <option value="NET_7">Net 7</option>
                   <option value="NET_15">Net 15</option>
@@ -2497,20 +2497,20 @@ export default function CreateQuoteResponse() {
                   <option value="CASH">Cash / Advance</option>
                   <option value="CUSTOM">Custom</option>
                 </CustomSelect>
-                {v.errorMsg('payment_terms')}
+                {vld.errorMsg('payment_terms')}
                 {formData.payment_terms === 'CUSTOM' && (
                   <div data-field="custom_payment_terms">
                   <textarea
                     name="custom_payment_terms"
                     value={formData.custom_payment_terms}
-                    onChange={(e) => { v.clearError('custom_payment_terms'); handleChange(e); }}
+                    onChange={(e) => { vld.clearError('custom_payment_terms'); handleChange(e); }}
 
                     required
                     disabled={isReadOnly('payment_terms')}
                     placeholder="Enter custom payment terms (e.g. 50% advance, 50% on delivery)"
-                    className={`${isReadOnly('payment_terms') ? `mt-1 ${floatLocked}` : `mt-1 ${floatInput}`} ${v.fieldClass('custom_payment_terms')}`}
+                    className={`${isReadOnly('payment_terms') ? `mt-1 ${floatLocked}` : `mt-1 ${floatInput}`} ${vld.fieldClass('custom_payment_terms')}`}
                   />
-                  {v.errorMsg('custom_payment_terms')}
+                  {vld.errorMsg('custom_payment_terms')}
                   </div>
                 )}
               </div>
@@ -2539,7 +2539,7 @@ export default function CreateQuoteResponse() {
           </div>
           {/* Line Items */}
           <div data-field="lineItems">
-            {v.errorMsg('lineItems')}
+            {vld.errorMsg('lineItems')}
             <div className="flex items-center justify-between mb-1.5">
               <p className={sectionTitle}>Line Items</p>
               <div className="flex items-center gap-2">

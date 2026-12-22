@@ -27,7 +27,7 @@ export default function CreatePaymentMade() {
   // `fresh` so a bill paid in a prior visit doesn't linger from the module
   // cache — fully-paid bills must drop off this screen immediately.
   const { raw: billsRaw } = useLookup('/api/purchase/bills/', { fresh: true });
-  const v = useValidation();
+  const vld = useValidation();
 
   const [header, setHeader] = useState({
     vendor: '',
@@ -177,8 +177,8 @@ export default function CreatePaymentMade() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
-    if (!header.vendor) { toast.error('Select a vendor.'); v.highlight('vendor', 'Select a vendor.'); return; }
+    vld.clearAll();
+    if (!header.vendor) { toast.error('Select a vendor.'); vld.highlight('vendor', 'Select a vendor.'); return; }
 
     const allocations = bills
       .filter(b => isSelected(b.id))
@@ -204,7 +204,7 @@ export default function CreatePaymentMade() {
 
     if (!allocations.length && !advance_allocations.length) {
       toast.error('Enter a payment amount on at least one bill.');
-      v.highlight('bills', 'Enter a payment amount on at least one bill.');
+      vld.highlight('bills', 'Enter a payment amount on at least one bill.');
       return;
     }
 
@@ -253,11 +253,11 @@ export default function CreatePaymentMade() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
             <div data-field="vendor">
               <label className={labelClass}>Vendor <span className="text-red-500">*</span></label>
-              <CustomSelect name="vendor" value={header.vendor} onChange={(e) => { v.clearError('vendor'); setHeader(p => ({ ...p, vendor: e.target.value })); }} required className={`${inputClass} ${v.fieldClass('vendor')}`}>
+              <CustomSelect name="vendor" value={header.vendor} onChange={(e) => { vld.clearError('vendor'); setHeader(p => ({ ...p, vendor: e.target.value })); }} required className={`${inputClass} ${vld.fieldClass('vendor')}`}>
                 <option value="">Select Vendor</option>
                 {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
-              {v.errorMsg('vendor')}
+              {vld.errorMsg('vendor')}
             </div>
             <div>
               <label className={labelClass}>Payment Date <span className="text-red-500">*</span></label>
@@ -291,8 +291,8 @@ export default function CreatePaymentMade() {
           {/* Bills grid */}
           <div data-field="bills">
             <div className="flex items-center justify-between mb-2">
-              <h3 className={`text-[11px] font-bold uppercase tracking-wider text-primary-600 ${v.fieldClass('bills')}`}>Outstanding Bills</h3>
-              {v.errorMsg('bills')}
+              <h3 className={`text-[11px] font-bold uppercase tracking-wider text-primary-600 ${vld.fieldClass('bills')}`}>Outstanding Bills</h3>
+              {vld.errorMsg('bills')}
               {(totalApplied > 0) && (
                 <button type="button" onClick={clearApplied} className="text-xs font-medium text-primary-600 hover:underline">Clear Applied Amount</button>
               )}

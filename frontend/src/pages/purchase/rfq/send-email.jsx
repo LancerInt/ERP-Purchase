@@ -252,7 +252,7 @@ export default function SendRFQEmail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { canSendEmail, isLoading: isLoadingPerms } = usePermissions();
-  const v = useValidation();
+  const vld = useValidation();
 
   // Data states
   const [rfq, setRfq] = useState(null);
@@ -712,13 +712,13 @@ export default function SendRFQEmail() {
 
   // "Send Email" button now opens preview — fetch preview for ALL selected vendors
   const handleSendMailClick = async () => {
-    v.clearAll();
-    if (!selectedTemplate) { toast.error('Please select a template first'); v.highlight('template', 'Please select a template first'); return; }
-    if (selectedVendors.length < 2) { toast.error('Select at least 2 vendors for an RFQ.'); v.highlight('vendors', 'Select at least 2 vendors for an RFQ.'); return; }
+    vld.clearAll();
+    if (!selectedTemplate) { toast.error('Please select a template first'); vld.highlight('template', 'Please select a template first'); return; }
+    if (selectedVendors.length < 2) { toast.error('Select at least 2 vendors for an RFQ.'); vld.highlight('vendors', 'Select at least 2 vendors for an RFQ.'); return; }
     if (underRoutedLines.length > 0) {
       const names = underRoutedLines.map(p => p.product_name).slice(0, 3).join(', ');
       toast.error(`Each line needs at least 2 vendors for competitive quoting. Add more for: ${names}${underRoutedLines.length > 3 ? '…' : ''}`);
-      v.highlight('vendors', 'Each line needs at least 2 vendors for competitive quoting.');
+      vld.highlight('vendors', 'Each line needs at least 2 vendors for competitive quoting.');
       return;
     }
     setIsPreviewing(true);
@@ -787,7 +787,7 @@ export default function SendRFQEmail() {
     setIsSending(true);
     setSendResults(null);
     try {
-      if (!editSubject.trim()) { toast.error('Subject is required'); v.highlight('subject', 'Subject is required'); setIsSending(false); return; }
+      if (!editSubject.trim()) { toast.error('Subject is required'); vld.highlight('subject', 'Subject is required'); setIsSending(false); return; }
       // Only send custom_body for single vendor; for multiple vendors, let backend render per-vendor
       const payload = {
         rfq_id: id,
@@ -910,7 +910,7 @@ export default function SendRFQEmail() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
         {/* Per-line-item vendor routing */}
         <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4" data-field="vendors">
-          {v.errorMsg('vendors')}
+          {vld.errorMsg('vendors')}
           <div className="flex items-center justify-between gap-2 mb-1">
             <h3 className="text-sm font-semibold text-slate-800">Route Line Items to Vendors</h3>
             <span className="text-xs font-medium text-slate-500 shrink-0">
@@ -1061,8 +1061,8 @@ export default function SendRFQEmail() {
             <div data-field="template">
               <CustomSelect
                 value={selectedTemplate}
-                onChange={(e) => { v.clearError('template'); setSelectedTemplate(e.target.value); }}
-                className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${v.fieldClass('template')}`}
+                onChange={(e) => { vld.clearError('template'); setSelectedTemplate(e.target.value); }}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${vld.fieldClass('template')}`}
               >
                 <option value="">Select a template...</option>
                 {templates.map(tpl => (
@@ -1076,7 +1076,7 @@ export default function SendRFQEmail() {
                   No templates found. <button onClick={() => navigate('/admin/email-templates/new')} className="underline">Create one</button>
                 </p>
               )}
-              {v.errorMsg('template')}
+              {vld.errorMsg('template')}
             </div>
 
             <div className="flex gap-3">
@@ -1414,8 +1414,8 @@ export default function SendRFQEmail() {
                     <div className="border-t border-slate-200" />
                     <div className="flex items-center gap-3" data-field="subject">
                       <span className="text-xs font-semibold text-slate-500 uppercase w-16 flex-shrink-0">Subject <span className="text-red-500">*</span></span>
-                      <input type="text" value={editSubject} onChange={e => { v.clearError('subject'); setEditSubject(e.target.value); }} placeholder="Email subject" className={`flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${v.fieldClass('subject')}`} />
-                      {v.errorMsg('subject')}
+                      <input type="text" value={editSubject} onChange={e => { vld.clearError('subject'); setEditSubject(e.target.value); }} placeholder="Email subject" className={`flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${vld.fieldClass('subject')}`} />
+                      {vld.errorMsg('subject')}
                     </div>
                     <div className="border-t border-slate-200" />
                     <div className="flex items-center gap-3">

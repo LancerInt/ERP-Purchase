@@ -16,7 +16,7 @@ import FileAttachments, { uploadPendingFiles } from '../components/FileAttachmen
 export default function CreateVendorCredit() {
   const navigate = useNavigate();
   const { isHidden, isReadOnly } = useFieldPermissions('Vendor Credit');
-  const v = useValidation();
+  const vld = useValidation();
 
   // Bills cache must always be fresh on this page so newly created credits are
   // reflected (a bill becomes ineligible the moment a credit is raised against it).
@@ -216,7 +216,7 @@ export default function CreateVendorCredit() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
+    vld.clearAll();
 
     // Validate credit line quantities before submission
     if (formData.credit_type !== 'ADVANCE') {
@@ -225,7 +225,7 @@ export default function CreateVendorCredit() {
         const qty = parseFloat(line.quantity) || 0;
         if (qty <= 0) {
           toast.error('Quantity must be greater than 0.');
-          v.highlight('lineItems', 'Quantity must be greater than 0.');
+          vld.highlight('lineItems', 'Quantity must be greater than 0.');
           return;
         }
         if (line.max_quantity && qty > line.max_quantity) {
@@ -233,7 +233,7 @@ export default function CreateVendorCredit() {
             `Quantity for ${line.description || 'item'} cannot exceed ${line.max_quantity} (billed quantity). ` +
             `Quantity cannot be greater than the Purchase Order quantity.`
           );
-          v.highlight('lineItems', `Quantity for ${line.description || 'item'} cannot exceed ${line.max_quantity} (billed quantity).`);
+          vld.highlight('lineItems', `Quantity for ${line.description || 'item'} cannot exceed ${line.max_quantity} (billed quantity).`);
           return;
         }
       }
@@ -478,7 +478,7 @@ export default function CreateVendorCredit() {
 
           {/* Line Items (hidden for ADVANCE type) */}
           {formData.credit_type !== 'ADVANCE' && <div data-field="lineItems">
-            {v.errorMsg('lineItems')}
+            {vld.errorMsg('lineItems')}
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-2 pb-1.5 border-b">Line Items</h3>
             <div className="hidden md:block overflow-x-auto ios-scroll">
               <table className="w-full text-sm">

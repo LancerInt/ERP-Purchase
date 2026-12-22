@@ -34,7 +34,7 @@ export default function CreatePurchaseOrder() {
   const editable = canCreate('Purchase Order');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Purchase Order Line');
 
-  const v = useValidation();
+  const vld = useValidation();
   const { options: vendorOptions } = useLookup('/api/vendors/');
   const { options: companyOptions } = useLookup('/api/companies/');
   const { options: rfqOptions } = useLookup('/api/purchase/rfq/');
@@ -148,7 +148,7 @@ export default function CreatePurchaseOrder() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    v.clearError(name);
+    vld.clearError(name);
     if (name === 'company') {
       setFormData(prev => ({ ...prev, company: value, warehouse: '' }));
       return;
@@ -206,47 +206,47 @@ export default function CreatePurchaseOrder() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
+    vld.clearAll();
     if (isSkipRfq && !formData.vendor) {
       const msg = 'Vendor is required. Please select a vendor before creating the PO.';
       toast.error(msg);
-      v.highlight('vendor', msg);
+      vld.highlight('vendor', msg);
       return;
     }
     if (!formData.vendor) {
       const msg = 'Vendor is required';
       toast.error(msg);
-      v.highlight('vendor', msg);
+      vld.highlight('vendor', msg);
       return;
     }
     if (!formData.company) {
       const msg = 'Company is required';
       toast.error(msg);
-      v.highlight('company', msg);
+      vld.highlight('company', msg);
       return;
     }
     if (!formData.warehouse) {
       const msg = 'Warehouse is required';
       toast.error(msg);
-      v.highlight('warehouse', msg);
+      vld.highlight('warehouse', msg);
       return;
     }
     if (!formData.po_date) {
       const msg = 'PO Date is required';
       toast.error(msg);
-      v.highlight('po_date', msg);
+      vld.highlight('po_date', msg);
       return;
     }
     if (!formData.freight_terms) {
       const msg = 'Freight Terms is required';
       toast.error(msg);
-      v.highlight('freight_terms', msg);
+      vld.highlight('freight_terms', msg);
       return;
     }
     if (!formData.currency) {
       const msg = 'Currency is required';
       toast.error(msg);
-      v.highlight('currency', msg);
+      vld.highlight('currency', msg);
       return;
     }
     setIsLoading(true);
@@ -346,31 +346,31 @@ export default function CreatePurchaseOrder() {
             {!isHidden('vendor') && (
             <div className={floatWrap} data-field="vendor">
               <label htmlFor="po-vendor" className={floatLabel}>Vendor *</label>
-              <CustomSelect id="po-vendor" name="vendor" value={formData.vendor} onChange={handleChange} required aria-invalid={!!v.errors.vendor} disabled={isReadOnly('vendor')} className={`${isReadOnly('vendor') ? floatLocked : floatInput} ${v.fieldClass('vendor')}`}>
+              <CustomSelect id="po-vendor" name="vendor" value={formData.vendor} onChange={handleChange} required aria-invalid={!!vld.errors.vendor} disabled={isReadOnly('vendor')} className={`${isReadOnly('vendor') ? floatLocked : floatInput} ${vld.fieldClass('vendor')}`}>
                 <option value="">Select Vendor</option>
                 {filteredVendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
-              {v.errorMsg('vendor')}
+              {vld.errorMsg('vendor')}
             </div>
             )}
             {!isHidden('company') && (
             <div className={floatWrap} data-field="company">
               <label htmlFor="po-company" className={floatLabel}>Company *</label>
-              <CustomSelect id="po-company" name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={`${isReadOnly('company') ? floatLocked : floatInput} ${v.fieldClass('company')}`}>
+              <CustomSelect id="po-company" name="company" value={formData.company} onChange={handleChange} required disabled={isReadOnly('company')} className={`${isReadOnly('company') ? floatLocked : floatInput} ${vld.fieldClass('company')}`}>
                 <option value="">Select Company</option>
                 {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
-              {v.errorMsg('company')}
+              {vld.errorMsg('company')}
             </div>
             )}
             {!isHidden('warehouse') && (
             <div className={floatWrap} data-field="warehouse">
               <label htmlFor="po-warehouse" className={floatLabel}>Warehouse *</label>
-              <CustomSelect id="po-warehouse" name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={`${isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`} ${v.fieldClass('warehouse')}`}>
+              <CustomSelect id="po-warehouse" name="warehouse" value={formData.warehouse} onChange={handleChange} required disabled={isReadOnly('warehouse') || !formData.company} className={`${isReadOnly('warehouse') ? floatLocked : `${floatInput} disabled:bg-slate-100 disabled:cursor-not-allowed`} ${vld.fieldClass('warehouse')}`}>
                 <option value="">{formData.company ? 'Select Warehouse' : 'Select company first...'}</option>
                 {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </CustomSelect>
-              {v.errorMsg('warehouse')}
+              {vld.errorMsg('warehouse')}
             </div>
             )}
             {!isHidden('linked_prs') && (
@@ -404,8 +404,8 @@ export default function CreatePurchaseOrder() {
             {!isHidden('po_date') && (
             <div className={floatWrap} data-field="po_date">
               <label htmlFor="po-date" className={floatLabel}>PO Date *</label>
-              <CustomDatePicker id="po-date" name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={`${isReadOnly('po_date') ? floatLocked : floatInput} ${v.fieldClass('po_date')}`} />
-              {v.errorMsg('po_date')}
+              <CustomDatePicker id="po-date" name="po_date" value={formData.po_date} onChange={handleChange} required disabled={isReadOnly('po_date')} className={`${isReadOnly('po_date') ? floatLocked : floatInput} ${vld.fieldClass('po_date')}`} />
+              {vld.errorMsg('po_date')}
             </div>
             )}
             {!isHidden('expected_delivery_start') && (
@@ -423,11 +423,11 @@ export default function CreatePurchaseOrder() {
             {!isHidden('freight_terms') && (
             <div className={floatWrap} data-field="freight_terms">
               <label htmlFor="po-freight" className={floatLabel}>Freight Terms *</label>
-              <CustomSelect id="po-freight" name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={`${isReadOnly('freight_terms') ? floatLocked : floatInput} ${v.fieldClass('freight_terms')}`}>
+              <CustomSelect id="po-freight" name="freight_terms" value={formData.freight_terms} onChange={handleChange} required disabled={isReadOnly('freight_terms')} className={`${isReadOnly('freight_terms') ? floatLocked : floatInput} ${vld.fieldClass('freight_terms')}`}>
                 <option value="">Select Freight Terms</option>
                 {withCurrent(FREIGHT_TERM_OPTIONS, formData.freight_terms).map(o => <option key={o} value={o}>{o}</option>)}
               </CustomSelect>
-              {v.errorMsg('freight_terms')}
+              {vld.errorMsg('freight_terms')}
             </div>
             )}
             {!isHidden('payment_terms') && (
@@ -442,12 +442,12 @@ export default function CreatePurchaseOrder() {
             {!isHidden('currency') && (
             <div className={floatWrap} data-field="currency">
               <label htmlFor="po-currency" className={floatLabel}>Currency *</label>
-              <CustomSelect id="po-currency" name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={`${isReadOnly('currency') ? floatLocked : floatInput} ${v.fieldClass('currency')}`}>
+              <CustomSelect id="po-currency" name="currency" value={formData.currency} onChange={handleChange} required disabled={isReadOnly('currency')} className={`${isReadOnly('currency') ? floatLocked : floatInput} ${vld.fieldClass('currency')}`}>
                 <option value="">Select Currency</option>
                 <option value="INR">INR</option>
                 <option value="USD">USD</option>
               </CustomSelect>
-              {v.errorMsg('currency')}
+              {vld.errorMsg('currency')}
             </div>
             )}
             {!isHidden('broker_name') && (

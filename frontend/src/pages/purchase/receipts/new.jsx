@@ -534,7 +534,7 @@ export default function CreateReceiptAdvice() {
   // Admins/super always pass via usePermissions' isAdmin/isSuperuser shortcut.
   const { canApplyDebit, canDirectReceipt, canCreate } = usePermissions();
   const { getLocation } = useGeoLocation();
-  const v = useValidation();
+  const vld = useValidation();
   const editable = canCreate('Receipt Advice');
   const canUseDebitNote = canApplyDebit('Receipt Advice');
   // "Direct Receipt" source toggle gate — admins grant this on the Receipt
@@ -1950,7 +1950,7 @@ export default function CreateReceiptAdvice() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    v.clearAll();
+    vld.clearAll();
 
     // Validate quantities only on lines the operator actually filled; a
     // photo-only receipt (no typed lines) is allowed.
@@ -1960,7 +1960,7 @@ export default function CreateReceiptAdvice() {
       const qty = parseFloat(line.quantity_received) || 0;
       if (qty <= 0) {
         toast.error('Invoice quantity must be greater than 0.');
-        v.highlight(`line-qty-${i}`, 'Quantity must be greater than 0');
+        vld.highlight(`line-qty-${i}`, 'Quantity must be greater than 0');
         return;
       }
       // Over-delivery is permitted by policy — no hard block here.
@@ -1980,7 +1980,7 @@ export default function CreateReceiptAdvice() {
       const label = line.item_name || line._itemName || 'this item';
       const pending = (parseFloat(line.po_quantity) || 0) - (parseFloat(line.already_received) || 0);
       toast.error(`Only ${pending} ${flag.uom} pending on this PO for ${label} — you can't receive more than that. Reduce the quantity.`);
-      v.highlight(`line-qty-${overLines[0].index}`, 'Exceeds pending quantity');
+      vld.highlight(`line-qty-${overLines[0].index}`, 'Exceeds pending quantity');
       return;  // hard block the save
     }
 
@@ -1993,7 +1993,7 @@ export default function CreateReceiptAdvice() {
       for (const { line, index } of mismatchFlagged) {
         if (!(line.remarks || '').trim()) {
           toast.error(`Line ${index + 1} (${line.item_name || 'item'}): Remarks is required when quantity differs from invoice.`);
-          v.highlight(`line-remarks-${index}`, 'Remarks required for quantity mismatch');
+          vld.highlight(`line-remarks-${index}`, 'Remarks required for quantity mismatch');
           return;
         }
       }
@@ -2001,7 +2001,7 @@ export default function CreateReceiptAdvice() {
       for (const { line, index } of mismatchFlagged) {
         if (!(line._deviationFiles || []).length) {
           toast.error(`Line ${index + 1} (${line.item_name || 'item'}): Deviation proof attachment is required when quantity differs from invoice.`);
-          v.highlight(`line-deviation-${index}`, 'Deviation proof required');
+          vld.highlight(`line-deviation-${index}`, 'Deviation proof required');
           return;
         }
       }
@@ -2025,7 +2025,7 @@ export default function CreateReceiptAdvice() {
     const hasFreightMoney = [formData.freight_value, formData.advance_amount].some(v => parseFloat(v) > 0);
     if (hasFreightMoney && pendingTransportAttachmentsRef.current.length === 0) {
       toast.error('Attach the freight bill / transport photo when a freight amount is entered.');
-      v.highlight('freight-attachment', 'Freight bill attachment required');
+      vld.highlight('freight-attachment', 'Freight bill attachment required');
       return;
     }
 
@@ -2035,12 +2035,12 @@ export default function CreateReceiptAdvice() {
       if (pk.condition !== 'DAMAGED') continue;
       if (!(pk.remarks || '').trim()) {
         toast.error(`Packing Material #${i + 1}: Remarks is required for damaged items.`);
-        v.highlight(`packing-remarks-${i}`, 'Remarks required for damaged items');
+        vld.highlight(`packing-remarks-${i}`, 'Remarks required for damaged items');
         return;
       }
       if (!pk._damageFiles || pk._damageFiles.length === 0) {
         toast.error(`Packing Material #${i + 1}: Attachment (damage proof) is required for damaged items.`);
-        v.highlight(`packing-damage-${i}`, 'Damage proof required');
+        vld.highlight(`packing-damage-${i}`, 'Damage proof required');
         return;
       }
     }
@@ -2048,7 +2048,7 @@ export default function CreateReceiptAdvice() {
     // General attachment (invoice/challan copy) is mandatory
     if (pendingAttachmentsRef.current.length === 0) {
       toast.error('At least one attachment (invoice / challan copy) is required.');
-      v.highlight('general-attachment', 'Attachment required');
+      vld.highlight('general-attachment', 'Attachment required');
       return;
     }
 
@@ -3159,7 +3159,7 @@ export default function CreateReceiptAdvice() {
           </div>
 
           {/* Transport Details */}
-          <div className={`order-4 rounded-lg border px-2 py-1.5 ${v.errors['freight-attachment'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`} data-field="freight-attachment">
+          <div className={`order-4 rounded-lg border px-2 py-1.5 ${vld.errors['freight-attachment'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`} data-field="freight-attachment">
             <div className={`flex items-center justify-between cursor-pointer ${openSections.transport ? 'mb-2 pb-1.5 border-b' : ''}`} onClick={() => toggleSection('transport')}>
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600">Transport Details</h3>
               <div className="flex items-center gap-2">
@@ -3512,9 +3512,9 @@ export default function CreateReceiptAdvice() {
                               <input
                                 type="number" step="0.01" min="0.01"
                                 value={line.quantity_received}
-                                onChange={(e) => { v.clearError(`line-qty-${index}`); handleReceiptLineChange(index, 'quantity_received', e.target.value); }}
+                                onChange={(e) => { vld.clearError(`line-qty-${index}`); handleReceiptLineChange(index, 'quantity_received', e.target.value); }}
                                 disabled={isLineRO('quantity_received')}
-                                className={`${isLineRO('quantity_received') ? lockedInputClass : inputClass} ${v.fieldClass(`line-qty-${index}`)}`}
+                                className={`${isLineRO('quantity_received') ? lockedInputClass : inputClass} ${vld.fieldClass(`line-qty-${index}`)}`}
                                 title={title}
                               />
                               {over > 0 && (
@@ -3712,7 +3712,7 @@ export default function CreateReceiptAdvice() {
                       </td>
                       <td className="px-2 py-1" data-field={`line-remarks-${index}`}>
                         <div className="flex gap-1.5" style={{ minWidth: '180px' }}>
-                          <textarea rows={2} value={line.remarks} onChange={(e) => { v.clearError(`line-remarks-${index}`); handleReceiptLineChange(index, 'remarks', e.target.value); }} placeholder={getReceiptLineFlag(line) ? 'Reason required' : 'Remarks'} className={`w-full resize-none ${inputClass} ${v.fieldClass(`line-remarks-${index}`)} ${getReceiptLineFlag(line) && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                          <textarea rows={2} value={line.remarks} onChange={(e) => { vld.clearError(`line-remarks-${index}`); handleReceiptLineChange(index, 'remarks', e.target.value); }} placeholder={getReceiptLineFlag(line) ? 'Reason required' : 'Remarks'} className={`w-full resize-none ${inputClass} ${vld.fieldClass(`line-remarks-${index}`)} ${getReceiptLineFlag(line) && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
                           <button type="button" onClick={() => toggleLineMic(index)} aria-pressed={listeningLineIdx === index} aria-label={listeningLineIdx === index ? `Stop recording remarks, line ${index + 1}` : `Speak remarks, line ${index + 1}`} className={`flex-shrink-0 self-start mt-0.5 p-2 rounded-lg border transition ${listeningLineIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningLineIdx === index ? 'Stop recording' : 'Speak remarks'}>
                             {listeningLineIdx === index ? <MicOff size={14} /> : <Mic size={14} />}
                           </button>
@@ -3726,10 +3726,10 @@ export default function CreateReceiptAdvice() {
                     </tr>
                     {/* Deviation proof row — appears when invoice qty ≠ received qty */}
                     {getReceiptLineFlag(line)?.mismatchBy && (
-                      <tr className={`border-b ${v.errors[`line-deviation-${index}`] ? 'bg-red-50 border-red-200' : 'bg-amber-50/60 border-amber-200'}`} data-field={`line-deviation-${index}`}>
+                      <tr className={`border-b ${vld.errors[`line-deviation-${index}`] ? 'bg-red-50 border-red-200' : 'bg-amber-50/60 border-amber-200'}`} data-field={`line-deviation-${index}`}>
                         <td colSpan={99} className="px-4 py-2">
                           <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap">
-                            <span className={`text-xs font-semibold flex items-center gap-1 ${v.errors[`line-deviation-${index}`] ? 'text-red-600' : 'text-amber-700'}`}>
+                            <span className={`text-xs font-semibold flex items-center gap-1 ${vld.errors[`line-deviation-${index}`] ? 'text-red-600' : 'text-amber-700'}`}>
                               <Paperclip size={12} /> Deviation Proof *
                             </span>
                             {(line._deviationFiles || []).length > 0 && (
@@ -3935,7 +3935,7 @@ export default function CreateReceiptAdvice() {
                               Remarks{line.condition === 'DAMAGED' && ' *'}
                             </label>
                             <div className="flex gap-1.5">
-                              <input type="text" value={line.remarks || ''} onChange={(e) => { v.clearError(`packing-remarks-${index}`); handlePackingLineChange(index, 'remarks', e.target.value); }} disabled={isPackRO('remarks')} placeholder={line.condition === 'DAMAGED' ? 'Reason for damage (required)' : 'Remarks'} className={`w-full ${isPackRO('remarks') ? lockedInputClass : inputClass} ${v.fieldClass(`packing-remarks-${index}`)} ${line.condition === 'DAMAGED' && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                              <input type="text" value={line.remarks || ''} onChange={(e) => { vld.clearError(`packing-remarks-${index}`); handlePackingLineChange(index, 'remarks', e.target.value); }} disabled={isPackRO('remarks')} placeholder={line.condition === 'DAMAGED' ? 'Reason for damage (required)' : 'Remarks'} className={`w-full ${isPackRO('remarks') ? lockedInputClass : inputClass} ${vld.fieldClass(`packing-remarks-${index}`)} ${line.condition === 'DAMAGED' && !(line.remarks || '').trim() ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''}`} />
                               <button type="button" onClick={() => togglePackMic(index)} aria-pressed={listeningPackIdx === index} aria-label={listeningPackIdx === index ? `Stop recording remarks, packing line ${index + 1}` : `Speak remarks, packing line ${index + 1}`} className={`flex-shrink-0 p-2 rounded-lg border transition ${listeningPackIdx === index ? 'bg-red-50 border-red-300 text-red-600 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`} title={listeningPackIdx === index ? 'Stop recording' : 'Speak remarks'}>
                                 {listeningPackIdx === index ? <MicOff size={14} /> : <Mic size={14} />}
                               </button>
@@ -3946,7 +3946,7 @@ export default function CreateReceiptAdvice() {
 
                       {/* Damage proof — visible only when DAMAGED */}
                       {line.condition === 'DAMAGED' && (
-                        <div className={`pt-3 border-t ${v.errors[`packing-damage-${index}`] ? 'border-red-300 bg-red-50 rounded px-2 pb-2' : 'border-red-100'}`} data-field={`packing-damage-${index}`}>
+                        <div className={`pt-3 border-t ${vld.errors[`packing-damage-${index}`] ? 'border-red-300 bg-red-50 rounded px-2 pb-2' : 'border-red-100'}`} data-field={`packing-damage-${index}`}>
                           <div className="flex items-center gap-x-2.5 gap-y-1 mb-2">
                             <span className="text-[11px] font-semibold text-red-600">Damage Proof *</span>
                             {(line._damageFiles || []).length > 0 && (
@@ -4015,7 +4015,7 @@ export default function CreateReceiptAdvice() {
 
 
           {/* General Attachments (invoice / challan copy) — compulsory */}
-          <div className={`order-7 rounded-lg border px-2 py-1.5 ${v.errors['general-attachment'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`} data-field="general-attachment">
+          <div className={`order-7 rounded-lg border px-2 py-1.5 ${vld.errors['general-attachment'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`} data-field="general-attachment">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-1">Attachments <span className="text-red-500">*</span></h3>
             <FileAttachments
               module="RECEIPT"
