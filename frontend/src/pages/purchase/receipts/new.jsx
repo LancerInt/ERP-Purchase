@@ -4050,6 +4050,7 @@ export default function CreateReceiptAdvice() {
       <ReceiptMismatchModal
         open={mismatchOpen}
         mismatches={mismatchRows}
+        vendorName={(() => { const v = vendorRaw.find(v => v.id === formData.vendor); return v ? `${v.vendor_name || v.vendor_code}${v.company_name ? ` [${v.company_name}]` : ''}` : ''; })()}
         // Pass mode so the modal renders the right pills:
         //   direct → "Use master product" + "Create new" + "Remove line"
         //   po     → "Use PO product" + "Remove line"

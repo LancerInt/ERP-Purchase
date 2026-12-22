@@ -73,6 +73,7 @@ function makeNewProductFromExtract(m) {
 export default function ReceiptMismatchModal({
   open,
   mismatches,
+  vendorName,
   poProducts,
   masterProducts,
   mode = 'po',
@@ -178,6 +179,9 @@ export default function ReceiptMismatchModal({
             <h2 className="text-base font-semibold text-slate-900">
               Match {mismatches.length} product{mismatches.length > 1 ? 's' : ''}
             </h2>
+            {vendorName && (
+              <p className="text-xs font-medium text-primary-600 mt-0.5">Vendor: {vendorName}</p>
+            )}
             <p className="text-xs text-slate-500 mt-0.5">
               {isDirect
                 ? `The vendor invoice has products that aren't an exact match in your Product master. Pick the matching master product, create a new one, or remove the line.`
