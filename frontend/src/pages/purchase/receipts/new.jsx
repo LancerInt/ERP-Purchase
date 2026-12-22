@@ -544,7 +544,11 @@ export default function CreateReceiptAdvice() {
   const { isHidden, isReadOnly } = useFieldPermissions('Receipt Advice');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Receipt Line');
   const { isHidden: isPackHidden, isReadOnly: isPackRO } = useFieldPermissions('Receipt Packing Material');
-  const { options: vendorOptions, raw: vendorRaw } = useLookup('/api/vendors/');
+  const { options: _vendorOpts, raw: vendorRaw } = useLookup('/api/vendors/');
+  const vendorOptions = useMemo(() => (vendorRaw || []).map(v => ({
+    value: v.id,
+    label: v.company_name ? `${v.vendor_name || v.vendor_code} [${v.company_name}]` : (v.vendor_name || v.vendor_code),
+  })), [vendorRaw]);
   const { options: transporterOptions } = useLookup('/api/transporters/');
   const [selectedCompany, setSelectedCompany] = useState('');
   const { options: companyOptions } = useLookup('/api/companies/');
@@ -600,7 +604,7 @@ export default function CreateReceiptAdvice() {
         return lower === 'contractor' || lower === 'wages' || lower === 'job_work';
       });
     })
-    .map(v => ({ value: v.id, label: v.vendor_name || v.vendor_code }));
+    .map(v => ({ value: v.id, label: v.company_name ? `${v.vendor_name || v.vendor_code} [${v.company_name}]` : (v.vendor_name || v.vendor_code) }));
   const contractorVendorOptions = contractorOptions.length > 0 ? contractorOptions : vendorOptions;
   const { options: productOptions, raw: productRaw } = useAllProducts();
   const [isLoading, setIsLoading] = useState(false);
@@ -671,6 +675,11 @@ export default function CreateReceiptAdvice() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractResult, setExtractResult] = useState(null);
   const aiFileInputRef = useRef(null);
+
+  // Vendor alias mapping popup
+  const [vendorMapOpen, setVendorMapOpen] = useState(false);
+  const [vendorMapName, setVendorMapName] = useState('');
+  const vendorMapResolve = useRef(null);
 
   const [formData, setFormData] = useState({
     po_no: '',
@@ -2030,6 +2039,13 @@ export default function CreateReceiptAdvice() {
       }
     }
 
+    // General attachment (invoice/challan copy) is mandatory
+    if (pendingAttachmentsRef.current.length === 0) {
+      toast.error('At least one attachment (invoice / challan copy) is required.');
+      v.highlight('general-attachment', 'Attachment required');
+      return;
+    }
+
     setIsLoading(true);
     try {
       const cleaned = cleanFormData(formData);
@@ -2187,6 +2203,11 @@ export default function CreateReceiptAdvice() {
       return;
     }
     setUploadedFile(file);
+    // Add the AI-uploaded invoice file to general attachments so it's
+    // saved alongside the receipt record.
+    const updated = [...pendingAttachmentsRef.current, file];
+    pendingAttachmentsRef.current = updated;
+    setPendingAttachments(updated);
     setExtractResult(null);
     setIsExtracting(true);
     const t = toast.loading('Extracting receipt data…');
@@ -2301,20 +2322,58 @@ export default function CreateReceiptAdvice() {
       }
     }
 
-    // Vendor — exact match against vendor master, else warn. Skipped if
+    // Vendor — exact match → alias lookup → mapping popup. Skipped if
     // PO already set the vendor above (PO is authoritative).
     if (!updates.vendor) {
       const vendorName = (data.vendor_name || '').trim();
       if (vendorName) {
-        const match = vendorRaw.find(v =>
+        // 1. Exact match
+        const exact = vendorRaw.find(v =>
           (v.vendor_name || '').trim().toLowerCase() === vendorName.toLowerCase()
         );
-        if (match) {
-          updates.vendor = match.id;
+        if (exact) {
+          updates.vendor = exact.id;
+          if (exact.company) setSelectedCompany(exact.company);
         } else {
-          warnings.push(`Vendor "${vendorName}" not found in master — please select manually.`);
+          // 2. Check saved alias
+          try {
+            const aliasRes = await apiClient.get('/api/vendors/alias-lookup/', { params: { name: vendorName } });
+            if (aliasRes.data?.vendor_id) {
+              updates.vendor = aliasRes.data.vendor_id;
+              if (aliasRes.data.company_id) setSelectedCompany(aliasRes.data.company_id);
+              toast.success(`Vendor auto-mapped: "${vendorName}" → ${aliasRes.data.vendor_name}`);
+            } else {
+              // 3. Show mapping popup — wait for user selection
+              const selectedVendorId = await new Promise((resolve) => {
+                vendorMapResolve.current = resolve;
+                setVendorMapName(vendorName);
+                setVendorMapOpen(true);
+              });
+              if (selectedVendorId) {
+                updates.vendor = selectedVendorId;
+                const matched = vendorRaw.find(v => v.id === selectedVendorId);
+                if (matched?.company) setSelectedCompany(matched.company);
+                // Save alias for future
+                try {
+                  await apiClient.post('/api/vendors/alias-save/', {
+                    extracted_name: vendorName,
+                    vendor_id: selectedVendorId,
+                  });
+                } catch { /* non-critical */ }
+              } else {
+                warnings.push(`Vendor "${vendorName}" — please select manually.`);
+              }
+            }
+          } catch {
+            warnings.push(`Vendor "${vendorName}" not found — please select manually.`);
+          }
         }
       }
+    }
+    // Auto-set company from matched vendor (if not already set by PO)
+    if (updates.vendor && !selectedCompany) {
+      const matched = vendorRaw.find(v => v.id === updates.vendor);
+      if (matched?.company) setSelectedCompany(matched.company);
     }
 
     // Transporter — exact match.
@@ -3937,9 +3996,21 @@ export default function CreateReceiptAdvice() {
           </div>
 
 
-          {/* Additional Information + Attachments sections removed — the WC
-              captures everything through the per-section photo uploads
-              (receipt / weighment / transport). */}
+          {/* General Attachments (invoice / challan copy) — compulsory */}
+          <div className={`order-7 rounded-lg border px-2 py-1.5 ${v.errors['general-attachment'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`} data-field="general-attachment">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-primary-600 mb-1">Attachments <span className="text-red-500">*</span></h3>
+            <FileAttachments
+              module="RECEIPT"
+              category="GENERAL"
+              deferUntilSave
+              presetPendingFiles={pendingAttachments}
+              onPendingChange={(files) => { pendingAttachmentsRef.current = files; setPendingAttachments(files); }}
+              compact
+            />
+            {pendingAttachments.length === 0 && (
+              <p className="text-xs text-slate-400 mt-1">Upload invoice / challan copy (required)</p>
+            )}
+          </div>
 
           {/* Form Actions */}
           {(() => {
@@ -4138,6 +4209,47 @@ export default function CreateReceiptAdvice() {
           </div>
         </div>
       )}
+      {/* Vendor alias mapping popup */}
+      {vendorMapOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md bg-white rounded-lg shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="border-b px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-800">Map Vendor Name</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                AI extracted: <span className="font-semibold text-slate-700">"{vendorMapName}"</span>
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">Select the correct vendor. This mapping will be remembered for next time.</p>
+            </div>
+            <div className="p-4">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Select Vendor</label>
+              <CustomSelect
+                value=""
+                onChange={e => {
+                  const vid = e.target.value;
+                  if (vid) {
+                    setVendorMapOpen(false);
+                    vendorMapResolve.current?.(vid);
+                  }
+                }}
+                className={inputClass}
+              >
+                <option value="">-- Pick vendor --</option>
+                {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </CustomSelect>
+            </div>
+            <div className="border-t px-4 py-2 flex justify-end">
+              <button
+                type="button"
+                className="px-3 py-1 text-xs text-slate-600 border border-slate-200 rounded hover:bg-slate-50"
+                onClick={() => { setVendorMapOpen(false); vendorMapResolve.current?.(null); }}
+              >
+                Skip
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </MainLayout>
   );
 }

@@ -511,6 +511,45 @@ class VendorViewSet(SoftDeleteMixin, BulkImportMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(vendors, many=True)
         return Response(serializer.data)
 
+    @action(detail=False, methods=['get'], url_path='alias-lookup')
+    def alias_lookup(self, request):
+        """GET /api/vendors/alias-lookup/?name=... — check if extracted name has a saved mapping."""
+        name = (request.query_params.get('name') or '').strip().lower()
+        if not name:
+            return Response({'vendor_id': None})
+        from .models import VendorAlias
+        alias = VendorAlias.objects.filter(extracted_name=name).select_related('vendor__company').first()
+        if alias:
+            v = alias.vendor
+            return Response({
+                'vendor_id': v.id,
+                'vendor_name': v.vendor_name,
+                'company_id': v.company_id,
+                'company_name': getattr(v.company, 'company_code', '') if v.company else '',
+            })
+        return Response({'vendor_id': None})
+
+    @action(detail=False, methods=['post'], url_path='alias-save')
+    def alias_save(self, request):
+        """POST /api/vendors/alias-save/ — save an extracted name → vendor mapping."""
+        name = (request.data.get('extracted_name') or '').strip().lower()
+        vendor_id = request.data.get('vendor_id')
+        if not name or not vendor_id:
+            return Response({'error': 'extracted_name and vendor_id required'}, status=status.HTTP_400_BAD_REQUEST)
+        from .models import VendorAlias
+        alias, created = VendorAlias.objects.update_or_create(
+            extracted_name=name,
+            defaults={'vendor_id': vendor_id},
+        )
+        v = alias.vendor
+        return Response({
+            'vendor_id': v.id,
+            'vendor_name': v.vendor_name,
+            'company_id': v.company_id,
+            'company_name': getattr(v.company, 'company_code', '') if v.company else '',
+            'created': created,
+        })
+
     @action(detail=True, methods=['post'])
     def add_bank_account(self, request, pk=None):
         """Add bank account to vendor."""

@@ -1003,6 +1003,26 @@ class Vendor(BaseModel):
         return f'{prefix}{(max(nums) + 1) if nums else 1:03d}'
 
 
+class VendorAlias(models.Model):
+    """Maps extracted vendor names (from AI/OCR) to the correct Vendor record.
+    First extraction prompts the user to pick; subsequent extractions auto-map."""
+    extracted_name = models.CharField(max_length=255)
+    vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name='aliases')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'master_vendor_alias'
+        unique_together = [('extracted_name',)]
+        ordering = ['extracted_name']
+
+    def __str__(self):
+        return f'{self.extracted_name} → {self.vendor.vendor_name}'
+
+    def save(self, *args, **kwargs):
+        self.extracted_name = self.extracted_name.strip().lower()
+        super().save(*args, **kwargs)
+
+
 class VendorBankDetail(BaseModel):
     """Bank account details for vendors."""
 
