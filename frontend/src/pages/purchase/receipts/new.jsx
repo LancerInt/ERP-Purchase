@@ -306,6 +306,19 @@ const DIRECT_REASON_CHOICES = [
   { value: 'OTHER',               label: 'Other' },
 ];
 
+// Mirrors master.Product.GOODS_SUB_TYPE_CHOICES.
+const MATERIAL_TYPES = [
+  { value: 'RAW_MATERIAL',     label: 'Raw Material' },
+  { value: 'PACKING_MATERIAL', label: 'Packing Material' },
+  { value: 'FINISHED_GOOD',    label: 'Finished Good' },
+  { value: 'SEMI_FINISHED',    label: 'Semi Finished' },
+  { value: 'TRADED_PRODUCTS',  label: 'Traded Products' },
+  { value: 'CAPITAL_GOOD',     label: 'Capital Good' },
+  { value: 'MACHINE_SPARES',   label: 'Machine Spares' },
+  { value: 'CONSUMABLES',      label: 'Consumables' },
+];
+const MATERIAL_TYPE_VALUES = new Set(MATERIAL_TYPES.map(t => t.value));
+
 const emptyPackingLine = {
   packaging_sku: '',
   po_line: '',
@@ -769,17 +782,53 @@ export default function CreateReceiptAdvice() {
 
   const [packingLines, setPackingLines] = useState([]);
 
-  // For Purchase: detect if lines are packing material category
-  // Drives section visibility — packing material POs hide receipt lines & show packing section;
-  // raw material / finished goods POs show receipt lines & hide packing section.
+  // One material type per receipt. PACKING_MATERIAL shows only the packing
+  // lines; every other type shows only the goods lines. Each product picker
+  // lists only products of the chosen type.
+  const [materialType, setMaterialType] = useState('');
+  const isPM = materialType === 'PACKING_MATERIAL';
+  const productTypeById = useMemo(() => {
+    const m = {};
+    (productRaw || []).forEach(p => { m[p.id] = (p.goods_sub_type || '').toUpperCase(); });
+    return m;
+  }, [productRaw]);
+  const optionsForType = (type, current) => (
+    type ? productOptions.filter(o => productTypeById[o.value] === type || o.value === current) : productOptions
+  );
+  const materialTypeFromPoLines = (goodsLines, packingPoLines) => {
+    if (goodsLines.length === 0) return packingPoLines.length ? 'PACKING_MATERIAL' : '';
+    const pl = goodsLines[0];
+    const cat = (pl.pr_line_category || pl.category || productTypeById[pl.product_service] || '').toString().trim().toUpperCase();
+    return MATERIAL_TYPE_VALUES.has(cat) && cat !== 'PACKING_MATERIAL' ? cat : '';
+  };
+  const changeMaterialType = (t) => {
+    setMaterialType(t);
+    if (t === 'PACKING_MATERIAL') setPackingLines(prev => (prev.length ? prev : [{ ...emptyPackingLine }]));
+    else if (t) setReceiptLines(prev => (prev.length ? prev : [{ ...emptyReceiptLine }]));
+  };
+  // Edit-load / AI fill: infer the type from the lines when none is chosen yet.
+  useEffect(() => {
+    if (materialType) return;
+    if (packingLines.some(l => l.packaging_sku) && !receiptLines.some(l => l.product)) {
+      setMaterialType('PACKING_MATERIAL');
+      return;
+    }
+    const first = receiptLines.find(l => l.product && (l.item_type || 'PRODUCT').toUpperCase() === 'PRODUCT');
+    if (!first) return;
+    const cat = (first._category || first.category || productTypeById[first.product] || '').toString().trim().toUpperCase();
+    if (MATERIAL_TYPE_VALUES.has(cat)) setMaterialType(cat);
+  }, [materialType, receiptLines, packingLines, productTypeById]);
+
+  // Drives Weighment "required" — not needed for packing-material receipts.
   const isPackingMaterialPO = useMemo(() => {
+    if (materialType) return isPM;
     const allLines = [...receiptLines, ...packingLines];
     if (allLines.length === 0) return false;
     return allLines.some(l => {
       const cat = l._category || (productRaw.find(p => p.id === (l.product || l.packaging_sku))?.goods_sub_type) || '';
       return cat === 'PACKING_MATERIAL';
     });
-  }, [receiptLines, packingLines, productRaw]);
+  }, [materialType, isPM, receiptLines, packingLines, productRaw]);
 
   const [listeningPackIdx, setListeningPackIdx] = useState(null);
   const packMicRef = useRef(null);
@@ -1000,6 +1049,7 @@ export default function CreateReceiptAdvice() {
         // — see isPackingMaterialPoLine() for the routing rule.
         const goodsLines = lines.filter(pl => !isPackingMaterialPoLine(pl, productRaw));
         const packingPoLines = lines.filter(pl => isPackingMaterialPoLine(pl, productRaw));
+        setMaterialType(materialTypeFromPoLines(goodsLines, packingPoLines));
 
         setReceiptLines(goodsLines.map(pl => ({
           // Track the source-master so the save path routes the picked
@@ -1168,6 +1218,7 @@ export default function CreateReceiptAdvice() {
         // PR category so packing materials land in the right section.
         const goodsLines = poLines.filter(pl => !isPackingMaterialPoLine(pl, productRaw));
         const packingPoLines = poLines.filter(pl => isPackingMaterialPoLine(pl, productRaw));
+        setMaterialType(materialTypeFromPoLines(goodsLines, packingPoLines));
 
         if (goodsLines.length > 0) {
           setReceiptLines(goodsLines.map(pl => ({
@@ -2049,9 +2100,15 @@ export default function CreateReceiptAdvice() {
     e.preventDefault();
     vld.clearAll();
 
+    if (!materialType) {
+      toast.error('Select the Material Type (Raw Material, Packing Material, …).');
+      vld.highlight('material-type', 'Material Type is required');
+      return;
+    }
+
     // Validate quantities only on lines the operator actually filled; a
     // photo-only receipt (no typed lines) is allowed.
-    const validLines = receiptLines.filter(l => l.product && l.quantity_received);
+    const validLines = isPM ? [] : receiptLines.filter(l => l.product && l.quantity_received);
     for (let i = 0; i < validLines.length; i++) {
       const line = validLines[i];
       const qty = parseFloat(line.quantity_received) || 0;
@@ -2127,7 +2184,7 @@ export default function CreateReceiptAdvice() {
     }
 
     // Damaged packing materials require attachment + remarks
-    for (let i = 0; i < packingLines.length; i++) {
+    for (let i = 0; i < (isPM ? packingLines.length : 0); i++) {
       const pk = packingLines[i];
       if (pk.condition !== 'DAMAGED') continue;
       if (!(pk.remarks || '').trim()) {
@@ -2187,7 +2244,7 @@ export default function CreateReceiptAdvice() {
         // carries its own po_line FK for line-level attribution.
         linked_pos: [poId, ...additionalPoIds].filter(Boolean),
         partial_receipt_flag: isPartial,
-        receipt_lines: receiptLines.filter(l => l.product && l.quantity_received).map((l, i) => {
+        receipt_lines: (isPM ? [] : receiptLines).filter(l => l.product && l.quantity_received).map((l, i) => {
           const cleaned = cleanFormData(l);
           // cleanFormData() doesn't recognize `gst_percentage` as numeric so it
           // leaves '' in place — DRF rejects "" for a DecimalField. Drop both
@@ -2233,7 +2290,7 @@ export default function CreateReceiptAdvice() {
           }
           return { ...cleaned, line_no: i + 1 };
         }),
-        packing_materials: packingLines
+        packing_materials: (isPM ? packingLines : [])
           .filter(l => l.packaging_sku && l.quantity)
           .map(l => {
             const c = cleanFormData(l);
@@ -2781,6 +2838,7 @@ export default function CreateReceiptAdvice() {
       // same packing-material routing.
       const goodsLines = resolvedPoLines.filter(pl => !isPackingMaterialPoLine(pl, productRaw));
       const packingPoLines = resolvedPoLines.filter(pl => isPackingMaterialPoLine(pl, productRaw));
+      setMaterialType(materialTypeFromPoLines(goodsLines, packingPoLines));
 
       setReceiptLines(goodsLines.map(pl => ({
         item_type: (pl.item_type || 'PRODUCT').toUpperCase(),
@@ -2874,6 +2932,20 @@ export default function CreateReceiptAdvice() {
                     Auto Fill (AI)
                   </button>
                 </div>
+              </div>
+
+              <span className="h-6 w-px bg-slate-300 hidden md:inline-block" aria-hidden />
+
+              <div className="flex items-center gap-2" data-field="material-type">
+                <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Material Type <span className="text-red-500">*</span></span>
+                <select
+                  value={materialType}
+                  onChange={(e) => changeMaterialType(e.target.value)}
+                  className={`px-2 py-1.5 text-sm rounded-lg border bg-white ${vld.errors['material-type'] ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
+                >
+                  <option value="">Select…</option>
+                  {MATERIAL_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
               </div>
 
               {/* Inline helper text on the right, contextual to source choice */}
@@ -3446,12 +3518,16 @@ export default function CreateReceiptAdvice() {
                         Resolve {receiptLines.filter(l => l._unresolved).length}
                       </button>
                     )}
-                    <button type="button" onClick={addReceiptLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
-                      <Plus size={14} /> Add Line
-                    </button>
-                    <button type="button" onClick={addPackingLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded text-xs font-medium hover:bg-amber-100">
-                      <Plus size={14} /> Add Packing
-                    </button>
+                    {!isPM && (
+                      <button type="button" onClick={addReceiptLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 text-primary-700 rounded text-xs font-medium hover:bg-primary-100">
+                        <Plus size={14} /> Add Line
+                      </button>
+                    )}
+                    {(isPM || !materialType) && (
+                      <button type="button" onClick={addPackingLine} className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded text-xs font-medium hover:bg-amber-100">
+                        <Plus size={14} /> Add Packing
+                      </button>
+                    )}
                   </div>
                 )}
                 <ChevronDown size={18} className={`text-slate-400 transition-transform ${openSections.lines ? '' : '-rotate-90'}`} />
@@ -3459,6 +3535,22 @@ export default function CreateReceiptAdvice() {
             </div>
             {openSections.lines && (<>
             {/* collapsible body */}
+            {!materialType && (
+              <div className="mb-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                Select the Material Type above — the lines and product list will follow it.
+              </div>
+            )}
+            {isPM && receiptLines.some(l => l.product) && (
+              <div className="mb-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                {receiptLines.filter(l => l.product).length} non-packing line(s) are hidden and will NOT be saved. Change Material Type to see them.
+              </div>
+            )}
+            {materialType && !isPM && packingLines.some(l => l.packaging_sku) && (
+              <div className="mb-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                {packingLines.filter(l => l.packaging_sku).length} packing line(s) are hidden and will NOT be saved. Change Material Type to Packing Material to see them.
+              </div>
+            )}
+            {!isPM && (<>
             {poLines.length > 0 && (
               <div className="mb-3 p-3 bg-blue-50 rounded text-xs text-blue-800">
                 <strong>PO Lines:</strong>{' '}
@@ -3580,7 +3672,7 @@ export default function CreateReceiptAdvice() {
                         ) : (
                           <CustomSelect value={line.product} onChange={(e) => handleReceiptLineChange(index, 'product', e.target.value)} disabled={isLineRO('product')} className={isLineRO('product') ? lockedInputClass : inputClass} style={{ minWidth: '160px' }}>
                             <option value="">Select Product</option>
-                            {productOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            {optionsForType(materialType, line.product).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </CustomSelect>
                         )}
                         {line.product && line._matchSource === 'fuzzy' && (
@@ -3947,8 +4039,9 @@ export default function CreateReceiptAdvice() {
                 </tbody>
               </table>
             </div>
+            </>)}
             {/* Packing Material cards — rendered inside Receipt Line Items */}
-            {packingLines.length > 0 && (
+            {(materialType ? isPM : packingLines.length > 0) && (
               <div className="mt-4 pt-3 border-t border-slate-200">
                 <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-2">Packing Materials ({packingLines.length})</h4>
                 <div className="divide-y divide-slate-100 compact-sections">
@@ -3968,7 +4061,7 @@ export default function CreateReceiptAdvice() {
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Packaging SKU</label>
                             <CustomSelect value={line.packaging_sku} onChange={(e) => handlePackingLineChange(index, 'packaging_sku', e.target.value)} disabled={isPackRO('packaging_sku')} className={`w-full ${isPackRO('packaging_sku') ? lockedInputClass : inputClass}`}>
                               <option value="">Select Product</option>
-                              {productOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              {optionsForType(materialType ? 'PACKING_MATERIAL' : '', line.packaging_sku).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </CustomSelect>
                           </div>
                         )}
