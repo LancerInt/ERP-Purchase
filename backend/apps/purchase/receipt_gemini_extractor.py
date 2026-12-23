@@ -402,45 +402,65 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         elif inv_gst is not None:
             it['tax'] = inv_gst
 
-    # Invoice amount fallback: some invoices show the grand total only at the
-    # bottom with no "Invoice Amount"/"Grand Total" label, so Gemini leaves it
-    # blank. Reconstruct it from the lines: sum (amount, or qty×rate) plus each
-    # line's GST. This equals the bill total (e.g. 24,000 + 9% + 9% = 28,320).
+    # Invoice amount fallback when Gemini didn't fill it (no "Invoice Amount"
+    # label; the figure sits in the totals block).
     if parsed.get('invoice_amount') in (None, ''):
-        total = 0.0
-        found = False
-        for it in parsed['items']:
-            amt = it.get('amount')
-            if amt in (None, ''):
-                q, r = it.get('quantity'), it.get('rate')
-                amt = (q * r) if (q is not None and r is not None) else None
-            if amt in (None, ''):
-                continue
-            found = True
-            gst_pct = it.get('igst')
-            if gst_pct in (None, ''):
-                gst_pct = (it.get('cgst') or 0) + (it.get('sgst') or 0)
-            if not gst_pct:
-                gst_pct = it.get('tax') or 0
-            total += float(amt) * (1 + float(gst_pct) / 100.0)
-        if found and total > 0:
-            parsed['invoice_amount'] = round(total, 2)
+        # 1. Prefer the PRINTED grand total — the exact figure on the bill,
+        #    including any round-off. The grand total is the largest number on
+        #    any line mentioning total / payable / chargeable (ignores SUB TOTAL
+        #    and the paise column, which are smaller).
+        totals = []
+        for ln in text.splitlines():
+            if re.search(r'total|payable|chargeable', ln, re.IGNORECASE):
+                for num in re.findall(r'\d[\d,]*\.?\d*', ln):
+                    v = _coerce_number(num.replace(',', ''))
+                    if v is not None:
+                        totals.append(v)
+        if totals:
+            parsed['invoice_amount'] = max(totals)
+        else:
+            # 2. Last resort: reconstruct from the lines (amount or qty×rate,
+            #    plus each line's GST) — e.g. 24,000 + 9% + 9% = 28,320.
+            total = 0.0
+            found = False
+            for it in parsed['items']:
+                amt = it.get('amount')
+                if amt in (None, ''):
+                    q, r = it.get('quantity'), it.get('rate')
+                    amt = (q * r) if (q is not None and r is not None) else None
+                if amt in (None, ''):
+                    continue
+                found = True
+                gst_pct = it.get('igst')
+                if gst_pct in (None, ''):
+                    gst_pct = (it.get('cgst') or 0) + (it.get('sgst') or 0)
+                if not gst_pct:
+                    gst_pct = it.get('tax') or 0
+                total += float(amt) * (1 + float(gst_pct) / 100.0)
+            if found and total > 0:
+                parsed['invoice_amount'] = round(total, 2)
 
-    # Reject a vendor_name that is actually a GSTIN or an email address — Gemini
-    # sometimes grabs the e-mail/GSTIN line instead of the company name. Blank it
-    # so the vendor-mapping popup / manual pick takes over rather than saving a
-    # junk name.
-    vn = parsed.get('vendor_name', '')
-    looks_gstin = bool(re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', vn.strip().upper()))
+    # The vendor name must be the supplier's COMPANY name. Gemini sometimes
+    # grabs the GSTIN / PAN / e-mail line instead, or returns nothing. When the
+    # value is junk (or empty), try to recover the supplier's name from the
+    # letterhead at the TOP of the document (first match = supplier, above the
+    # buyer), else blank so the vendor-mapping popup / manual pick takes over.
+    vn = (parsed.get('vendor_name', '') or '').strip()
+    u = vn.upper()
+    looks_gstin = bool(re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', u))
+    looks_pan = bool(re.match(r'^[A-Z]{5}\d{4}[A-Z]$', u))
     looks_email = '@' in vn
-    if vn and (looks_gstin or looks_email):
-        # Best-effort recovery: the supplier's company name is near the top and
-        # ends in a business suffix. Fall back to blank when nothing matches.
+    if (not vn) or looks_gstin or looks_pan or looks_email:
+        # Supplier letterhead sits at the top — search only the first lines so a
+        # buyer/consignee name lower down isn't picked by mistake.
+        head = '\n'.join(text.splitlines()[:18])
         m = re.search(
-            r'(?im)^\s*([A-Z][A-Za-z0-9&.\- ]{2,70}?'
+            r'(?im)^\s*([A-Z][A-Za-z0-9&.\-\' ]{2,70}?'
             r'(?:Private Limited|Pvt\.?\s*Ltd\.?|Limited|LLP|Enterprises|Industries|'
-            r'Traders|Agencies|Packaging|Labels|Printers|Mills|Papers|& Co\.?|Company))\s*$',
-            text,
+            r'Traders|Agencies|Agency|Packaging|Packs?|Labels?|Prints?|Printers|Mills|'
+            r'Papers?|Polymers|Plastics|Textiles|Chemicals|Foods|Agro|Steels?|'
+            r'Corporation|& Co\.?|Company|Co\.?))\s*$',
+            head,
         )
         parsed['vendor_name'] = m.group(1).strip() if m else ''
     return parsed
