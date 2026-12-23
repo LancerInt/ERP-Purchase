@@ -312,6 +312,11 @@ const emptyPackingLine = {
   quantity: '',          // Invoice Quantity (what vendor invoiced)
   net_quantity: '',      // Received Quantity (what was accepted)
   uom: 'PCS',
+  // GST split — only the pair matching the vendor's gst_type is shown.
+  gst_percentage: '',
+  cgst_percentage: '',
+  sgst_percentage: '',
+  igst_percentage: '',
   length: '',
   breadth: '',
   width: '',
@@ -1638,6 +1643,11 @@ export default function CreateReceiptAdvice() {
             quantity: line.quantity_received || '',
             uom: line.uom || 'PCS',
             condition: 'NEW',
+            // Carry the extracted GST split so it isn't lost on the move.
+            gst_percentage: line.gst_percentage || '',
+            cgst_percentage: line.cgst_percentage || '',
+            sgst_percentage: line.sgst_percentage || '',
+            igst_percentage: line.igst_percentage || '',
             _itemName: line.item_name || '',
             _poLineId: line.po_line || '',
             _extractedName: line._extractedName || '',
@@ -2180,6 +2190,18 @@ export default function CreateReceiptAdvice() {
             // Empty dimension / net-qty cells → null so the backend
             // stores NULL rather than coercing to 0.
             for (const k of ['length', 'breadth', 'width', 'weight', 'net_quantity']) {
+              if (c[k] === '' || c[k] == null) delete c[k];
+            }
+            // GST split → derive the combined gst_percentage total (IGST, or
+            // CGST+SGST) and drop blank decimals so DRF doesn't reject ''.
+            if (gstMode === 'IGST') {
+              c.gst_percentage = c.igst_percentage;
+            } else if (gstMode === 'CGST_SGST') {
+              const cg = parseFloat(c.cgst_percentage) || 0;
+              const sg = parseFloat(c.sgst_percentage) || 0;
+              c.gst_percentage = (cg || sg) ? String(cg + sg) : '';
+            }
+            for (const k of ['gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage']) {
               if (c[k] === '' || c[k] == null) delete c[k];
             }
             // Optional FK cells.
@@ -4000,6 +4022,29 @@ export default function CreateReceiptAdvice() {
                             })()}
                           </div>
                         </div>
+                        {/* GST — CGST+SGST (intra-state) or IGST (inter-state) by vendor; single GST% otherwise. */}
+                        {gstMode === 'CGST_SGST' ? (
+                          <>
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-500 mb-1">CGST %</label>
+                              <input type="number" step="0.01" min="0" max="100" value={line.cgst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'cgst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-500 mb-1">SGST %</label>
+                              <input type="number" step="0.01" min="0" max="100" value={line.sgst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'sgst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
+                            </div>
+                          </>
+                        ) : gstMode === 'IGST' ? (
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-500 mb-1">IGST %</label>
+                            <input type="number" step="0.01" min="0" max="100" value={line.igst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'igst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-500 mb-1">GST %</label>
+                            <input type="number" step="0.01" min="0" max="100" value={line.gst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'gst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
+                          </div>
+                        )}
                         {!isPackHidden('batch_no') && (
                           <div>
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Batch No</label>

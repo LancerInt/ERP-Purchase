@@ -2335,6 +2335,22 @@ class PackingMaterialLine(BaseModel):
         help_text='Received quantity after physical count / inspection.',
     )
     uom = models.CharField(max_length=10)
+    # GST for the packing line, captured like ReceiptLine: the total plus the
+    # split the invoice prints (CGST+SGST intra-state, or IGST inter-state),
+    # so the Bill page can prefill and the form can show the right fields.
+    gst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text='Total GST %% for this line (IGST, or CGST+SGST combined).',
+    )
+    cgst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    sgst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    igst_percentage = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+    )
     # Optional physical-measurement fields (same shape as ReceiptLine
     # so reports can union the two tables without per-source branching).
     length = models.DecimalField(
