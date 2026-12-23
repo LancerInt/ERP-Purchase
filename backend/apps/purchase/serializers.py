@@ -2703,6 +2703,10 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             u = (line.uom or '').strip().upper()
             if u and u not in seen:
                 seen.append(u)
+        for pm in obj.packing_materials.all():
+            u = (pm.uom or '').strip().upper()
+            if u and u not in seen:
+                seen.append(u)
         return seen
 
     def get_linked_pr_numbers(self, obj):

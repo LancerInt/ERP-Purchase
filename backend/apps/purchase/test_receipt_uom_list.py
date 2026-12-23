@@ -10,7 +10,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from core.models import Company, Warehouse
-from purchase.models import ReceiptAdvice, ReceiptLine
+from purchase.models import ReceiptAdvice, ReceiptLine, PackingMaterialLine
 from master.models import Vendor, Product
 
 
@@ -76,3 +76,18 @@ class ReceiptUomListTests(TestCase):
         resp = self._api().get(f'/api/purchase/receipts/{self.ra.id}/')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data['uom_list'], ['KG', 'NOS'])
+
+    def test_uom_list_includes_packing_materials(self):
+        """uom_list includes UOMs from packing_materials, not just receipt_lines."""
+        ra2 = ReceiptAdvice.objects.create(
+            vendor=self.vendor, warehouse=self.wh, created_by=self.user,
+        )
+        PackingMaterialLine.objects.create(
+            receipt=ra2, packaging_sku=self.product,
+            quantity=Decimal('100'), uom='NOS',
+        )
+        resp = self._api().get('/api/purchase/receipts/', {'slim': '1'})
+        self.assertEqual(resp.status_code, 200)
+        results = resp.data.get('results', resp.data)
+        ra2_data = next(r for r in results if str(r['id']) == str(ra2.id))
+        self.assertIn('NOS', ra2_data['uom_list'])
