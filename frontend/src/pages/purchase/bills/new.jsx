@@ -40,11 +40,20 @@ function packingLineToBillLine(pm) {
     net_quantity: !isNaN(netQty) ? netQty : null,
     diff_quantity: diffQty,
     uom: pm.uom || '',
-    rate: '0',
+    // Invoice-sourced pricing captured on the packing line (scan/manual).
+    rate: pm.rate != null && pm.rate !== '' ? String(pm.rate) : '0',
     po_rate: null,
     discount_percent: '0',
-    tax_percent: '0',
-    amount: '0',
+    tax_percent: pm.gst_percentage != null && pm.gst_percentage !== '' ? String(pm.gst_percentage) : '0',
+    cgst_percent: pm.cgst_percentage != null && pm.cgst_percentage !== '' ? String(pm.cgst_percentage) : '',
+    sgst_percent: pm.sgst_percentage != null && pm.sgst_percentage !== '' ? String(pm.sgst_percentage) : '',
+    igst_percent: pm.igst_percentage != null && pm.igst_percentage !== '' ? String(pm.igst_percentage) : '',
+    hsn_code: pm.hsn_code || '',
+    amount: (() => {
+      const r = parseFloat(pm.rate) || 0;
+      const g = parseFloat(pm.gst_percentage) || 0;
+      return (qty * r * (1 + g / 100)).toFixed(2);
+    })(),
     // Tag so the operator can spot packing-material lines visually
     // if we ever choose to render a badge; not persisted on save.
     _source: 'packing',
@@ -58,7 +67,7 @@ export default function CreateVendorBill() {
   const { canCreate } = usePermissions();
   const editable = canCreate('Vendor Bill');
   const { company: globalCompany, companies } = useGlobalCompany();
-  const { options: vendorOptions } = useLookup('/api/vendors/');
+  const { options: vendorOptions, raw: vendorRaw } = useLookup('/api/vendors/');
   const { raw: warehouseRaw } = useLookup(
     globalCompany ? `/api/warehouses/?company=${globalCompany}&scope=true` : '/api/warehouses/?scope=true'
   );
@@ -113,6 +122,29 @@ export default function CreateVendorBill() {
     return addDays(billDate, po?.payment_terms ? netDaysFromTerms(po.payment_terms) : 15);
   };
 
+  // Due date source order: PO terms → vendor master credit terms → 15 days.
+  const dueDateFor = (billDate, poId, vendorId) => {
+    if (!billDate) return '';
+    const po = (poRaw || []).find(pp => String(pp.id) === String(poId));
+    if (po?.payment_terms) return addDays(billDate, netDaysFromTerms(po.payment_terms));
+    const v = (vendorRaw || []).find(x => x.id === vendorId);
+    const days = v?.custom_payment_days ? parseInt(v.custom_payment_days, 10)
+      : (v?.payment_terms ? netDaysFromTerms(v.payment_terms) : null);
+    return addDays(billDate, days != null && !isNaN(days) ? days : 15);
+  };
+  // Bill Category from the vendor master's type. Exactly one mappable type →
+  // auto-set; several (or none) → left blank and the operator is prompted.
+  const categoryFromVendor = (vendorId) => {
+    const v = (vendorRaw || []).find(x => x.id === vendorId);
+    if (!v) return '';
+    const types = Array.isArray(v.vendor_type) ? v.vendor_type : (v.vendor_type ? [v.vendor_type] : []);
+    const MAP = { RAW_MATERIAL: 'RM', PACKING_MATERIAL: 'PACKING', EXPENSE: 'EXPENSES', TRANSPORTER: 'FREIGHT' };
+    const mapped = [...new Set(types.map(t => MAP[String(t || '').toUpperCase()]).filter(Boolean))];
+    if (mapped.length === 1) return mapped[0];
+    if (mapped.length > 1) toast('This vendor has multiple types — please pick the bill Category.', { icon: '⚠️' });
+    return '';
+  };
+
   const todayStr = new Date().toISOString().split('T')[0];
   const [formData, setFormData] = useState({
     vendor: '',
@@ -136,7 +168,7 @@ export default function CreateVendorBill() {
     }
   }, [warehouseOptions]);
 
-  const emptyLine = { item_type: 'PRODUCT', product: '', item_name: '', description: '', quantity: '1', max_quantity: null, uom: '', rate: '0', po_rate: null, discount_percent: '0', tax_percent: '0', amount: '0' };
+  const emptyLine = { item_type: 'PRODUCT', product: '', item_name: '', description: '', quantity: '1', max_quantity: null, uom: '', rate: '0', po_rate: null, discount_percent: '0', tax_percent: '0', cgst_percent: '', sgst_percent: '', igst_percent: '', hsn_code: '', amount: '0' };
   const [lines, setLines] = useState([{ ...emptyLine }]);
   const [additionalCharges, setAdditionalCharges] = useState([]);
   const [chargesRemarks, setChargesRemarks] = useState('');
@@ -166,6 +198,16 @@ export default function CreateVendorBill() {
     setLines(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
+      // GST split entry (manual fallback for old receipts): editing a split
+      // field clears the opposite mode and recomputes the read-only Tax %.
+      if (field === 'cgst_percent' || field === 'sgst_percent' || field === 'igst_percent') {
+        const L = updated[idx];
+        if (field === 'igst_percent' && value !== '') { L.cgst_percent = ''; L.sgst_percent = ''; }
+        if ((field === 'cgst_percent' || field === 'sgst_percent') && value !== '') { L.igst_percent = ''; }
+        L.tax_percent = L.igst_percent !== '' && L.igst_percent != null
+          ? String(parseFloat(L.igst_percent) || 0)
+          : String((parseFloat(L.cgst_percent) || 0) + (parseFloat(L.sgst_percent) || 0));
+      }
       if (field === 'product') {
         const prod = productOptions.find(p => p.value === value);
         if (prod) updated[idx].uom = prod.uom;
@@ -209,6 +251,14 @@ export default function CreateVendorBill() {
     } else if (name === 'purchase_order') {
       // Re-derive the due date from the newly-linked PO's payment terms.
       setFormData(prev => ({ ...prev, [name]: value, due_date: prev.bill_date ? dueFromPo(prev.bill_date, value) : prev.due_date }));
+    } else if (name === 'vendor') {
+      // Auto-set the bill Category from the vendor master's type (single
+      // mappable type only); the operator can always override.
+      setFormData(prev => ({
+        ...prev, vendor: value,
+        purchase_category: prev.purchase_category || categoryFromVendor(value),
+        due_date: prev.bill_date ? dueDateFor(prev.bill_date, prev.purchase_order, value) : prev.due_date,
+      }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
@@ -244,7 +294,11 @@ export default function CreateVendorBill() {
         // produced upstream. Keep an already-typed value untouched
         // so we don't clobber operator edits on form re-renders.
         vendor_invoice_no: prev.vendor_invoice_no || r.invoice_no || '',
-        bill_date: prev.bill_date || r.invoice_date || prev.bill_date,
+        // Bill Date = the INVOICE's own date (never the entry date), with
+        // the due date counted from it via PO / vendor credit terms.
+        bill_date: r.invoice_date || prev.bill_date,
+        due_date: dueDateFor(r.invoice_date || prev.bill_date, poId, r.vendor || prev.vendor),
+        purchase_category: prev.purchase_category || categoryFromVendor(r.vendor || prev.vendor),
       }));
 
       // Auto-fill line items from BOTH receipt lines AND packing
@@ -275,11 +329,20 @@ export default function CreateVendorBill() {
           net_quantity: !isNaN(netQty) ? netQty : null,
           diff_quantity: diffQty,
           uom: rl.uom || (prod ? prod.uom : ''),
-          rate: '0',
+          // Invoice-sourced pricing captured on the receipt line.
+          rate: rl.rate != null && rl.rate !== '' ? String(rl.rate) : '0',
           po_rate: null,
           discount_percent: '0',
-          tax_percent: '0',
-          amount: '0',
+          tax_percent: rl.gst_percentage != null && rl.gst_percentage !== '' ? String(rl.gst_percentage) : '0',
+          cgst_percent: rl.cgst_percentage != null && rl.cgst_percentage !== '' ? String(rl.cgst_percentage) : '',
+          sgst_percent: rl.sgst_percentage != null && rl.sgst_percentage !== '' ? String(rl.sgst_percentage) : '',
+          igst_percent: rl.igst_percentage != null && rl.igst_percentage !== '' ? String(rl.igst_percentage) : '',
+          hsn_code: rl.hsn_code || '',
+          amount: (() => {
+            const rr = parseFloat(rl.rate) || 0;
+            const gg = parseFloat(rl.gst_percentage) || 0;
+            return (qty * rr * (1 + gg / 100)).toFixed(2);
+          })(),
         };
       });
       const newLines = [...goodsLines, ...packingLines.map(packingLineToBillLine)];
@@ -297,6 +360,11 @@ export default function CreateVendorBill() {
               ? selectedPO.po_lines.find(pl => pl.id === line.po_line_id)
               : selectedPO.po_lines.find(pl => pl.product_service === line.product);
             if (poLine) {
+              // The INVOICE (receipt) data wins — the PO only fills gaps on
+              // lines that carried no rate/GST from the receipt.
+              if ((parseFloat(line.rate) || 0) > 0 || (parseFloat(line.tax_percent) || 0) > 0) {
+                return line;
+              }
               const rate = parseFloat(poLine.unit_price) || 0;
               const gst = parseFloat(poLine.gst) || 0;
               const qty = parseFloat(line.quantity) || 0;
@@ -342,7 +410,11 @@ export default function CreateVendorBill() {
         purchase_order: poId,
         warehouse: r.warehouse || prev.warehouse,
         vendor_invoice_no: prev.vendor_invoice_no || r.invoice_no || '',
-        bill_date: prev.bill_date || r.invoice_date || prev.bill_date,
+        // Bill Date = the INVOICE's own date (never the entry date), with
+        // the due date counted from it via PO / vendor credit terms.
+        bill_date: r.invoice_date || prev.bill_date,
+        due_date: dueDateFor(r.invoice_date || prev.bill_date, poId, r.vendor || prev.vendor),
+        purchase_category: prev.purchase_category || categoryFromVendor(r.vendor || prev.vendor),
       }));
 
       // Build line items from BOTH receipt lines AND packing materials —
@@ -357,7 +429,7 @@ export default function CreateVendorBill() {
         const netQty = parseFloat(rl.net_quantity);
         const diffQty = !isNaN(netQty) ? Math.round((qty - netQty) * 100) / 100 : null;
         const rlRate = parseFloat(rl.rate) || 0;
-        const rlGst = parseFloat(rl.gst_percent || rl.gst) || 0;
+        const rlGst = parseFloat(rl.gst_percentage) || 0;
         const rlBase = qty * rlRate;
         const rlAmount = rlBase + (rlBase * rlGst / 100);
         return {
@@ -375,6 +447,10 @@ export default function CreateVendorBill() {
           po_rate: null,
           discount_percent: '0',
           tax_percent: String(rlGst),
+          cgst_percent: rl.cgst_percentage != null && rl.cgst_percentage !== '' ? String(rl.cgst_percentage) : '',
+          sgst_percent: rl.sgst_percentage != null && rl.sgst_percentage !== '' ? String(rl.sgst_percentage) : '',
+          igst_percent: rl.igst_percentage != null && rl.igst_percentage !== '' ? String(rl.igst_percentage) : '',
+          hsn_code: rl.hsn_code || '',
           amount: rlAmount.toFixed(2),
         };
       });
@@ -391,6 +467,10 @@ export default function CreateVendorBill() {
                 ? poData.po_lines.find(pl => pl.id === line.po_line_id)
                 : poData.po_lines.find(pl => pl.product_service === line.product);
               if (poLine) {
+                // Invoice (receipt) data wins — PO only fills gaps.
+                if ((parseFloat(line.rate) || 0) > 0 || (parseFloat(line.tax_percent) || 0) > 0) {
+                  return line;
+                }
                 const rate = parseFloat(poLine.unit_price) || 0;
                 const gst = parseFloat(poLine.gst) || 0;
                 const qty = parseFloat(line.quantity) || 0;
@@ -485,6 +565,10 @@ export default function CreateVendorBill() {
             rate: l.rate,
             discount_percent: l.discount_percent,
             tax_percent: l.tax_percent,
+            cgst_percent: l.cgst_percent === '' || l.cgst_percent == null ? null : l.cgst_percent,
+            sgst_percent: l.sgst_percent === '' || l.sgst_percent == null ? null : l.sgst_percent,
+            igst_percent: l.igst_percent === '' || l.igst_percent == null ? null : l.igst_percent,
+            hsn_code: l.hsn_code || '',
             amount: l.amount,
           };
         }),
@@ -658,7 +742,9 @@ export default function CreateVendorBill() {
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14">UOM</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-20">Rate</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Disc %</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Tax %</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[120px]">GST (CGST/SGST or IGST)</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14" title="Combined total — computed from the split">Tax %</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-20">HSN</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-24">Amount</th>
                     <th className="w-8"></th>
                   </tr>
@@ -739,7 +825,20 @@ export default function CreateVendorBill() {
                       <td className="px-1.5 py-0.5"><input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} /></td>
                       <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.rate} readOnly={line.po_rate !== null && line.po_rate !== undefined} onChange={e => handleLineChange(idx, 'rate', e.target.value)} className={line.po_rate !== null && line.po_rate !== undefined ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} title={line.po_rate !== null && line.po_rate !== undefined ? `Locked to PO price: ${line.po_rate}` : ''} /></td>
                       <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.discount_percent} onChange={e => handleLineChange(idx, 'discount_percent', e.target.value)} className={inputClass} /></td>
-                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.tax_percent} onChange={e => handleLineChange(idx, 'tax_percent', e.target.value)} className={inputClass} /></td>
+                      <td className="px-1.5 py-0.5">
+                        {/* Manual GST fallback: type CGST+SGST, or IGST. Filling one
+                            side clears the other; Tax % derives automatically. */}
+                        <div className="flex items-center gap-1">
+                          <input type="number" step="0.01" min="0" max="100" value={line.cgst_percent ?? ''} onChange={e => handleLineChange(idx, 'cgst_percent', e.target.value)} placeholder="CGST" title="CGST %" className={inputClass} style={{ width: 54 }} />
+                          <input type="number" step="0.01" min="0" max="100" value={line.sgst_percent ?? ''} onChange={e => handleLineChange(idx, 'sgst_percent', e.target.value)} placeholder="SGST" title="SGST %" className={inputClass} style={{ width: 54 }} />
+                          <span className="text-slate-300 text-[10px]">or</span>
+                          <input type="number" step="0.01" min="0" max="100" value={line.igst_percent ?? ''} onChange={e => handleLineChange(idx, 'igst_percent', e.target.value)} placeholder="IGST" title="IGST %" className={inputClass} style={{ width: 54 }} />
+                        </div>
+                      </td>
+                      <td className="px-1.5 py-0.5">
+                        <span className="inline-block px-2 py-1 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 min-w-[44px] text-center" title="Combined GST total (auto)">{line.tax_percent || '0'}</span>
+                      </td>
+                      <td className="px-1.5 py-0.5"><input type="text" value={line.hsn_code ?? ''} onChange={e => handleLineChange(idx, 'hsn_code', e.target.value)} placeholder="HSN" className={inputClass} style={{ minWidth: 72 }} /></td>
                       <td className="px-1.5 py-1 font-medium tabular-nums">{'\u20B9'}{(parseFloat(line.amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                       <td className="px-1 py-0.5">
                         {lines.length > 1 && (
