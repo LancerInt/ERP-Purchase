@@ -1,6 +1,6 @@
 import CustomDatePicker from "@/components/ui/CustomDatePicker";
 import CustomSelect from "@/components/ui/CustomSelect";
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Pencil, Save, X, Plus, Trash2, Truck, FileText, CheckCircle2, ArrowLeft, Camera } from 'lucide-react';
@@ -15,6 +15,7 @@ import useFieldPermissions from '../../../hooks/useFieldPermissions.js';
 import FileAttachments from '../components/FileAttachments';
 import ActivityLog from '@/components/common/ActivityLog';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
+import { MATERIAL_TYPES, materialTypeLabel, deriveReceiptMaterialType } from '../../../constants/materialTypes.js';
 import { confirm } from '@/components/common/confirm';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { getApiErrorMessage } from '@/utils/formHelpers';
@@ -107,7 +108,17 @@ export default function ReceiptAdviceDetail() {
 
   const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
   const { options: godownOptions } = useLookup('/api/godowns/');
-  const { options: productOptions } = useAllProducts();
+  const { options: productOptions, raw: productRaw } = useAllProducts();
+  const productTypeById = useMemo(() => {
+    const m = {};
+    (productRaw || []).forEach(p => { m[p.id] = (p.goods_sub_type || '').toUpperCase(); });
+    return m;
+  }, [productRaw]);
+  const optionsForType = (type, current) => (
+    type ? productOptions.filter(o => productTypeById[o.value] === type || o.value === current) : productOptions
+  );
+  // '' = not overridden in this edit session; falls back to the derived type.
+  const [editMaterialType, setEditMaterialType] = useState('');
   const { options: transporterOptions } = useLookup('/api/transporters/');
   const { options: vendorOptions, raw: vendorRaw } = useLookup('/api/vendors/');
 
@@ -126,6 +137,7 @@ export default function ReceiptAdviceDetail() {
 
   const initEditState = (data) => {
     setEditData({ ...data });
+    setEditMaterialType('');
     setEditLines((data.receipt_lines || []).map(l => ({ ...l })));
     setEditPackingLines((data.packing_materials || []).map(l => ({ ...l })));
     setEditWeighmentDetails((data.weighment_details || []).map(l => ({ ...l })));
@@ -476,6 +488,14 @@ export default function ReceiptAdviceDetail() {
 
   const lines = isEditing ? editLines : (receipt.receipt_lines || []);
   const packingLines = isEditing ? editPackingLines : (receipt.packing_materials || []);
+  const derivedMaterialType = deriveReceiptMaterialType(receipt.receipt_lines, receipt.packing_materials, productTypeById);
+  const materialType = (isEditing && editMaterialType) || derivedMaterialType;
+  const isPM = materialType === 'PACKING_MATERIAL';
+  // View never hides a section that has rows. Edit follows the type; rows in
+  // the hidden section are kept untouched on save.
+  const showGoods = isEditing ? (!materialType || !isPM) : (lines.length > 0 || !isPM);
+  const showPacking = isEditing ? (!materialType || isPM) : (packingLines.length > 0 || isPM);
+  const hiddenRowCount = isEditing ? (showGoods ? 0 : lines.length) + (showPacking ? 0 : packingLines.length) : 0;
   const freightDetails = isEditing ? editFreightDetails : (receipt.freight_details || []);
   const wageLines = isEditing ? editWageLines : (receipt.loading_unloading_wages || []);
   const poNumbers = receipt.linked_po_numbers || [];
@@ -901,7 +921,27 @@ export default function ReceiptAdviceDetail() {
             )}
           </div>
 
+          {isEditing && (
+            <div className="bg-white rounded-lg border border-slate-200 px-3 py-2 flex items-center gap-3 flex-wrap">
+              <span style={{ fontSize: 11 }} className="font-semibold text-slate-500 uppercase tracking-wider">Material Type</span>
+              <select
+                value={materialType}
+                onChange={(e) => setEditMaterialType(e.target.value)}
+                className="px-2 py-1 text-sm rounded border border-slate-300 bg-white"
+              >
+                <option value="">Select…</option>
+                {MATERIAL_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+              {hiddenRowCount > 0 && (
+                <span className="text-xs text-amber-700">
+                  {hiddenRowCount} line(s) of another type are hidden and kept as-is.
+                </span>
+              )}
+            </div>
+          )}
+
           {/* ==================== RECEIPT LINE ITEMS ==================== */}
+          {showGoods && (
           <div className="bg-white rounded-lg border border-slate-200 px-3 py-2">
             <div className="flex items-center justify-between mb-1.5">
               <h3 style={{ fontSize: 11 }} className="font-semibold text-slate-500 uppercase tracking-wider">Receipt Line Items ({lines.length})</h3>
@@ -982,7 +1022,7 @@ export default function ReceiptAdviceDetail() {
                           ) : (
                             <CustomSelect value={line.product || ''} onChange={(e) => handleLineChange(idx, 'product', e.target.value)} disabled={isLineRO('product')} className={isLineRO('product') ? lockedInputClass : inputClass} style={{ minWidth: '160px' }}>
                               <option value="">Select Product</option>
-                              {productOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              {optionsForType(materialType, line.product).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </CustomSelect>
                           )
                         ) : (
@@ -1155,6 +1195,7 @@ export default function ReceiptAdviceDetail() {
               </div>
             )}
           </div>
+          )}
 
           {/* Totals — Total Received + Receipt Status on one row
               (replaces the old Summary card). */}
@@ -1168,12 +1209,19 @@ export default function ReceiptAdviceDetail() {
                 <span style={{ fontSize: 9, letterSpacing: '0.05em' }} className="text-slate-400 font-semibold uppercase">Status</span>
                 <StatusBadge status={receipt.receipt_status || (receipt.partial_receipt_flag ? 'Partial' : 'Full')} />
               </div>
+              {!isEditing && derivedMaterialType && (
+                <div className="flex items-center gap-2">
+                  <span style={{ fontSize: 9, letterSpacing: '0.05em' }} className="text-slate-400 font-semibold uppercase">Material Type</span>
+                  <span className="text-[13px] font-semibold text-slate-800">{materialTypeLabel(derivedMaterialType)}</span>
+                </div>
+              )}
             </div>
           </div>
           {/* ==================== PACKING MATERIALS ==================== */}
           {/* Pulled out to its own full-width row so the wider column set
               (dimensions, Invoice/Received qty, Diff, Batch, Godown,
               Remarks) has room to render — mirrors the Create form. */}
+          {showPacking && (
           <div className="bg-white rounded-lg border border-slate-200 px-3 py-2">
             <div className="flex items-center justify-between mb-1.5">
               <h3 style={{ fontSize: 11 }} className="font-semibold text-slate-500 uppercase tracking-wider">Packing Materials ({packingLines.length})</h3>
@@ -1240,7 +1288,7 @@ export default function ReceiptAdviceDetail() {
                         <td className="px-2 py-1.5">{isEditing ? (
                           <CustomSelect value={line.packaging_sku || ''} onChange={(e) => handlePackingChange(idx, 'packaging_sku', e.target.value)} disabled={isPackRO('packaging_sku')} className={isPackRO('packaging_sku') ? lockedInputClass : inputClass} style={{ minWidth: '180px' }}>
                             <option value="">Select Product</option>
-                            {productOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            {optionsForType(materialType ? 'PACKING_MATERIAL' : '', line.packaging_sku).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </CustomSelect>
                         ) : (line.packaging_sku_name || '-')}</td>
                         )}
@@ -1338,6 +1386,7 @@ export default function ReceiptAdviceDetail() {
               </div>
             )}
           </div>
+          )}
 
           {/* ==================== ADDITIONAL INFORMATION ==================== */}
           {!isHidden('remarks') && receipt.remarks && !isEditing && (
