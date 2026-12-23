@@ -64,6 +64,9 @@ HEADER_FIELDS: List[str] = [
 LINE_FIELDS: List[str] = [
     'product_name',
     'product_code',
+    # HSN/SAC code as printed on the invoice line — kept separate from
+    # product_code (the vendor's SKU) so the receipt/bill can carry it.
+    'hsn',
     'batch_no',
     'quantity',
     'uom',
@@ -119,6 +122,7 @@ Example:
 Item 1:
   Product: NEEM OIL
   SKU: 101
+  HSN: 23069028
   Batch No: BTH-2026-04
   Quantity: 100
   UOM: KG
@@ -132,6 +136,8 @@ GST / TAX RATE PER LINE (important — the receipt needs the GST % on every row)
 - Output rates as percentage numbers only (e.g. `18`), never the rupee tax amount.
 - Inter-state invoice (IGST): output `IGST: 18`.
 - Intra-state invoice (CGST + SGST): output BOTH `CGST: 9` and `SGST: 9` separately.
+- "Integrated Tax" on the line table or in the totals means IGST — output
+  `IGST: <rate>` for each item from its Rate % column.
 - If the invoice prints a single combined GST figure, output `GST: 18`.
 - If GST is shown once for the whole invoice, apply that same rate to every line.
 
@@ -149,6 +155,9 @@ RULES:
 - Quantities as plain numbers (strip "kg", "nos" etc., put them in UOM).
 - Dates as printed; the parser will normalize them.
 - Vendor: use the COMPANY NAME (e.g. "Victory Cards", "Rathi Steel"), NOT the GSTIN/tax number (e.g. 33AAAFR6524Q1ZW). The GSTIN is a 15-character alphanumeric tax ID — never output it as the vendor name.
+- Invoice No is the bill's own number (often contains / or letters, e.g. AC/26-27/3819). NEVER output the E-Way Bill No, IRN, Ack No or Order/PO No as the Invoice No.
+- Columns split into Rupees | Paise boxes (e.g. Rate printed as `0 | 47`) are ONE number: 0.47. Join them.
+- Rate is the per-unit price column. NEVER put a tax amount, taxable value or line total into Rate.
 - Return ONLY the formatted text above.
 """
 
@@ -246,7 +255,8 @@ LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
 ]
 LINE_LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['product', 'item', 'description', 'material', 'goods', 'particulars'], 'product_name'),
-    (['sku', 'part no', 'part number', 'item code', 'product code', 'code', 'model', 'catalogue no', 'article', 'hsn'], 'product_code'),
+    (['hsn', 'hsn sac', 'hsn/sac', 'hsn code', 'sac', 'sac code', 'hsn sac code'], 'hsn'),
+    (['sku', 'part no', 'part number', 'item code', 'product code', 'code', 'model', 'catalogue no', 'article'], 'product_code'),
     (['batch no', 'batch number', 'batch', 'lot no', 'lot number'], 'batch_no'),
     (['quantity', 'qty', 'nos', 'pcs', 'received qty', 'qty received'], 'quantity'),
     (['uom', 'unit', 'units', 'per'], 'uom'),
@@ -383,12 +393,21 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
     # GST still fills. `\b...\b` keeps CGST/SGST/IGST from matching inside each
     # other or inside GSTIN, and the trailing `%` captures the RATE, not the
     # rupee tax amount.
-    def _rate(label):
-        m = re.search(rf'\b{label}\b\s*:?\s*@?\s*(\d+(?:\.\d+)?)\s*%', text, re.IGNORECASE)
+    def _rate(label_pattern):
+        # Up to 16 junk chars between the label and the rate so real-world
+        # spellings all land: "CGST 9%", "CGST9 (9%)", "SGST 9 %: 1036.80",
+        # "CGST 2,227.77 (9%)" (amount first, rate in parens), "I GST 5%".
+        m = re.search(rf'{label_pattern}[^%\n]{{0,16}}?(\d+(?:\.\d+)?)\s*%',
+                      text, re.IGNORECASE)
         return _coerce_number(m.group(1)) if m else None
 
-    inv_cgst, inv_sgst, inv_igst = _rate('CGST'), _rate('SGST'), _rate('IGST')
-    inv_gst = _rate('GST') if (inv_cgst is None and inv_sgst is None and inv_igst is None) else None
+    inv_cgst = _rate(r'\bC\s*GST')
+    inv_sgst = _rate(r'\bS\s*GST')
+    # "Integrated Tax" is IGST on many computer-generated invoices, and some
+    # print it spaced out as "I GST".
+    inv_igst = _rate(r'\bI\s*GST') or _rate(r'\bIntegrated\s*Tax')
+    inv_gst = (_rate(r'(?<![A-Za-z])GST(?!IN)')
+               if (inv_cgst is None and inv_sgst is None and inv_igst is None) else None)
     for it in parsed['items']:
         if any(it.get(k) not in (None, '') for k in ('igst', 'cgst', 'sgst', 'tax')):
             continue
@@ -401,6 +420,43 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
                 it['sgst'] = inv_sgst
         elif inv_gst is not None:
             it['tax'] = inv_gst
+
+    for it in parsed['items']:
+        # HSN ↔ SKU cross-fill: some invoices print only an HSN that Gemini
+        # labels SKU (or vice versa). A pure 4–8 digit product_code is an HSN.
+        code = str(it.get('product_code') or '').strip()
+        hsn = str(it.get('hsn') or '').strip()
+        if not hsn and re.fullmatch(r'\d{4,8}', code):
+            it['hsn'] = code
+        elif hsn and not code:
+            # Preserve the pre-split behaviour where the HSN doubled as the
+            # code used for product matching.
+            it['product_code'] = hsn
+
+        # Rate sanity: when Rupees|Paise columns or tax columns confuse the
+        # model, the per-unit rate comes back 0/blank or wildly off. qty and
+        # amount are read reliably, so rate = amount ÷ qty is authoritative
+        # whenever rate is missing or rate×qty disagrees with amount by >2%.
+        try:
+            q = float(it.get('quantity')) if it.get('quantity') not in (None, '') else None
+            amt = float(it.get('amount')) if it.get('amount') not in (None, '') else None
+            rt = float(it.get('rate')) if it.get('rate') not in (None, '') else None
+        except (TypeError, ValueError):
+            q = amt = rt = None
+        if q and amt and q > 0:
+            implied = amt / q
+            if not rt or abs(rt * q - amt) / amt > 0.02:
+                it['rate'] = round(implied, 4)
+
+    # Invoice-No guard: e-invoices carry an E-Way Bill No (12 digits) that the
+    # model sometimes returns as the invoice number. The real invoice number
+    # usually contains letters or '/'. Re-read it from the "Invoice No" label.
+    inv_no = str(parsed.get('invoice_no') or '').strip()
+    if re.fullmatch(r'\d{12}', inv_no) and re.search(r'e[-\s]?way', text, re.IGNORECASE):
+        m = re.search(r'Invoice\s*No\.?\s*:?\s*([A-Za-z0-9][A-Za-z0-9/\-]{2,24})',
+                      text, re.IGNORECASE)
+        if m and m.group(1).strip().lower() not in (inv_no, 'e'):
+            parsed['invoice_no'] = m.group(1).strip()
 
     # Invoice amount fallback when Gemini didn't fill it (no "Invoice Amount"
     # label; the figure sits in the totals block).
@@ -439,6 +495,50 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
                 total += float(amt) * (1 + float(gst_pct) / 100.0)
             if found and total > 0:
                 parsed['invoice_amount'] = round(total, 2)
+
+    # Tax-INCLUSIVE amount correction. On some invoices (e.g. a "Total" column
+    # per line) the line amount already contains GST — detected when the line
+    # amounts sum to the grand total ITSELF (base amounts would sum lower).
+    # Deflate each line by its own GST so rate/amount are the base figures a
+    # bill expects (e.g. 11,48,175 ÷ 1.05 = 10,93,500 → rate 45, not 47.25).
+    def _line_gst_pct(it):
+        g = it.get('igst')
+        if g in (None, ''):
+            g = (it.get('cgst') or 0) + (it.get('sgst') or 0)
+        if not g:
+            g = it.get('tax') or 0
+        try:
+            return float(g or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    try:
+        _inv_amt = float(parsed.get('invoice_amount'))
+    except (TypeError, ValueError):
+        _inv_amt = None
+    if _inv_amt and parsed['items'] and any(_line_gst_pct(i) for i in parsed['items']):
+        _amts = []
+        for it in parsed['items']:
+            try:
+                _amts.append(float(it.get('amount')))
+            except (TypeError, ValueError):
+                _amts = None
+                break
+        if _amts and abs(sum(_amts) - _inv_amt) <= max(1.0, _inv_amt * 0.001):
+            for it in parsed['items']:
+                g = _line_gst_pct(it)
+                try:
+                    amt = float(it.get('amount'))
+                except (TypeError, ValueError):
+                    continue
+                base = amt / (1 + g / 100.0)
+                it['amount'] = round(base, 2)
+                try:
+                    q = float(it.get('quantity'))
+                except (TypeError, ValueError):
+                    q = None
+                if q:
+                    it['rate'] = round(base / q, 4)
 
     # The vendor name must be the supplier's COMPANY name. Gemini sometimes
     # grabs the GSTIN / PAN / e-mail line instead, or returns nothing. When the
