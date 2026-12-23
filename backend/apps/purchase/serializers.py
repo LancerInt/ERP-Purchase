@@ -4642,6 +4642,7 @@ class VendorBillLineSerializer(serializers.ModelSerializer):
             'item_type', 'item_name', 'item_code',
             'description', 'quantity',
             'uom', 'rate', 'discount_percent', 'tax_percent', 'amount',
+            'cgst_percent', 'sgst_percent', 'igst_percent', 'hsn_code',
             'effective_tax_percent', 'tax_percent_derived',
         ]
         read_only_fields = ['id']
@@ -4652,6 +4653,10 @@ class VendorBillLineSerializer(serializers.ModelSerializer):
             'uom': {'required': False, 'allow_blank': True},
             'discount_percent': {'required': False},
             'tax_percent': {'required': False},
+            'cgst_percent': {'required': False, 'allow_null': True},
+            'sgst_percent': {'required': False, 'allow_null': True},
+            'igst_percent': {'required': False, 'allow_null': True},
+            'hsn_code': {'required': False, 'allow_blank': True},
         }
 
     def _derived_line_rate(self, obj):

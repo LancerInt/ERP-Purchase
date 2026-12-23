@@ -271,6 +271,7 @@ export default function usePermissions() {
   // posts stock IN with no upstream PO (rate/GST keyed by hand), so admins
   // grant it on the Receipt Advice row separately from create rights.
   const canDirectReceipt = (m) => _check(m, 'can_direct_receipt');
+  const canRepairInvoice = (m) => _check(m, 'can_repair_invoice');
   // PO amendment workflow: raise vs approve an amendment on an approved PO.
   const canRequestAmendment = (m) => _check(m, 'can_request_amendment');
   const canApproveAmendment = (m) => _check(m, 'can_approve_amendment');
@@ -294,6 +295,7 @@ export default function usePermissions() {
     canApprove, canReject, canSubmit, canProceedApproval, canConfirm, canClose, canCancel, canIssue, canConvert,
     canAcknowledge, canCreateDc, canCreateSo, canCreateBom, canViewInbox, canCreateFreight, canQuoteResponse, canEvaluate, canCreateBill, canCreateWage,
     canRecordPayment, canApplyDebit, canApplyCredit, canApplyAdvance, canSkipRfq, canDirectReceipt,
+    canRepairInvoice,
     canRequestAmendment, canApproveAmendment, canPushTally,
     // Utilities
     canSendEmail, canExport, canPrint, canImport,

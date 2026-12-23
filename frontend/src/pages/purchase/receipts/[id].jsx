@@ -66,7 +66,7 @@ export default function ReceiptAdviceDetail() {
   const [isSaving, setIsSaving] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [editData, setEditData] = useState({});
-  const { isAdmin, isSuperuser, role, canCreate, canEdit, canDelete, canApprove, canReject, canConvert, canCreateFreight, canApplyDebit } = usePermissions();
+  const { isAdmin, isSuperuser, role, canCreate, canEdit, canDelete, canApprove, canReject, canConvert, canCreateFreight, canApplyDebit, canRepairInvoice } = usePermissions();
   // Field-level permissions (VIEW / READ_ONLY / HIDDEN per role).
   const { isHidden, isReadOnly } = useFieldPermissions('Receipt Advice');
   const { isHidden: isLineHidden, isReadOnly: isLineRO } = useFieldPermissions('Receipt Line');
@@ -141,6 +141,59 @@ export default function ReceiptAdviceDetail() {
   };
 
   useEffect(() => { fetchReceipt(); }, [id]);
+
+  // ── Invoice repair: upload → extract → confirmation popup → apply ──────
+  // Fixes OLD receipts (even approved): GST split / HSN / rate / invoice
+  // no-date-amount on the receipt AND every linked bill, after the operator
+  // confirms the full old→new change list. Gated by can_repair_invoice.
+  const repairInputRef = useRef(null);
+  const [repairBusy, setRepairBusy] = useState(false);
+  const [repairPreview, setRepairPreview] = useState(null); // {extraction, plan, files}
+
+  const handleRepairFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    setRepairBusy(true);
+    const t = toast.loading('Reading invoice…');
+    try {
+      const fd = new FormData();
+      files.forEach(f => fd.append('file', f));
+      fd.append('mode', 'preview');
+      const res = await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
+        { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+      toast.dismiss(t);
+      setRepairPreview({ ...res.data, files });
+    } catch (err) {
+      toast.dismiss(t);
+      toast.error(err.response?.data?.error || 'Could not read the invoice.');
+    } finally {
+      setRepairBusy(false);
+    }
+  };
+
+  const applyRepair = async () => {
+    if (!repairPreview) return;
+    setRepairBusy(true);
+    const t = toast.loading('Updating receipt & linked bills…');
+    try {
+      const fd = new FormData();
+      repairPreview.files.forEach(f => fd.append('file', f));
+      fd.append('mode', 'apply');
+      fd.append('extraction', JSON.stringify(repairPreview.extraction));
+      await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
+        { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+      toast.dismiss(t);
+      toast.success('Receipt and linked bill(s) updated from the invoice.');
+      setRepairPreview(null);
+      fetchReceipt();
+    } catch (err) {
+      toast.dismiss(t);
+      toast.error(err.response?.data?.error || 'Update failed.');
+    } finally {
+      setRepairBusy(false);
+    }
+  };
 
   const handleApprove = async () => {
     if (!(await confirm({ message: `Approve ${receipt.receipt_advice_no}? Freight, Bill, and Wages can only be created after approval.` }))) return;
@@ -1539,6 +1592,19 @@ export default function ReceiptAdviceDetail() {
                           <Pencil size={14} /> Edit Receipt
                         </button>
                       )}
+                      {canRepairInvoice('Receipt Advice') && (
+                        <>
+                          <input ref={repairInputRef} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" onChange={handleRepairFiles} />
+                          <button
+                            onClick={() => repairInputRef.current?.click()}
+                            disabled={repairBusy}
+                            title="Upload the vendor invoice — GST split, HSN, rate and invoice details are extracted and applied to this receipt and its linked bills after your confirmation."
+                            className="w-full flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs leading-tight bg-teal-50 text-teal-700 border border-teal-200 rounded-lg hover:bg-teal-100 disabled:opacity-50"
+                          >
+                            <FileText size={14} /> {repairBusy ? 'Reading…' : 'Upload Invoice & Auto-fill'}
+                          </button>
+                        </>
+                      )}
                       {Array.isArray(receipt.freight_advices) && receipt.freight_advices.length > 0 ? (
                         <button
                           onClick={() => navigate(`/freight/purchase/${receipt.freight_advices[0].id}`)}
@@ -1642,6 +1708,112 @@ export default function ReceiptAdviceDetail() {
       </div>
 
       </div>{/* /max-w-6xl */}
+
+      {/* ── Invoice-repair confirmation popup: the FULL old→new change list
+            (receipt header, every line, every linked bill). Nothing is
+            written until Confirm. ── */}
+      {repairPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-white rounded-lg shadow-xl">
+            <div className="border-b px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-800">Confirm invoice auto-fill</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Invoice <span className="font-semibold">{repairPreview.extraction?.invoice_no || '—'}</span>
+                {repairPreview.extraction?.invoice_date ? ` · ${repairPreview.extraction.invoice_date}` : ''} — review every change below. Nothing is saved until you confirm.
+              </p>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4 text-xs">
+              {Object.keys(repairPreview.plan?.header || {}).length > 0 && (
+                <div>
+                  <p className="font-semibold text-slate-700 mb-1">Receipt details</p>
+                  {Object.entries(repairPreview.plan.header).map(([f, ch]) => (
+                    <div key={f} className="flex justify-between gap-2 py-0.5 border-b border-slate-50">
+                      <span className="text-slate-500">{f.replace(/_/g, ' ')}</span>
+                      <span><span className="text-slate-400 line-through mr-1">{ch.old || '—'}</span><span className="font-semibold text-emerald-700">{ch.new}</span></span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(repairPreview.plan?.lines || []).length > 0 && (
+                <div>
+                  <p className="font-semibold text-slate-700 mb-1">Lines ({repairPreview.plan.lines.length})</p>
+                  {repairPreview.plan.lines.map((l) => (
+                    <div key={l.id} className="mb-2 rounded border border-slate-100 p-2">
+                      <p className="font-medium text-slate-700">
+                        {l.name} <span className="text-slate-400">({l.kind === 'packing' ? 'Packing' : 'Goods'})</span>
+                        {l.po_rate_changed && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">PO Rate Changed (PO ₹{l.po_rate})</span>
+                        )}
+                      </p>
+                      {Object.entries(l.changes).map(([f, ch]) => (
+                        <div key={f} className="flex justify-between gap-2 py-0.5">
+                          <span className="text-slate-500">{f.replace(/_percentage|_percent/, ' %').replace(/_/g, ' ')}</span>
+                          <span><span className="text-slate-400 line-through mr-1">{ch.old || '—'}</span><span className="font-semibold text-emerald-700">{ch.new}</span></span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(repairPreview.plan?.bills || []).length > 0 && (
+                <div>
+                  <p className="font-semibold text-slate-700 mb-1">Linked bills — updated together</p>
+                  {repairPreview.plan.bills.map((b) => (
+                    <div key={b.id} className="mb-2 rounded border border-blue-100 bg-blue-50/40 p-2">
+                      <p className="font-medium text-blue-800">{b.bill_no} <span className="text-slate-400">({b.status})</span></p>
+                      {Object.entries(b.changes || {}).map(([f, ch]) => (
+                        <div key={f} className="flex justify-between gap-2 py-0.5">
+                          <span className="text-slate-500">{f.replace(/_/g, ' ')}</span>
+                          <span><span className="text-slate-400 line-through mr-1">{ch.old || '—'}</span><span className="font-semibold text-emerald-700">{ch.new}</span></span>
+                        </div>
+                      ))}
+                      {(b.lines || []).map((bl) => (
+                        <div key={bl.id} className="mt-1 pl-2 border-l-2 border-blue-200">
+                          <p className="text-slate-600">{bl.name}</p>
+                          {Object.entries(bl.changes).map(([f, ch]) => (
+                            <div key={f} className="flex justify-between gap-2 py-0.5">
+                              <span className="text-slate-500">{f.replace(/_percent/, ' %').replace(/_/g, ' ')}</span>
+                              <span><span className="text-slate-400 line-through mr-1">{ch.old || '—'}</span><span className="font-semibold text-emerald-700">{ch.new}</span></span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(repairPreview.plan?.unmatched || []).length > 0 && (
+                <div className="rounded border border-amber-200 bg-amber-50 p-2">
+                  <p className="font-semibold text-amber-800 mb-1">Not matched (left untouched)</p>
+                  {repairPreview.plan.unmatched.map((u, i) => (
+                    <p key={i} className="text-amber-700">• {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}</p>
+                  ))}
+                </div>
+              )}
+              {Object.keys(repairPreview.plan?.header || {}).length === 0
+                && (repairPreview.plan?.lines || []).length === 0
+                && (repairPreview.plan?.bills || []).length === 0 && (
+                <p className="text-slate-500 text-center py-4">The invoice matches what is already on this receipt — nothing to change.</p>
+              )}
+            </div>
+            <div className="border-t px-4 py-3 flex justify-end gap-2">
+              <button type="button" onClick={() => setRepairPreview(null)} disabled={repairBusy}
+                className="px-3 py-1.5 text-xs text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50">
+                Cancel
+              </button>
+              <button type="button" onClick={applyRepair}
+                disabled={repairBusy || (
+                  Object.keys(repairPreview.plan?.header || {}).length === 0
+                  && (repairPreview.plan?.lines || []).length === 0
+                  && (repairPreview.plan?.bills || []).length === 0
+                )}
+                className="px-3 py-1.5 text-xs font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50">
+                {repairBusy ? 'Applying…' : 'Confirm & Update'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </MainLayout>
   );
 }

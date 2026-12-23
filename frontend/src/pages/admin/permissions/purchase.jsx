@@ -60,6 +60,7 @@ const BUTTON_PERMS = [
   { key: 'can_convert',         label: 'Convert',        color: 'text-purple-600' },
   { key: 'can_skip_rfq',        label: 'Skip RFQ',       color: 'text-amber-600' },
   { key: 'can_direct_receipt',  label: 'Direct Receipt', color: 'text-amber-600' },
+  { key: 'can_repair_invoice',  label: 'Repair Invoice', color: 'text-amber-600' },
   { key: 'can_request_amendment', label: 'Request Amendment', color: 'text-amber-600' },
   { key: 'can_approve_amendment', label: 'Approve Amendment', color: 'text-emerald-600' },
   { key: 'can_quote_response',  label: 'Quote Response', color: 'text-fuchsia-600' },
@@ -104,7 +105,7 @@ const APPLICABLE_BUTTON_PERMS = {
   // (Receipt → Vendor Bill), Wage (Receipt → Wage Entry for loading /
   // unloading), Freight (Receipt → Inward Freight). Email / Export /
   // Print round out the row. Convert is preserved for backward compat.
-  'Receipt Advice':     new Set(['can_approve', 'can_reject', 'can_cancel', 'can_convert', 'can_create_bill', 'can_apply_debit', 'can_direct_receipt', 'can_create_wage', 'can_create_freight', 'can_export', 'can_print']),
+  'Receipt Advice':     new Set(['can_approve', 'can_reject', 'can_cancel', 'can_convert', 'can_create_bill', 'can_apply_debit', 'can_direct_receipt', 'can_repair_invoice', 'can_create_wage', 'can_create_freight', 'can_export', 'can_print']),
   // Material Rejection: Approve sends back to vendor; Reject overrides;
   // Cancel; Email / Export / Print.
   'Material Rejection': new Set(['can_approve', 'can_reject', 'can_cancel', 'can_send_email', 'can_export', 'can_print']),

@@ -278,6 +278,12 @@ class RolePermission(models.Model):
     # rate + GST by hand, so it's a privileged shortcut admins grant on the
     # Receipt Advice row separately from normal receipt-create rights.
     can_direct_receipt = models.BooleanField(default=False)
+    # Repair Invoice — gates the "Upload Invoice & Auto-fill" button on the
+    # Receipt Advice detail page. Re-extracts the vendor invoice against an
+    # EXISTING (even approved) receipt, updating GST split / HSN / rate /
+    # invoice date on the receipt AND its linked bills after a confirmation
+    # popup. Powerful repair tool, so admins grant it explicitly per role.
+    can_repair_invoice = models.BooleanField(default=False)
     # Return Type access — gates which options appear in the "Return Type"
     # dropdown on the Create Return page (Sales Return module). Admins tick
     # the types a role may raise; deny-by-default so only granted types show.

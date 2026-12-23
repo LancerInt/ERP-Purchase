@@ -132,6 +132,9 @@ class HasModulePermission(BasePermission):
         # on the Receipt Advice "Apply Debit" button permission, matching the
         # frontend button.
         'generate_debit_note': 'can_apply_debit',
+        # Upload the vendor invoice against an existing Receipt Advice and
+        # auto-fill GST/HSN/rate/date on the receipt + linked bills.
+        'repair_invoice': 'can_repair_invoice',
 
         # "Go to Tally" — push a sales invoice into TallyPrime (or queue it
         # for the on-prem connector). Gated on the dedicated can_push_tally

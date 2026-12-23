@@ -4025,8 +4025,25 @@ class VendorBillLine(BaseModel):
     uom = models.CharField(max_length=10, blank=True, default='')
     rate = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    # tax_percent stays the COMBINED total (CGST+SGST, or IGST) — read-only in
+    # the UI once a split below is present; downstream totals keep using it.
     tax_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    # GST split carried from the receipt line (invoice-sourced), or typed
+    # manually as the fallback for old receipts that never captured GST.
+    cgst_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    sgst_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    igst_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    # HSN/SAC carried from the receipt line / invoice.
+    hsn_code = models.CharField(max_length=20, blank=True, default='')
     amount = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+
+    def save(self, *args, **kwargs):
+        # Keep tax_percent in sync with the split when a split is present.
+        if self.igst_percent is not None:
+            self.tax_percent = self.igst_percent
+        elif self.cgst_percent is not None or self.sgst_percent is not None:
+            self.tax_percent = (self.cgst_percent or 0) + (self.sgst_percent or 0)
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = 'purchase_vendor_bill_line'

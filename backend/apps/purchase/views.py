@@ -4518,6 +4518,78 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
                 'total_amount': str(credit.total_amount),
             }
 
+    @action(detail=True, methods=['post'], url_path='repair-invoice',
+            parser_classes=[MultiPartParser, FormParser])
+    def repair_invoice(self, request, pk=None):
+        """Upload the vendor invoice against an EXISTING receipt (old data
+        repair). Two-step, popup-confirmed:
+
+          mode=preview (default) — merge the uploaded file(s), extract, and
+            return {extraction, plan}: every old→new value for the receipt
+            header, its goods/packing lines AND every linked Vendor Bill.
+            Nothing is written.
+          mode=apply — the operator confirmed. The extraction payload from
+            the preview is echoed back (field `extraction`, JSON) and applied
+            atomically; the merged invoice is stored as a GENERAL attachment.
+
+        Approved receipts are allowed; linked bills are always updated
+        (explicit business decision). Gated by the Receipt Advice "Repair
+        Invoice" button permission (can_repair_invoice).
+        """
+        import json as _json
+
+        from .pdf_utils import merge_files_to_pdf
+        from .receipt_repair import apply_plan, build_plan
+
+        receipt = self.get_object()
+        mode = (request.data.get('mode') or 'preview').lower()
+        files = request.FILES.getlist('file')
+
+        if mode == 'preview':
+            if not files:
+                return Response({'error': 'Upload at least one invoice file.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            try:
+                pdf_bytes, _pages = merge_files_to_pdf(files)
+            except Exception:
+                logger.exception('repair-invoice: merge failed')
+                return Response({'error': 'Could not read the uploaded file(s).'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            from .receipt_gemini_extractor import extract_receipt
+            data = extract_receipt(pdf_bytes, 'invoice.pdf')
+            if data.get('extraction_status') == 'failed':
+                return Response({
+                    'error': 'Extraction failed — the invoice could not be read.',
+                    'warnings': data.get('warnings') or [],
+                }, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            slim = {k: data.get(k) for k in
+                    ('invoice_no', 'invoice_date', 'invoice_amount',
+                     'vendor_name', 'extraction_status', 'model_used')}
+            slim['items'] = data.get('items') or []
+            return Response({'extraction': slim, 'plan': build_plan(receipt, slim)})
+
+        # mode == 'apply'
+        try:
+            data = _json.loads(request.data.get('extraction') or '')
+        except (TypeError, ValueError):
+            return Response({'error': 'Missing/invalid extraction payload.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        plan = apply_plan(receipt, data, request.user)
+        if files:
+            try:
+                pdf_bytes, _pages = merge_files_to_pdf(files)
+                from django.core.files.uploadedfile import SimpleUploadedFile
+                fname = f"INV-{(data.get('invoice_no') or receipt.receipt_advice_no or 'repair').replace('/', '-')}.pdf"
+                PurchaseAttachment.objects.create(
+                    module='RECEIPT', record_id=receipt.id, category='GENERAL',
+                    file=SimpleUploadedFile(fname, pdf_bytes, content_type='application/pdf'),
+                    file_name=fname, file_size=len(pdf_bytes),
+                    file_type='application/pdf', uploaded_by=request.user,
+                )
+            except Exception:
+                logger.exception('repair-invoice: attachment save failed')
+        return Response({'applied': True, 'plan': plan})
+
     @action(detail=True, methods=['post'], url_path='generate-debit-note')
     def generate_debit_note(self, request, pk=None):
         """Backfill Vendor Credit Debit Note for a receipt that already has

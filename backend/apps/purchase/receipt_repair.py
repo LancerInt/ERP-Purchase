@@ -1,0 +1,354 @@
+"""Repair an EXISTING Receipt Advice from its vendor invoice.
+
+Flow (driven by ReceiptAdviceViewSet.repair_invoice):
+  1. preview — the uploaded invoice file(s) are merged, extracted and matched
+     against the receipt's goods + packing lines. A change PLAN is returned
+     listing every value that would be written (old → new) on the receipt,
+     its lines AND every linked Vendor Bill. Nothing is saved.
+  2. apply — the operator confirmed the popup. The SAME extraction payload is
+     echoed back and applied inside one transaction; bill totals are updated
+     by delta so unrelated charges on the bill are preserved.
+
+Old receipts are the whole point: approved receipts are allowed, and linked
+bills are ALWAYS updated (business decision — even paid ones), each change
+logged to the audit trail.
+"""
+from __future__ import annotations
+
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any, Dict, List, Optional
+
+from django.db import transaction
+
+
+# ── small helpers ─────────────────────────────────────────────────────────
+
+def _bigrams(s: str):
+    s = re.sub(r'[^a-z0-9]+', ' ', (s or '').lower()).strip()
+    return {s[i:i + 2] for i in range(len(s) - 1)} if len(s) > 1 else set()
+
+
+def _dice(a: str, b: str) -> float:
+    A, B = _bigrams(a), _bigrams(b)
+    if not A or not B:
+        return 0.0
+    return 2 * len(A & B) / (len(A) + len(B))
+
+
+def _dec(v) -> Optional[Decimal]:
+    if v in (None, ''):
+        return None
+    try:
+        return Decimal(str(v))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def _gst_total(item: Dict[str, Any]) -> Optional[Decimal]:
+    ig = _dec(item.get('igst'))
+    if ig is not None:
+        return ig
+    c, s = _dec(item.get('cgst')), _dec(item.get('sgst'))
+    if c is not None or s is not None:
+        return (c or Decimal('0')) + (s or Decimal('0'))
+    return _dec(item.get('tax'))
+
+
+def _line_name(line, kind: str) -> str:
+    if kind == 'packing':
+        p = getattr(line, 'packaging_sku', None)
+        return getattr(p, 'product_name', '') or ''
+    for attr in ('product', 'machinery', 'service_catalogue'):
+        o = getattr(line, attr, None)
+        if o is not None:
+            return (getattr(o, 'product_name', '') or getattr(o, 'name', '')
+                    or getattr(o, 'service_name', '') or str(o))
+    return ''
+
+
+def _diff(old, new) -> Optional[Dict[str, str]]:
+    """old→new change entry, or None when there is nothing to change."""
+    if new in (None, ''):
+        return None
+    od, nd = _dec(old), _dec(new)
+    if od is not None and nd is not None:
+        if od == nd:
+            return None
+    elif str(old or '').strip() == str(new or '').strip():
+        return None
+    return {'old': '' if old in (None, '') else str(old), 'new': str(new)}
+
+
+# ── matching ──────────────────────────────────────────────────────────────
+
+def _match_items(receipt, items: List[Dict[str, Any]]):
+    """Greedy best-first match of extracted items onto receipt lines.
+
+    Scores name similarity, with bonuses for an equal HSN and a close
+    invoice quantity. Returns (matches, unmatched_items):
+    matches = [(item, kind, line, score)].
+    """
+    candidates = []
+    for ln in receipt.receipt_lines.all():
+        candidates.append({'kind': 'goods', 'line': ln,
+                           'name': _line_name(ln, 'goods'),
+                           'hsn': (ln.hsn_code or '').strip(),
+                           'qty': _dec(ln.quantity_received)})
+    for ln in receipt.packing_materials.all():
+        candidates.append({'kind': 'packing', 'line': ln,
+                           'name': _line_name(ln, 'packing'),
+                           'hsn': (ln.hsn_code or '').strip(),
+                           'qty': _dec(ln.quantity)})
+
+    scored = []
+    for idx, it in enumerate(items):
+        iname = (it.get('product_name') or '').strip()
+        ihsn = str(it.get('hsn') or '').strip()
+        iqty = _dec(it.get('quantity'))
+        for c in candidates:
+            s = _dice(iname, c['name'])
+            if ihsn and c['hsn'] and ihsn == c['hsn']:
+                s += 0.2
+            if iqty is not None and c['qty']:
+                try:
+                    if abs(iqty - c['qty']) / c['qty'] <= Decimal('0.02'):
+                        s += 0.25
+                except (InvalidOperation, ZeroDivisionError):
+                    pass
+            scored.append((s, idx, c))
+
+    scored.sort(key=lambda t: -t[0])
+    used_items, used_lines, matches = set(), set(), []
+    for s, idx, c in scored:
+        if s < 0.45:
+            break
+        if idx in used_items or id(c['line']) in used_lines:
+            continue
+        used_items.add(idx)
+        used_lines.add(id(c['line']))
+        matches.append((items[idx], c['kind'], c['line'], round(s, 2)))
+    unmatched = [it for i, it in enumerate(items) if i not in used_items]
+    return matches, unmatched
+
+
+# ── plan ──────────────────────────────────────────────────────────────────
+
+RECEIPT_LINE_FIELDS = (
+    # (line attr, extraction key resolver)
+    ('rate', lambda it: it.get('rate')),
+    ('hsn_code', lambda it: it.get('hsn')),
+    ('cgst_percentage', lambda it: it.get('cgst')),
+    ('sgst_percentage', lambda it: it.get('sgst')),
+    ('igst_percentage', lambda it: it.get('igst')),
+    ('gst_percentage', _gst_total),
+)
+
+
+def _vendor_credit_days(vendor) -> Optional[int]:
+    """Credit days from the vendor master (custom days, else digits in the
+    payment-terms code, e.g. NET_30 → 30)."""
+    if vendor is None:
+        return None
+    days = getattr(vendor, 'custom_payment_days', None)
+    if days:
+        try:
+            return int(days)
+        except (TypeError, ValueError):
+            pass
+    m = re.search(r'(\d+)', str(getattr(vendor, 'payment_terms', '') or ''))
+    return int(m.group(1)) if m else None
+
+
+def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
+    items = list(data.get('items') or [])
+    matches, unmatched = _match_items(receipt, items)
+
+    header = {}
+    for field, key in (('invoice_no', 'invoice_no'),
+                       ('invoice_date', 'invoice_date'),
+                       ('invoice_amount', 'invoice_amount')):
+        ch = _diff(getattr(receipt, field, None), data.get(key))
+        if ch:
+            header[field] = ch
+
+    lines = []
+    for it, kind, line, score in matches:
+        changes = {}
+        for attr, resolver in RECEIPT_LINE_FIELDS:
+            ch = _diff(getattr(line, attr, None), resolver(it))
+            if ch:
+                changes[attr] = ch
+        entry = {
+            'kind': kind,
+            'id': str(line.pk),
+            'name': _line_name(line, kind) or (it.get('product_name') or ''),
+            'match_score': score,
+            'changes': changes,
+        }
+        # Surface the PO-rate flag the save() will set, so the popup warns.
+        new_rate = _dec((changes.get('rate') or {}).get('new'))
+        if new_rate is not None and getattr(line, 'po_line_id', None):
+            po_price = getattr(getattr(line, 'po_line', None), 'unit_price', None)
+            if po_price is not None and new_rate != po_price:
+                entry['po_rate_changed'] = True
+                entry['po_rate'] = str(po_price)
+        if changes:
+            lines.append(entry)
+
+    # Linked bills — ALWAYS updated on apply (explicit business decision).
+    bills = []
+    inv_no = data.get('invoice_no') or ''
+    inv_date = data.get('invoice_date') or ''
+    line_rate_by_pk = {}
+    for it, kind, line, _s in matches:
+        r = _dec(it.get('rate'))
+        if r is not None:
+            key = ('P', getattr(line, 'packaging_sku_id', None)) if kind == 'packing' \
+                else ('G', getattr(line, 'product_id', None))
+            line_rate_by_pk[key] = (it, line)
+    for bill in receipt.vendor_bills.filter(is_active=True):
+        bchanges = {}
+        ch = _diff(bill.vendor_invoice_no, inv_no)
+        if ch:
+            bchanges['vendor_invoice_no'] = ch
+        ch = _diff(str(bill.bill_date or ''), inv_date)
+        if ch:
+            bchanges['bill_date'] = ch
+            days = _vendor_credit_days(bill.vendor)
+            if days is not None:
+                from datetime import date, timedelta
+                try:
+                    y, m, d = (int(x) for x in inv_date.split('-'))
+                    bchanges['due_date'] = {
+                        'old': str(bill.due_date or ''),
+                        'new': str(date(y, m, d) + timedelta(days=days)),
+                    }
+                except (ValueError, TypeError):
+                    pass
+        blines = []
+        for bl in bill.bill_lines.all():
+            hit = (line_rate_by_pk.get(('G', bl.product_id))
+                   or line_rate_by_pk.get(('P', bl.product_id)))
+            if not hit:
+                continue
+            it, rline = hit
+            lch = {}
+            for attr, src in (('rate', it.get('rate')),
+                              ('hsn_code', it.get('hsn')),
+                              ('cgst_percent', it.get('cgst')),
+                              ('sgst_percent', it.get('sgst')),
+                              ('igst_percent', it.get('igst'))):
+                ch = _diff(getattr(bl, attr, None), src)
+                if ch:
+                    lch[attr] = ch
+            if lch:
+                blines.append({'id': str(bl.pk),
+                               'name': bl.description or _line_name(rline, 'goods'),
+                               'changes': lch})
+        if bchanges or blines:
+            bills.append({'id': str(bill.pk), 'bill_no': bill.bill_no,
+                          'status': bill.status,
+                          'changes': bchanges, 'lines': blines})
+
+    return {
+        'header': header,
+        'lines': lines,
+        'unmatched': [
+            {'name': it.get('product_name') or '(unnamed)',
+             'qty': it.get('quantity'), 'rate': it.get('rate')}
+            for it in unmatched
+        ],
+        'bills': bills,
+        'matched_count': len(matches),
+    }
+
+
+# ── apply ─────────────────────────────────────────────────────────────────
+
+@transaction.atomic
+def apply_plan(receipt, data: Dict[str, Any], user) -> Dict[str, Any]:
+    """Re-derive the plan from the extraction payload server-side and write
+    it. Returns the plan that was applied."""
+    plan = build_plan(receipt, data)
+
+    # Receipt header
+    for field, ch in plan['header'].items():
+        setattr(receipt, field, ch['new'])
+    if plan['header']:
+        receipt.save()
+
+    # Receipt / packing lines — go through each line's save() so the
+    # PO-rate-changed and deviation flags recompute server-side.
+    from .models import ReceiptLine, PackingMaterialLine
+    model_by_kind = {'goods': ReceiptLine, 'packing': PackingMaterialLine}
+    for entry in plan['lines']:
+        model = model_by_kind[entry['kind']]
+        line = model.objects.get(pk=entry['id'])
+        for attr, ch in entry['changes'].items():
+            val = ch['new']
+            if attr in ('rate', 'gst_percentage', 'cgst_percentage',
+                        'sgst_percentage', 'igst_percentage'):
+                val = _dec(val)
+            setattr(line, attr, val)
+        line.save()
+
+    # Linked bills — delta-update totals so unrelated charges survive.
+    from .models import VendorBill, VendorBillLine
+    for bentry in plan['bills']:
+        bill = VendorBill.objects.get(pk=bentry['id'])
+        for field, ch in bentry['changes'].items():
+            setattr(bill, field, ch['new'] or None)
+        old_sub = bill.subtotal or Decimal('0')
+        old_tax = bill.tax_amount or Decimal('0')
+        for lentry in bentry['lines']:
+            bl = VendorBillLine.objects.get(pk=lentry['id'])
+            for attr, ch in lentry['changes'].items():
+                val = ch['new']
+                if attr in ('rate', 'cgst_percent', 'sgst_percent', 'igst_percent'):
+                    val = _dec(val)
+                setattr(bl, attr, val)
+            rate = bl.rate or Decimal('0')
+            qty = bl.quantity or Decimal('0')
+            disc = bl.discount_percent or Decimal('0')
+            bl.amount = (qty * rate * (1 - disc / 100)).quantize(Decimal('0.01'))
+            bl.save()  # syncs tax_percent from the split
+        # Recompute GST splits + subtotal from ALL lines, then delta the total.
+        agg = {'sub': Decimal('0'), 'cgst': Decimal('0'),
+               'sgst': Decimal('0'), 'igst': Decimal('0')}
+        for bl in bill.bill_lines.all():
+            amt = bl.amount or Decimal('0')
+            agg['sub'] += amt
+            agg['cgst'] += amt * (bl.cgst_percent or 0) / 100
+            agg['sgst'] += amt * (bl.sgst_percent or 0) / 100
+            agg['igst'] += amt * (bl.igst_percent or 0) / 100
+        new_tax = (agg['cgst'] + agg['sgst'] + agg['igst']).quantize(Decimal('0.01'))
+        if new_tax or agg['sub'] != old_sub:
+            bill.subtotal = agg['sub'].quantize(Decimal('0.01'))
+            bill.cgst_amount = agg['cgst'].quantize(Decimal('0.01'))
+            bill.sgst_amount = agg['sgst'].quantize(Decimal('0.01'))
+            bill.igst_amount = agg['igst'].quantize(Decimal('0.01'))
+            if new_tax:
+                bill.tax_amount = new_tax
+            bill.total_amount = (bill.total_amount or Decimal('0')) \
+                + (bill.subtotal - old_sub) + ((bill.tax_amount or Decimal('0')) - old_tax)
+        bill.save()
+
+        try:
+            from common.audit import audit_event
+            audit_event(user=user, module='Vendor Bill', action='EDIT', record=bill,
+                        details=f'Updated from invoice repair of {receipt.receipt_advice_no}.')
+        except Exception:  # noqa: BLE001
+            pass
+
+    try:
+        from common.audit import audit_event
+        n_lines = len(plan['lines'])
+        audit_event(user=user, module='Receipt Advice', action='EDIT', record=receipt,
+                    details=(f'Invoice repair applied: {n_lines} line(s) updated, '
+                             f"{len(plan['bills'])} bill(s) synced, "
+                             f"invoice {data.get('invoice_no') or '-'}"))
+    except Exception:  # noqa: BLE001
+        pass
+
+    return plan
