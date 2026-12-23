@@ -2523,6 +2523,7 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
     vehicle_type_display = serializers.CharField(source='get_vehicle_type_display', read_only=True, default='')
     shift_display = serializers.CharField(source='get_shift_display', read_only=True, default='')
     total_received = serializers.SerializerMethodField()
+    uom_list = serializers.SerializerMethodField()
     # De-duplicated list of product / service names covered by this
     # receipt's lines — mirrors the "Products" column on PR/PO/RFQ lists
     # so the operator can eyeball a receipt without opening it.
@@ -2583,7 +2584,7 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             'manual_verify_remarks',
             'ai_match_status', 'ai_match_status_display', 'ai_match_score',
             'ai_match_details', 'ai_matched_at',
-            'total_received', 'product_names', 'receipt_status', 'bill_info',
+            'total_received', 'uom_list', 'product_names', 'receipt_status', 'bill_info',
             'has_deviation', 'deviation_count', 'created_at', 'updated_at'
         ]
         read_only_fields = [
@@ -2730,6 +2731,18 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             if n and n not in names:
                 names.append(n)
         return names
+
+    def get_uom_list(self, obj):
+        seen = []
+        for line in obj.receipt_lines.all():
+            u = (line.uom or '').strip().upper()
+            if u and u not in seen:
+                seen.append(u)
+        for pm in obj.packing_materials.all():
+            u = (pm.uom or '').strip().upper()
+            if u and u not in seen:
+                seen.append(u)
+        return seen
 
     def get_linked_pr_numbers(self, obj):
         pr_numbers = set()
@@ -3225,7 +3238,7 @@ class ReceiptAdviceListSerializer(ReceiptAdviceSerializer):
             'id',
             'receipt_advice_no', 'receipt_date',
             'vendor_name', 'warehouse_name',
-            'product_names',
+            'product_names', 'uom_list',
             'linked_pos', 'linked_po_numbers',
             'linked_pr_ids', 'linked_pr_numbers',
             'total_received', 'receipt_status',

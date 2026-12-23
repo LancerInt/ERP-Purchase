@@ -33,6 +33,8 @@ export default function ReceiptAdviceList() {
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 17;
+  const [sort, setSort] = useState({ key: 'receipt_date', dir: 'desc' });
+  const toggleSort = (key) => setSort(prev => prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' });
 
   const { isAdmin, isSuperuser, role, canCreate, canEdit, canDelete, canApprove, canExport, canCreateFreight, canCreateBill, canCreateWage } = usePermissions();
   const { isHidden } = useFieldPermissions('Receipt Advice');
@@ -158,22 +160,53 @@ export default function ReceiptAdviceList() {
       const s = searchTerm.toLowerCase();
       result = result.filter(row => Object.values(row).some(v => v != null && typeof v !== 'object' && String(v).toLowerCase().includes(s)));
     }
-    result.sort((a, b) => new Date(b.receipt_date || 0).getTime() - new Date(a.receipt_date || 0).getTime());
     return result;
   }, [data, datePeriod, customRange, statusFilter, deviationOnly, searchTerm]);
 
-  const pagedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  useEffect(() => { setPage(1); }, [filteredData.length]);
+  const sortedData = useMemo(() => {
+    if (!sort.key) return filteredData;
+    const sign = sort.dir === 'desc' ? -1 : 1;
+    const getters = {
+      receipt_advice_no: r => r.receipt_advice_no,
+      receipt_date: r => r.receipt_date || '',
+      warehouse_name: r => r.warehouse_name || '',
+      vendor_name: r => r.vendor_name || '',
+      product_names: r => (r.product_names || []).join(', '),
+      total_received: r => Number(r.total_received) || 0,
+      uom_list: r => (r.uom_list || []).join(', '),
+      linked_po_numbers: r => (r.linked_po_numbers || []).join(', '),
+      linked_pr_numbers: r => (r.linked_pr_numbers || []).join(', '),
+      receipt_status: r => r.receipt_status || '',
+    };
+    const get = getters[sort.key] || (r => r[sort.key]);
+    return [...filteredData].sort((a, b) => {
+      const va = get(a), vb = get(b);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sign;
+      return String(va).localeCompare(String(vb), undefined, { numeric: true }) * sign;
+    });
+  }, [filteredData, sort]);
+
+  const pagedData = sortedData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  useEffect(() => { setPage(1); }, [filteredData.length, sort]);
 
   const handleExport = useCallback(() => {
-    const rows = filteredData.map(r => ({
-      'Receipt No': r.receipt_advice_no, 'PO No': (r.linked_po_numbers || []).join(', '),
-      'Vendor': r.vendor_name, 'Warehouse': r.warehouse_name,
-      'Receipt Date': r.receipt_date ? formatDate(r.receipt_date) : '',
-      'PR No': (r.linked_pr_numbers || []).join(', '), 'Total Qty': r.total_received, 'Status': r.receipt_status,
+    const rows = sortedData.map(r => ({
+      'Receipt No': r.receipt_advice_no,
+      'Date': r.receipt_date ? formatDate(r.receipt_date) : '',
+      'Warehouse': r.warehouse_name,
+      'Vendor': r.vendor_name,
+      'Products': (r.product_names || []).join(', '),
+      'Qty': r.total_received,
+      'UOM': (r.uom_list || []).join(', '),
+      'PO No': (r.linked_po_numbers || []).join(', '),
+      'PR No': (r.linked_pr_numbers || []).join(', '),
+      'Status': r.receipt_status,
     }));
     exportToExcel(rows, null, 'receipt-advices');
-  }, [filteredData]);
+  }, [sortedData]);
 
   const renderPoLinks = (row) => {
     const value = row.linked_po_numbers;
@@ -233,6 +266,18 @@ export default function ReceiptAdviceList() {
   };
 
   const thCls = "text-left px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-primary-700 whitespace-nowrap";
+  const SortTH = ({ children, sortKey, style }) => {
+    const active = sort.key === sortKey;
+    return (
+      <th onClick={() => toggleSort(sortKey)} style={style}
+        className={`${thCls} cursor-pointer select-none hover:bg-primary-100/70`}>
+        <span className="inline-flex items-center gap-1">
+          {children}
+          <span className={`text-[8px] ${active ? 'text-primary-600' : 'text-slate-300'}`}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▲'}</span>
+        </span>
+      </th>
+    );
+  };
 
   return (
     <MainLayout>
@@ -288,7 +333,9 @@ export default function ReceiptAdviceList() {
           badge: (row) => ({ label: row.receipt_status || 'Pending', cls: row.receipt_status === 'Received' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-amber-100 text-amber-700 border-amber-300' }),
           fields: (row) => [
             { label: 'Warehouse', value: row.warehouse_name },
-            { label: 'POs', value: (row.linked_po_numbers || []).join(', ') || null }, { label: 'Qty', value: row.total_received },
+            { label: 'Qty', value: row.total_received },
+            { label: 'UOM', value: (row.uom_list || []).join(', ') || null },
+            { label: 'POs', value: (row.linked_po_numbers || []).join(', ') || null },
             ...(row.has_deviation ? [{ label: 'Deviation', value: `Yes${row.deviation_count > 1 ? ` (${row.deviation_count})` : ''}` }] : []),
           ],
           actions: (row) => [{ icon: Eye, label: 'View', cls: 'text-blue-700 hover:bg-blue-50', onClick: () => navigate(`/purchase/receipts/${row.id}`) }],
@@ -302,23 +349,24 @@ export default function ReceiptAdviceList() {
           <table className="w-full text-[12px]">
             <thead>
               <tr className="bg-primary-50 border-b-2 border-slate-300">
-                <th className={thCls}>Receipt No</th>
-                {!colHidden('linked_po_numbers') && <th className={thCls}>PO No</th>}
-                {!colHidden('vendor_name') && <th className={thCls} style={{ width: 160 }}>Vendor</th>}
-                {!colHidden('product_names') && <th className={thCls} style={{ width: 200 }}>Products</th>}
-                {!colHidden('warehouse_name') && <th className={thCls} style={{ width: 160 }}>Warehouse</th>}
-                {!colHidden('receipt_date') && <th className={thCls}>Date</th>}
-                {!colHidden('linked_pr_numbers') && <th className={thCls}>PR No</th>}
-                {!colHidden('total_received') && <th className={thCls}>Qty</th>}
-                {!colHidden('receipt_status') && <th className={thCls}>Status</th>}
+                <SortTH sortKey="receipt_advice_no">Receipt No</SortTH>
+                {!colHidden('receipt_date') && <SortTH sortKey="receipt_date">Date</SortTH>}
+                {!colHidden('warehouse_name') && <SortTH sortKey="warehouse_name">Warehouse</SortTH>}
+                {!colHidden('vendor_name') && <SortTH sortKey="vendor_name">Vendor</SortTH>}
+                {!colHidden('product_names') && <SortTH sortKey="product_names">Products</SortTH>}
+                {!colHidden('total_received') && <SortTH sortKey="total_received">Qty</SortTH>}
+                {!colHidden('uom_list') && <SortTH sortKey="uom_list">UOM</SortTH>}
+                {!colHidden('linked_po_numbers') && <SortTH sortKey="linked_po_numbers">PO No</SortTH>}
+                {!colHidden('linked_pr_numbers') && <SortTH sortKey="linked_pr_numbers">PR No</SortTH>}
+                {!colHidden('receipt_status') && <SortTH sortKey="receipt_status">Status</SortTH>}
                 <th className={thCls}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={10} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
+                <tr><td colSpan={11} className="text-center py-8"><Loader2 size={20} className="animate-spin text-primary-500 inline" /></td></tr>
               ) : pagedData.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-8 text-slate-400 text-[12px]">No receipt advices found</td></tr>
+                <tr><td colSpan={11} className="text-center py-8 text-slate-400 text-[12px]">No receipt advices found</td></tr>
               ) : pagedData.map(row => {
                 const isApproved = row.approval_status === 'APPROVED';
                 return (
@@ -331,13 +379,14 @@ export default function ReceiptAdviceList() {
                         </span>
                       )}
                     </td>
-                    {!colHidden('linked_po_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPoLinks(row)}</td>}
+                    {!colHidden('receipt_date') && <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{row.receipt_date ? formatDate(row.receipt_date) : '—'}</td>}
+                    {!colHidden('warehouse_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.warehouse_name || '—'}</div></td>}
                     {!colHidden('vendor_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.vendor_name || '—'}</div></td>}
                     {!colHidden('product_names') && <td className="px-2 py-1.5" style={{ maxWidth: 200 }}><div className="truncate"><ProductsCell names={row.product_names} /></div></td>}
-                    {!colHidden('warehouse_name') && <td className="px-2 py-1.5 text-slate-600" style={{ maxWidth: 160 }}><div className="truncate">{row.warehouse_name || '—'}</div></td>}
-                    {!colHidden('receipt_date') && <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{row.receipt_date ? formatDate(row.receipt_date) : '—'}</td>}
-                    {!colHidden('linked_pr_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPrLinks(row)}</td>}
                     {!colHidden('total_received') && <td className="px-2 py-1.5 text-slate-700 font-medium whitespace-nowrap">{row.total_received || 0}</td>}
+                    {!colHidden('uom_list') && <td className="px-2 py-1.5 text-slate-600 whitespace-nowrap">{(row.uom_list || []).join(', ') || '—'}</td>}
+                    {!colHidden('linked_po_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPoLinks(row)}</td>}
+                    {!colHidden('linked_pr_numbers') && <td className="px-2 py-1.5 whitespace-nowrap">{renderPrLinks(row)}</td>}
                     {!colHidden('receipt_status') && <td className="px-2 py-1.5 whitespace-nowrap"><StatusBadge status={row.receipt_status || 'Pending'} /></td>}
                     <td className="px-2 py-1.5" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-1 whitespace-nowrap">
