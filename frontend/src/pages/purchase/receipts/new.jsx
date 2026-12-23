@@ -1638,16 +1638,27 @@ export default function CreateReceiptAdvice() {
         const merged = [...prev];
         for (const line of migrateToPacking) {
           if (line.product && seen.has(line.product)) continue;
+          // Carry the extracted GST split; if the invoice gave none, fall back
+          // to the product master's GST % so the packing line isn't left at 0.
+          let { gst_percentage: pGst, cgst_percentage: pCgst, sgst_percentage: pSgst, igst_percentage: pIgst } = line;
+          if (!pGst && !pCgst && !pSgst && !pIgst) {
+            const prod = (productRaw || []).find(p => p.id === line.product);
+            const g = parseFloat(prod?.gst_percentage);
+            if (prod && !isNaN(g) && g > 0) {
+              if (gstMode === 'CGST_SGST') { pCgst = String(g / 2); pSgst = String(g / 2); }
+              else if (gstMode === 'IGST') { pIgst = String(g); }
+              else { pGst = String(g); }
+            }
+          }
           merged.push({
             packaging_sku: line.product || '',
             quantity: line.quantity_received || '',
             uom: line.uom || 'PCS',
             condition: 'NEW',
-            // Carry the extracted GST split so it isn't lost on the move.
-            gst_percentage: line.gst_percentage || '',
-            cgst_percentage: line.cgst_percentage || '',
-            sgst_percentage: line.sgst_percentage || '',
-            igst_percentage: line.igst_percentage || '',
+            gst_percentage: pGst || '',
+            cgst_percentage: pCgst || '',
+            sgst_percentage: pSgst || '',
+            igst_percentage: pIgst || '',
             _itemName: line.item_name || '',
             _poLineId: line.po_line || '',
             _extractedName: line._extractedName || '',
@@ -1726,7 +1737,29 @@ export default function CreateReceiptAdvice() {
     // the keystroke, so the operator couldn't even type the higher qty.
     // The inline amber "Over-delivery: +N UOM" hint under the input
     // now surfaces the excess, and the backend accepts it.
-    setReceiptLines(prev => prev.map((line, i) => i === index ? { ...line, [field]: value } : line));
+    setReceiptLines(prev => prev.map((line, i) => {
+      if (i !== index) return line;
+      const next = { ...line, [field]: value };
+      // Auto-fill GST % from the product master when a product is picked
+      // (Direct Receipt), matching the vendor's gst_type. Only when empty so
+      // extraction / manual entry isn't overwritten.
+      if (field === 'product' && value) {
+        const prod = (productRaw || []).find(p => p.id === value);
+        const g = parseFloat(prod?.gst_percentage);
+        const hasGst = next.gst_percentage || next.cgst_percentage || next.sgst_percentage || next.igst_percentage;
+        if (prod && !isNaN(g) && g > 0 && !hasGst) {
+          if (gstMode === 'CGST_SGST') {
+            next.cgst_percentage = String(g / 2);
+            next.sgst_percentage = String(g / 2);
+          } else if (gstMode === 'IGST') {
+            next.igst_percentage = String(g);
+          } else {
+            next.gst_percentage = String(g);
+          }
+        }
+      }
+      return next;
+    }));
   };
   const addReceiptLine = () => setReceiptLines(prev => [...prev, { ...emptyReceiptLine }]);
   const removeReceiptLine = (index) => {
@@ -1762,7 +1795,29 @@ export default function CreateReceiptAdvice() {
 
   // Packing Lines handlers
   const handlePackingLineChange = (index, field, value) => {
-    setPackingLines(prev => prev.map((line, i) => i === index ? { ...line, [field]: value } : line));
+    setPackingLines(prev => prev.map((line, i) => {
+      if (i !== index) return line;
+      const next = { ...line, [field]: value };
+      // When a packaging SKU is picked, pull its GST % from the product master
+      // and fill the fields matching the vendor's gst_type — only when the user
+      // hasn't already entered a value, so extraction / manual edits win.
+      if (field === 'packaging_sku' && value) {
+        const prod = (productRaw || []).find(p => p.id === value);
+        const g = parseFloat(prod?.gst_percentage);
+        const hasGst = next.gst_percentage || next.cgst_percentage || next.sgst_percentage || next.igst_percentage;
+        if (prod && !isNaN(g) && g > 0 && !hasGst) {
+          if (gstMode === 'CGST_SGST') {
+            next.cgst_percentage = String(g / 2);
+            next.sgst_percentage = String(g / 2);
+          } else if (gstMode === 'IGST') {
+            next.igst_percentage = String(g);
+          } else {
+            next.gst_percentage = String(g);
+          }
+        }
+      }
+      return next;
+    }));
   };
   const addPackingLine = () => setPackingLines(prev => [...prev, { ...emptyPackingLine }]);
   const removePackingLine = (index) => setPackingLines(prev => prev.filter((_, i) => i !== index));
