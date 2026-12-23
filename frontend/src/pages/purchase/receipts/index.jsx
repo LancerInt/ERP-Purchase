@@ -340,9 +340,9 @@ export default function ReceiptAdviceList() {
               <tr className="bg-primary-50 border-b-2 border-slate-300">
                 <SortTH sortKey="receipt_advice_no">Receipt No</SortTH>
                 {!colHidden('receipt_date') && <SortTH sortKey="receipt_date">Date</SortTH>}
-                {!colHidden('warehouse_name') && <SortTH sortKey="warehouse_name" style={{ width: 160 }}>Warehouse</SortTH>}
-                {!colHidden('vendor_name') && <SortTH sortKey="vendor_name" style={{ width: 160 }}>Vendor</SortTH>}
-                {!colHidden('product_names') && <SortTH sortKey="product_names" style={{ width: 200 }}>Products</SortTH>}
+                {!colHidden('warehouse_name') && <SortTH sortKey="warehouse_name">Warehouse</SortTH>}
+                {!colHidden('vendor_name') && <SortTH sortKey="vendor_name">Vendor</SortTH>}
+                {!colHidden('product_names') && <SortTH sortKey="product_names">Products</SortTH>}
                 {!colHidden('total_received') && <SortTH sortKey="total_received">Qty</SortTH>}
                 {!colHidden('uom_list') && <SortTH sortKey="uom_list">UOM</SortTH>}
                 {!colHidden('linked_po_numbers') && <SortTH sortKey="linked_po_numbers">PO No</SortTH>}
