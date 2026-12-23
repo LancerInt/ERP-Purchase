@@ -20,6 +20,7 @@ import useGeoLocation from '../../../hooks/useGeoLocation.js';
 import useValidation from '../../../hooks/useValidation.jsx';
 import ReceiptMismatchModal from './ReceiptMismatchModal';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
+import { MATERIAL_TYPES, MATERIAL_TYPE_VALUES } from '../../../constants/materialTypes.js';
 
 const inputClass = 'w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-400 focus:border-primary-400';
 const lockedInputClass = `${inputClass} bg-slate-100 cursor-not-allowed`;
@@ -305,19 +306,6 @@ const DIRECT_REASON_CHOICES = [
   { value: 'GIFT',                label: 'Gift / Donation' },
   { value: 'OTHER',               label: 'Other' },
 ];
-
-// Mirrors master.Product.GOODS_SUB_TYPE_CHOICES.
-const MATERIAL_TYPES = [
-  { value: 'RAW_MATERIAL',     label: 'Raw Material' },
-  { value: 'PACKING_MATERIAL', label: 'Packing Material' },
-  { value: 'FINISHED_GOOD',    label: 'Finished Good' },
-  { value: 'SEMI_FINISHED',    label: 'Semi Finished' },
-  { value: 'TRADED_PRODUCTS',  label: 'Traded Products' },
-  { value: 'CAPITAL_GOOD',     label: 'Capital Good' },
-  { value: 'MACHINE_SPARES',   label: 'Machine Spares' },
-  { value: 'CONSUMABLES',      label: 'Consumables' },
-];
-const MATERIAL_TYPE_VALUES = new Set(MATERIAL_TYPES.map(t => t.value));
 
 const emptyPackingLine = {
   packaging_sku: '',
