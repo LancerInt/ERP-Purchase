@@ -402,9 +402,47 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         elif inv_gst is not None:
             it['tax'] = inv_gst
 
+    # Invoice amount fallback: some invoices show the grand total only at the
+    # bottom with no "Invoice Amount"/"Grand Total" label, so Gemini leaves it
+    # blank. Reconstruct it from the lines: sum (amount, or qty×rate) plus each
+    # line's GST. This equals the bill total (e.g. 24,000 + 9% + 9% = 28,320).
+    if parsed.get('invoice_amount') in (None, ''):
+        total = 0.0
+        found = False
+        for it in parsed['items']:
+            amt = it.get('amount')
+            if amt in (None, ''):
+                q, r = it.get('quantity'), it.get('rate')
+                amt = (q * r) if (q is not None and r is not None) else None
+            if amt in (None, ''):
+                continue
+            found = True
+            gst_pct = it.get('igst')
+            if gst_pct in (None, ''):
+                gst_pct = (it.get('cgst') or 0) + (it.get('sgst') or 0)
+            if not gst_pct:
+                gst_pct = it.get('tax') or 0
+            total += float(amt) * (1 + float(gst_pct) / 100.0)
+        if found and total > 0:
+            parsed['invoice_amount'] = round(total, 2)
+
+    # Reject a vendor_name that is actually a GSTIN or an email address — Gemini
+    # sometimes grabs the e-mail/GSTIN line instead of the company name. Blank it
+    # so the vendor-mapping popup / manual pick takes over rather than saving a
+    # junk name.
     vn = parsed.get('vendor_name', '')
-    if vn and re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', vn.strip().upper()):
-        parsed['vendor_name'] = ''
+    looks_gstin = bool(re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', vn.strip().upper()))
+    looks_email = '@' in vn
+    if vn and (looks_gstin or looks_email):
+        # Best-effort recovery: the supplier's company name is near the top and
+        # ends in a business suffix. Fall back to blank when nothing matches.
+        m = re.search(
+            r'(?im)^\s*([A-Z][A-Za-z0-9&.\- ]{2,70}?'
+            r'(?:Private Limited|Pvt\.?\s*Ltd\.?|Limited|LLP|Enterprises|Industries|'
+            r'Traders|Agencies|Packaging|Labels|Printers|Mills|Papers|& Co\.?|Company))\s*$',
+            text,
+        )
+        parsed['vendor_name'] = m.group(1).strip() if m else ''
     return parsed
 
 
