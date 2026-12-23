@@ -571,7 +571,7 @@ export default function CreateReceiptAdvice() {
   })), [vendorRaw]);
   const { options: transporterOptions } = useLookup('/api/transporters/');
   const [selectedCompany, setSelectedCompany] = useState('');
-  const { options: companyOptions } = useLookup('/api/companies/');
+  const { options: companyOptions, raw: companyRaw } = useLookup('/api/companies/');
   // `fresh: true` — POs are transactional and change mid-session (created,
   // emailed to vendor, received). The shared useLookup cache would otherwise
   // pin the dropdown to a stale snapshot taken on first load, hiding POs
@@ -756,9 +756,24 @@ export default function CreateReceiptAdvice() {
     () => (vendorRaw || []).find(v => v.id === formData.vendor) || null,
     [vendorRaw, formData.vendor]
   );
-  const gstMode = selectedVendorRow?.gst_type === 'IGST' ? 'IGST'
-    : selectedVendorRow?.gst_type === 'CGST_SGST' ? 'CGST_SGST'
-    : 'COMBINED';
+  const selectedCompanyRow = useMemo(
+    () => (companyRaw || []).find(c => c.id === selectedCompany) || null,
+    [companyRaw, selectedCompany]
+  );
+  // GST display mode. Prefer the vendor master's explicit gst_type; if it's
+  // not set, DERIVE intra- vs inter-state from the GSTIN state codes (first 2
+  // digits of vendor vs company GSTIN): same state → CGST+SGST, different →
+  // IGST. Only when neither is known do we fall back to a single GST %.
+  const gstMode = useMemo(() => {
+    const t = selectedVendorRow?.gst_type;
+    if (t === 'IGST' || t === 'CGST_SGST') return t;
+    const vg = (selectedVendorRow?.gstin || '').trim();
+    const cg = (selectedCompanyRow?.gstin || '').trim();
+    if (vg.length >= 2 && cg.length >= 2) {
+      return vg.slice(0, 2) === cg.slice(0, 2) ? 'CGST_SGST' : 'IGST';
+    }
+    return 'COMBINED';
+  }, [selectedVendorRow, selectedCompanyRow]);
 
   const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
   const { options: godownOptions } = useLookup(
