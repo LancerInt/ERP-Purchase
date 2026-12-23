@@ -375,6 +375,33 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             parsed[field] = value
 
     parsed['items'] = _parse_items_block(items_block)
+
+    # Invoice-level GST rates. Many invoices print the rate ONCE (e.g.
+    # "CGST 9%" / "SGST 9%" / "IGST 18%" in the totals area) rather than as a
+    # per-line column. Capture those percentages from anywhere in the document
+    # and apply them to any line that didn't carry its own rate, so the per-line
+    # GST still fills. `\b...\b` keeps CGST/SGST/IGST from matching inside each
+    # other or inside GSTIN, and the trailing `%` captures the RATE, not the
+    # rupee tax amount.
+    def _rate(label):
+        m = re.search(rf'\b{label}\b\s*:?\s*@?\s*(\d+(?:\.\d+)?)\s*%', text, re.IGNORECASE)
+        return _coerce_number(m.group(1)) if m else None
+
+    inv_cgst, inv_sgst, inv_igst = _rate('CGST'), _rate('SGST'), _rate('IGST')
+    inv_gst = _rate('GST') if (inv_cgst is None and inv_sgst is None and inv_igst is None) else None
+    for it in parsed['items']:
+        if any(it.get(k) not in (None, '') for k in ('igst', 'cgst', 'sgst', 'tax')):
+            continue
+        if inv_igst is not None:
+            it['igst'] = inv_igst
+        elif inv_cgst is not None or inv_sgst is not None:
+            if inv_cgst is not None:
+                it['cgst'] = inv_cgst
+            if inv_sgst is not None:
+                it['sgst'] = inv_sgst
+        elif inv_gst is not None:
+            it['tax'] = inv_gst
+
     vn = parsed.get('vendor_name', '')
     if vn and re.match(r'^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$', vn.strip().upper()):
         parsed['vendor_name'] = ''
