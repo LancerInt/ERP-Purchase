@@ -2134,6 +2134,18 @@ class ReceiptLine(BaseModel):
         max_digits=5, decimal_places=2, null=True, blank=True,
         help_text="IGST %% (inter-state vendor).",
     )
+    # HSN/SAC code read from the vendor's invoice (editable on the receipt),
+    # carried forward to the Vendor Bill line.
+    hsn_code = models.CharField(max_length=20, blank=True, default='')
+    # PO-rate change trail: when the invoice rate applied on this line differs
+    # from the PO line's unit price, the operator confirms it in a popup and
+    # the line is flagged (same philosophy as is_deviation). po_rate keeps the
+    # PO's price at receipt time so the change stays auditable.
+    po_rate = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text="PO line unit price snapshot at receipt time.",
+    )
+    po_rate_changed = models.BooleanField(default=False, db_index=True)
 
     # Optional physical-measurement fields captured at receipt time —
     # useful for items where palletisation, cubing, or per-piece weight
@@ -2255,6 +2267,15 @@ class ReceiptLine(BaseModel):
     def save(self, *args, **kwargs):
         if self.gross_weight is not None and self.tare_weight is not None:
             self.net_weight_calculated = self.gross_weight - self.tare_weight
+        # PO-rate change flag: the applied (invoice) rate differs from the PO
+        # line's unit price. Computed server-side so old and new receipts stay
+        # consistent, mirroring is_deviation below.
+        if self.po_line_id and self.rate is not None:
+            po_price = self.po_line.unit_price if self.po_line else None
+            self.po_rate = po_price
+            self.po_rate_changed = bool(po_price is not None and self.rate != po_price)
+        else:
+            self.po_rate_changed = False
         # Flag a quantity deviation so it's recorded on the saved receipt and
         # the list stays filterable. Receiving MORE than invoiced (excess) is
         # always a deviation — you took in goods the invoice didn't bill.
@@ -2384,6 +2405,19 @@ class PackingMaterialLine(BaseModel):
         choices=CONDITION_CHOICES,
         default='NEW'
     )
+    # Per-unit rate from the vendor's invoice (scan or manual) — packing lines
+    # flow to Vendor Bill lines too, so the rate must be carried like goods.
+    rate = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text='Per-unit rate from the invoice.',
+    )
+    # HSN/SAC from the invoice, carried to the bill line.
+    hsn_code = models.CharField(max_length=20, blank=True, default='')
+    # PO-rate change trail — mirrors ReceiptLine.
+    po_rate = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+    )
+    po_rate_changed = models.BooleanField(default=False, db_index=True)
     # Quantity deviation (received vs invoiced), mirrored from ReceiptLine so a
     # saved receipt and the Receipts list flag packing-material deviations too.
     is_deviation = models.BooleanField(
@@ -2403,6 +2437,13 @@ class PackingMaterialLine(BaseModel):
     _TOL_PCT = Decimal('5')
 
     def save(self, *args, **kwargs):
+        # PO-rate change flag — mirrors ReceiptLine.save().
+        if self.po_line_id and self.rate is not None:
+            po_price = self.po_line.unit_price if self.po_line else None
+            self.po_rate = po_price
+            self.po_rate_changed = bool(po_price is not None and self.rate != po_price)
+        else:
+            self.po_rate_changed = False
         inv = self.quantity or Decimal('0')
         net = self.net_quantity
         # Excess (received > invoiced) always flags; short only beyond ±5%.

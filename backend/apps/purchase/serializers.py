@@ -2101,6 +2101,7 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'quantity_rejected', 'godown_location', 'godown_name', 'remarks',
             'is_debit_note',
             'rate', 'gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage',
+            'hsn_code', 'po_rate', 'po_rate_changed',
             'length', 'breadth', 'width', 'weight',
             'gross_weight', 'tare_weight', 'net_weight_calculated',
             'weighment_type', 'qc_line_status',
@@ -2109,7 +2110,8 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['created_at', 'updated_at', 'quantity_in_litres', 'has_qty_tolerance',
-                            'is_deviation', 'deviation_type', 'deviation_qty']
+                            'is_deviation', 'deviation_type', 'deviation_qty',
+                            'po_rate', 'po_rate_changed']
         extra_kwargs = {
             'product': {'required': False, 'allow_null': True},
             'service_catalogue': {'required': False, 'allow_null': True},
@@ -2126,6 +2128,7 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'remarks': {'required': False, 'allow_blank': True},
             'is_debit_note': {'required': False},
             'rate': {'required': False, 'allow_null': True},
+            'hsn_code': {'required': False, 'allow_blank': True},
             'gst_percentage': {'required': False, 'allow_null': True},
             'cgst_percentage': {'required': False, 'allow_null': True},
             'sgst_percentage': {'required': False, 'allow_null': True},
@@ -2278,12 +2281,14 @@ class PackingMaterialLineSerializer(FieldPermissionMixin, serializers.ModelSeria
             'po_line', 'po_line_info', 'po_quantity', 'already_received', 'po_uom',
             'quantity', 'net_quantity',
             'gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage',
+            'rate', 'hsn_code', 'po_rate', 'po_rate_changed',
             'length', 'breadth', 'width', 'weight',
             'uom', 'batch_no', 'godown_location', 'godown_name',
             'remarks', 'condition', 'condition_display',
             'is_deviation', 'deviation_type', 'deviation_qty',
         ]
-        read_only_fields = ['is_deviation', 'deviation_type', 'deviation_qty']
+        read_only_fields = ['is_deviation', 'deviation_type', 'deviation_qty',
+                            'po_rate', 'po_rate_changed']
         extra_kwargs = {
             'packaging_sku': {'required': False, 'allow_null': True},
             'po_line': {'required': False, 'allow_null': True},
@@ -2291,6 +2296,8 @@ class PackingMaterialLineSerializer(FieldPermissionMixin, serializers.ModelSeria
             'condition': {'required': False, 'allow_blank': True},
             'quantity': {'required': False, 'default': 0},
             'net_quantity': {'required': False, 'allow_null': True},
+            'rate': {'required': False, 'allow_null': True},
+            'hsn_code': {'required': False, 'allow_blank': True},
             'gst_percentage': {'required': False, 'allow_null': True},
             'cgst_percentage': {'required': False, 'allow_null': True},
             'sgst_percentage': {'required': False, 'allow_null': True},
@@ -2559,6 +2566,25 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
                 count += sum(1 for ln in mgr.all() if getattr(ln, 'is_deviation', False))
         return count
 
+    # PO-rate-changed rollup — same pattern as the deviation rollup, powering
+    # the combined Deviation / Rate-Changed list filter.
+    has_rate_change = serializers.SerializerMethodField()
+    rate_change_count = serializers.SerializerMethodField()
+
+    def get_has_rate_change(self, obj):
+        return self.get_rate_change_count(obj) > 0
+
+    def get_rate_change_count(self, obj):
+        ann = getattr(obj, 'rate_change_count_ann', None)
+        if ann is not None:
+            return ann
+        count = 0
+        for rel in ('receipt_lines', 'packing_materials'):
+            mgr = getattr(obj, rel, None)
+            if mgr is not None:
+                count += sum(1 for ln in mgr.all() if getattr(ln, 'po_rate_changed', False))
+        return count
+
     class Meta:
         model = ReceiptAdvice
         fields = [
@@ -2585,7 +2611,8 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             'ai_match_status', 'ai_match_status_display', 'ai_match_score',
             'ai_match_details', 'ai_matched_at',
             'total_received', 'uom_list', 'product_names', 'receipt_status', 'bill_info',
-            'has_deviation', 'deviation_count', 'created_at', 'updated_at'
+            'has_deviation', 'deviation_count', 'has_rate_change', 'rate_change_count',
+            'created_at', 'updated_at'
         ]
         read_only_fields = [
             'id', 'receipt_advice_no', 'receipt_date', 'created_at', 'updated_at'
@@ -3244,7 +3271,7 @@ class ReceiptAdviceListSerializer(ReceiptAdviceSerializer):
             'total_received', 'receipt_status',
             'receipt_type', 'approval_status', 'qc_status',
             'from_warehouse_name', 'to_company_name', 'shift',
-            'has_deviation', 'deviation_count',
+            'has_deviation', 'deviation_count', 'has_rate_change', 'rate_change_count',
         ]
 
 

@@ -277,6 +277,8 @@ const emptyReceiptLine = {
   cgst_percentage: '',
   sgst_percentage: '',
   igst_percentage: '',
+  // HSN/SAC from the invoice — editable, carried to the Vendor Bill line.
+  hsn_code: '',
   // Optional physical dimensions captured at receipt time. All four
   // are nullable on the backend — left blank when the receipt isn't
   // for items where size/weight matters per line.
@@ -317,6 +319,9 @@ const emptyPackingLine = {
   cgst_percentage: '',
   sgst_percentage: '',
   igst_percentage: '',
+  // Rate + HSN from the invoice — packing lines flow to bills too.
+  rate: '',
+  hsn_code: '',
   length: '',
   breadth: '',
   width: '',
@@ -403,6 +408,10 @@ function poLineToPackingRow(pl) {
     width: '',
     weight: '',
     batch_no: '',
+    // Default the rate to the PO price — the invoice (scan/manual) can
+    // override it later, which flags the line "PO Rate Changed".
+    rate: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
+    hsn_code: '',
     // Inherit godown from the linked PR (per-PO line PR godown is
     // exposed by POLineSerializer.pr_godown).
     godown_location: pl.pr_godown || '',
@@ -410,6 +419,7 @@ function poLineToPackingRow(pl) {
     condition: 'NEW',
     // Helper/display fields. Not persisted — stripped before save.
     _itemName: pl.item_name || pl.product_name || '',
+    _poUnitPrice: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
     _poQuantity: orderedQty || 0,
     _alreadyReceived: pl.received_quantity || 0,
     _poUom: pl.uom || '',
@@ -1045,6 +1055,9 @@ export default function CreateReceiptAdvice() {
           })(),
           po_quantity: pl.quantity_ordered || 0,
           already_received: pl.received_quantity || 0,
+          rate: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
+          hsn_code: '',
+          _poUnitPrice: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
           uom: pl.uom || 'KG',
           // PR-line UOM travels with the row so the Density column
           // knows whether to show the input for this line (LTR → yes).
@@ -1210,6 +1223,9 @@ export default function CreateReceiptAdvice() {
             })(),
             po_quantity: pl.quantity_ordered || 0,
             already_received: pl.received_quantity || 0,
+          rate: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
+          hsn_code: '',
+          _poUnitPrice: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
             uom: pl.uom || 'KG',
             // Snapshot the PO line's UOM so we can detect when the user
             // later changes the receipt-line UOM. Used to skip the max-qty
@@ -1329,6 +1345,9 @@ export default function CreateReceiptAdvice() {
         })(),
         po_quantity: pl.quantity_ordered || 0,
         already_received: pl.received_quantity || 0,
+          rate: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
+          hsn_code: '',
+          _poUnitPrice: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
         uom: pl.uom || 'KG',
         po_uom: pl.uom || '',
         pr_line_uom: pl.pr_line_uom || '',
@@ -1658,11 +1677,14 @@ export default function CreateReceiptAdvice() {
             quantity: line.quantity_received || '',
             uom: line.uom || 'PCS',
             condition: 'NEW',
-            // Carry the GST the invoice extraction captured for this line.
+            // Carry the GST / rate / HSN the invoice extraction captured —
+            // bills prefill from packing lines too.
             gst_percentage: line.gst_percentage || '',
             cgst_percentage: line.cgst_percentage || '',
             sgst_percentage: line.sgst_percentage || '',
             igst_percentage: line.igst_percentage || '',
+            rate: line.rate || '',
+            hsn_code: line.hsn_code || '',
             _itemName: line.item_name || '',
             _poLineId: line.po_line || '',
             _extractedName: line._extractedName || '',
@@ -2204,7 +2226,7 @@ export default function CreateReceiptAdvice() {
             // Blank Decimal-cell normalisation — DRF rejects ''.
             // Empty dimension / net-qty cells → null so the backend
             // stores NULL rather than coercing to 0.
-            for (const k of ['length', 'breadth', 'width', 'weight', 'net_quantity']) {
+            for (const k of ['length', 'breadth', 'width', 'weight', 'net_quantity', 'rate']) {
               if (c[k] === '' || c[k] == null) delete c[k];
             }
             // GST split → derive the combined gst_percentage total (IGST, or
@@ -2534,6 +2556,9 @@ export default function CreateReceiptAdvice() {
         name: pl.item_name || pl.product_name || pl.machinery_name || pl.service_catalogue_name || '',
         sku: pl.item_code || pl.product_code || pl.sku_code || '',
         po_line_id: pl.id || '',
+        // PO unit price — compared against the invoice rate so a difference
+        // can be confirmed in a popup and flagged as "PO Rate Changed".
+        unit_price: pl.unit_price != null ? pl.unit_price : '',
         uom: pl.uom || '',
         quantity_ordered: pl.quantity_ordered || 0,
         item_type: pl.item_type || 'PRODUCT',
@@ -2632,10 +2657,13 @@ export default function CreateReceiptAdvice() {
           godown_location: match?.pr_godown || prGodown || '',
           remarks: it.remarks || (pName ? `${pName}${pCode ? ' (' + pCode + ')' : ''}` : ''),
           is_debit_note: false,
-          // Pull rate / GST from the extracted invoice — these are the
-          // Direct Receipt's line-level pricing fields. In PO mode they
-          // get overridden when the PO line is later auto-applied.
+          // Pull rate / GST / HSN from the extracted invoice. The invoice
+          // rate applies in PO mode too — a difference from the PO price is
+          // confirmed in a popup below and flagged as "PO Rate Changed".
           rate: it.rate != null && it.rate !== '' ? String(it.rate) : '',
+          hsn_code: it.hsn || '',
+          _poUnitPrice: match && match.unit_price !== '' && match.unit_price != null
+            ? String(match.unit_price) : '',
           // GST split from the invoice. IGST / CGST / SGST are captured
           // separately; `tax` is the combined figure when the invoice prints
           // a single GST. gst_percentage holds the total (recomputed on save).
@@ -2681,6 +2709,31 @@ export default function CreateReceiptAdvice() {
         };
       });
 
+      // PO-rate conflict gate: the invoice rate normally equals the PO rate.
+      // When it differs, the operator confirms the change in a popup (so it
+      // never slips through unseen); confirmed lines keep the invoice rate
+      // and the backend flags them "PO Rate Changed". Declining keeps the
+      // PO rate on those lines.
+      const rateConflicts = newLines.filter(l => {
+        const po = parseFloat(l._poUnitPrice);
+        const inv = parseFloat(l.rate);
+        return l.po_line && !isNaN(po) && !isNaN(inv) && po !== inv;
+      });
+      if (rateConflicts.length > 0) {
+        const bullets = rateConflicts.map(l =>
+          `• ${l.item_name || l._extractedName || 'line'} — PO rate ₹${parseFloat(l._poUnitPrice)} → invoice rate ₹${parseFloat(l.rate)}`
+        ).join('\n');
+        const useInvoiceRate = await confirm({
+          title: `PO rate differs on ${rateConflicts.length} line${rateConflicts.length > 1 ? 's' : ''}`,
+          message: `${bullets}\n\nApply the INVOICE rate? (The line will be flagged "PO Rate Changed".)\nChoosing Cancel keeps the PO rate.`,
+          confirmLabel: 'Use invoice rate',
+          isDangerous: false,
+        });
+        if (!useInvoiceRate) {
+          for (const l of rateConflicts) l.rate = l._poUnitPrice;
+        }
+      }
+
       // Partition the extracted lines: PACKING_MATERIAL ones go to the
       // Packing Materials subform, everything else stays in Receipt
       // Line Items. Same routing rule the PO-fetch path uses (see
@@ -2692,17 +2745,23 @@ export default function CreateReceiptAdvice() {
 
       setReceiptLines(goodsExtracted);
       if (packingExtracted.length > 0) {
-        // Map the receipt-line shape down to the packing-line shape.
-        // We only need product / quantity / uom on this side; condition
-        // defaults to NEW. The operator can edit either side.
+        // Map the receipt-line shape down to the packing-line shape,
+        // carrying the invoice's rate / HSN / GST split so the bill can
+        // prefill from packing lines too.
         setPackingLines(prev => {
           const fromExtraction = packingExtracted.map(l => ({
             packaging_sku: l.product || '',
             quantity: l.quantity_received || '',
             uom: l.uom || 'PCS',
             condition: 'NEW',
-            _itemName: l.item_name || '',
+            rate: l.rate || '',
+            hsn_code: l.hsn_code || '',
+            gst_percentage: l.gst_percentage || '',
+            cgst_percentage: l.cgst_percentage || '',
+            sgst_percentage: l.sgst_percentage || '',
+            igst_percentage: l.igst_percentage || '',
             _poLineId: l.po_line || '',
+            _itemName: l.item_name || '',
             _extractedName: l._extractedName || '',
             _extractedCode: l._extractedCode || '',
           }));
@@ -2751,6 +2810,9 @@ export default function CreateReceiptAdvice() {
         quantity_received: '',
         po_quantity: pl.quantity_ordered || 0,
         already_received: pl.received_quantity || 0,
+          rate: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
+          hsn_code: '',
+          _poUnitPrice: pl.unit_price != null && pl.unit_price !== '' ? String(pl.unit_price) : '',
         uom: pl.uom || 'KG',
         batch_no: '',
         godown_location: pl.pr_godown || prGodown || '',
@@ -3479,18 +3541,19 @@ export default function CreateReceiptAdvice() {
                         overage is just as meaningful for direct intake
                         as for PO-backed receipts. */}
                     <th className="text-right px-2 py-1 font-medium text-slate-600">Difference in Qty</th>
-                    {isDirectReceipt && (
-                      <>
-                        {!isLineHidden('rate') && (
-                          <th className="text-left px-2 py-1 font-medium text-slate-600">Rate <span className="text-red-500">*</span></th>
-                        )}
-                        {!isLineHidden('gst_percentage') && (
-                          <th className="text-left px-2 py-1 font-medium text-slate-600">
-                            {gstMode === 'IGST' ? 'IGST %' : gstMode === 'CGST_SGST' ? 'CGST % / SGST %' : 'GST %'}
-                          </th>
-                        )}
-                      </>
+                    {/* Rate / GST / HSN show in BOTH modes — the invoice is
+                        the source either way, and the bill prefills from
+                        these. In PO mode a rate that differs from the PO is
+                        popup-confirmed and flagged "PO Rate Changed". */}
+                    {!isLineHidden('rate') && (
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">Rate {isDirectReceipt && <span className="text-red-500">*</span>}</th>
                     )}
+                    {!isLineHidden('gst_percentage') && (
+                      <th className="text-left px-2 py-1 font-medium text-slate-600">
+                        {gstMode === 'IGST' ? 'IGST %' : gstMode === 'CGST_SGST' ? 'CGST % / SGST %' : 'GST %'}
+                      </th>
+                    )}
+                    <th className="text-left px-2 py-1 font-medium text-slate-600">HSN</th>
                     {/* Per-line Debit Note column removed — debit-note
                         state is now controlled by the receipt-level
                         toggle in the form-actions row. `is_debit_note`
@@ -3701,7 +3764,7 @@ export default function CreateReceiptAdvice() {
                           return <span className={`font-medium ${cls}`}>{diff.toFixed(2)}</span>;
                         })()}
                       </td>
-                      {isDirectReceipt && (
+                      {(
                         <>
                           {!isLineHidden('rate') && (
                           <td className="px-2 py-1">
@@ -3715,8 +3778,13 @@ export default function CreateReceiptAdvice() {
                               className={isLineRO('rate') ? lockedInputClass : inputClass}
                               style={{ minWidth: '90px' }}
                               placeholder="0.00"
-                              required
+                              required={isDirectReceipt}
                             />
+                            {line._poUnitPrice && line.rate && parseFloat(line._poUnitPrice) !== parseFloat(line.rate) && (
+                              <span className="mt-0.5 block whitespace-nowrap rounded bg-amber-50 px-1 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200" title={`PO rate ₹${line._poUnitPrice} → invoice ₹${line.rate}`}>
+                                PO Rate Changed
+                              </span>
+                            )}
                           </td>
                           )}
                           {!isLineHidden('gst_percentage') && (
@@ -3764,6 +3832,17 @@ export default function CreateReceiptAdvice() {
                             )}
                           </td>
                           )}
+                          <td className="px-2 py-1">
+                            <input
+                              type="text"
+                              value={line.hsn_code || ''}
+                              onChange={(e) => handleReceiptLineChange(index, 'hsn_code', e.target.value)}
+                              className={inputClass}
+                              style={{ minWidth: '80px' }}
+                              placeholder="HSN"
+                              title="HSN/SAC from the invoice"
+                            />
+                          </td>
                         </>
                       )}
                       {!isLineHidden('uom') && (
@@ -4060,6 +4139,14 @@ export default function CreateReceiptAdvice() {
                             <input type="number" step="0.01" min="0" max="100" value={line.gst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'gst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
                           </div>
                         )}
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">Rate</label>
+                          <input type="number" step="0.01" min="0" value={line.rate || ''} onChange={(e) => handlePackingLineChange(index, 'rate', e.target.value)} placeholder="0.00" className={`w-full ${inputClass}`} />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">HSN</label>
+                          <input type="text" value={line.hsn_code || ''} onChange={(e) => handlePackingLineChange(index, 'hsn_code', e.target.value)} placeholder="HSN" className={`w-full ${inputClass}`} />
+                        </div>
                         {!isPackHidden('batch_no') && (
                           <div>
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Batch No</label>

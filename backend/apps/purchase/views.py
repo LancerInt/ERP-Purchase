@@ -3943,6 +3943,14 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
             PackingMaterialLine.objects.filter(receipt=OuterRef('pk'), is_deviation=True)
             .order_by().values('receipt').annotate(c=Count('*')).values('c')
         )
+        rl_rc = (
+            ReceiptLine.objects.filter(receipt=OuterRef('pk'), po_rate_changed=True)
+            .order_by().values('receipt').annotate(c=Count('*')).values('c')
+        )
+        pm_rc = (
+            PackingMaterialLine.objects.filter(receipt=OuterRef('pk'), po_rate_changed=True)
+            .order_by().values('receipt').annotate(c=Count('*')).values('c')
+        )
         qs = super().get_queryset().select_related(
             'vendor', 'warehouse', 'godown',
             'from_company', 'from_warehouse', 'from_godown', 'to_company',
@@ -3951,12 +3959,18 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
                 Coalesce(Subquery(rl_dev, output_field=IntegerField()), 0)
                 + Coalesce(Subquery(pm_dev, output_field=IntegerField()), 0)
             ),
+            rate_change_count_ann=(
+                Coalesce(Subquery(rl_rc, output_field=IntegerField()), 0)
+                + Coalesce(Subquery(pm_rc, output_field=IntegerField()), 0)
+            ),
         )
-        # Filter to receipts that had a quantity deviation, so they can be
-        # pulled up later for review.
+        # Filters to pull up flagged receipts later for review.
         dev = (self.request.query_params.get('has_deviation') or '').lower()
         if dev in ('1', 'true', 'yes'):
             qs = qs.filter(deviation_count_ann__gt=0)
+        rc = (self.request.query_params.get('has_rate_change') or '').lower()
+        if rc in ('1', 'true', 'yes'):
+            qs = qs.filter(rate_change_count_ann__gt=0)
         if self._slim_list():
             # The slim list reads exactly four relations:
             #   product_names      -> receipt_lines.product

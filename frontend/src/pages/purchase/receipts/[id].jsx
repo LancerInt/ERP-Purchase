@@ -271,6 +271,7 @@ export default function ReceiptAdviceDetail() {
           'line_no', 'product', 'po_line', 'quantity_received', 'net_quantity', 'uom', 'batch_no', 'expiry_date',
           'godown_location', 'extra_commission', 'agent_commission', 'remarks', 'is_debit_note',
           'length', 'breadth', 'width', 'weight', 'category',
+          'rate', 'hsn_code', 'gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage',
         ]).map(l => ({
           ...l,
           godown_location: l.godown_location || null,
@@ -281,10 +282,16 @@ export default function ReceiptAdviceDetail() {
           breadth: l.breadth === '' || l.breadth == null ? null : l.breadth,
           width:   l.width   === '' || l.width   == null ? null : l.width,
           weight:  l.weight  === '' || l.weight  == null ? null : l.weight,
+          rate: l.rate === '' || l.rate == null ? null : l.rate,
+          gst_percentage: l.gst_percentage === '' || l.gst_percentage == null ? null : l.gst_percentage,
+          cgst_percentage: l.cgst_percentage === '' || l.cgst_percentage == null ? null : l.cgst_percentage,
+          sgst_percentage: l.sgst_percentage === '' || l.sgst_percentage == null ? null : l.sgst_percentage,
+          igst_percentage: l.igst_percentage === '' || l.igst_percentage == null ? null : l.igst_percentage,
         })),
         packing_materials: buildNestedPayload(editPackingLines, [
           'packaging_sku', 'po_line', 'quantity', 'net_quantity', 'uom', 'condition',
           'length', 'breadth', 'width', 'weight', 'batch_no', 'godown_location', 'remarks',
+          'rate', 'hsn_code', 'gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage',
         ]).map(p => ({
           ...p,
           po_line: p.po_line || null,
@@ -294,6 +301,11 @@ export default function ReceiptAdviceDetail() {
           breadth: p.breadth === '' || p.breadth == null ? null : p.breadth,
           width:   p.width   === '' || p.width   == null ? null : p.width,
           weight:  p.weight  === '' || p.weight  == null ? null : p.weight,
+          rate: p.rate === '' || p.rate == null ? null : p.rate,
+          gst_percentage: p.gst_percentage === '' || p.gst_percentage == null ? null : p.gst_percentage,
+          cgst_percentage: p.cgst_percentage === '' || p.cgst_percentage == null ? null : p.cgst_percentage,
+          sgst_percentage: p.sgst_percentage === '' || p.sgst_percentage == null ? null : p.sgst_percentage,
+          igst_percentage: p.igst_percentage === '' || p.igst_percentage == null ? null : p.igst_percentage,
         })),
         weighment_details: buildNestedPayload(editWeighmentDetails, [
           'weighment_name', 'weighment_number', 'first_weight', 'second_weight', 'tare_weight', 'uom',
@@ -449,6 +461,7 @@ export default function ReceiptAdviceDetail() {
               {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
               {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
               {receipt.has_deviation && <span className="px-2 py-0.5 rounded bg-red-50 text-[10px] font-semibold text-red-700 border border-red-200" title="One or more lines received a quantity that deviates from the invoice">Deviation{receipt.deviation_count > 1 ? ` (${receipt.deviation_count})` : ''}</span>}
+          {receipt.has_rate_change && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200" title="One or more lines were received at a rate different from the PO">Rate Changed{receipt.rate_change_count > 1 ? ` (${receipt.rate_change_count})` : ''}</span>}
               {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
               {receipt.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.company_name}</span>}
               {poNumbers.length > 0 && <span className="px-2 py-0.5 rounded bg-blue-50 text-[10px] font-medium text-blue-700">{poNumbers.join(', ')}</span>}
@@ -464,6 +477,7 @@ export default function ReceiptAdviceDetail() {
           {receipt.receipt_source === 'DIRECT' && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">Direct</span>}
           {receipt.partial_receipt_flag && <span className="px-2 py-0.5 rounded bg-orange-50 text-[10px] font-semibold text-orange-700 border border-orange-200">Partial</span>}
           {receipt.has_deviation && <span className="px-2 py-0.5 rounded bg-red-50 text-[10px] font-semibold text-red-700 border border-red-200" title="One or more lines received a quantity that deviates from the invoice">Deviation{receipt.deviation_count > 1 ? ` (${receipt.deviation_count})` : ''}</span>}
+          {receipt.has_rate_change && <span className="px-2 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200" title="One or more lines were received at a rate different from the PO">Rate Changed{receipt.rate_change_count > 1 ? ` (${receipt.rate_change_count})` : ''}</span>}
           {receipt.vendor_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.vendor_name}</span>}
           {receipt.company_name && <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium text-slate-600">{receipt.company_name}</span>}
           {poNumbers.length > 0 && <span className="px-2 py-0.5 rounded bg-blue-50 text-[10px] font-medium text-blue-700">{poNumbers.join(', ')}</span>}
@@ -867,6 +881,9 @@ export default function ReceiptAdviceDetail() {
                         <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Rcvd Qty</th>
                       )}
                       <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Diff</th>
+                      <th style={{ fontSize: 9 }} className="text-right px-2 py-1.5 font-semibold text-slate-400 uppercase">Rate</th>
+                      <th style={{ fontSize: 9 }} className="text-left px-2 py-1.5 font-semibold text-slate-400 uppercase">GST</th>
+                      <th style={{ fontSize: 9 }} className="text-left px-2 py-1.5 font-semibold text-slate-400 uppercase">HSN</th>
                       {!isLineHidden('is_debit_note') && (
                         <th style={{ fontSize: 9 }} className="text-center px-2 py-1.5 font-semibold text-slate-400 uppercase">DN</th>
                       )}
@@ -965,6 +982,32 @@ export default function ReceiptAdviceDetail() {
                               </span>
                             );
                           })()}
+                        </td>
+                        <td className="px-2 py-1.5 text-right">
+                          {isEditing ? (
+                            <input type="number" step="0.01" min="0" value={line.rate ?? ''} onChange={(e) => handleLineChange(idx, 'rate', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} />
+                          ) : (
+                            <span className="whitespace-nowrap">{line.rate != null && line.rate !== '' ? line.rate : '-'}</span>
+                          )}
+                          {line.po_rate_changed && (
+                            <span className="mt-0.5 block whitespace-nowrap rounded bg-amber-50 px-1 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200" title={`PO rate ₹${line.po_rate ?? '?'} → invoice ₹${line.rate ?? '?'}`}>
+                              PO Rate Changed
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap text-[11px] text-slate-600">
+                          {(() => {
+                            const c = parseFloat(line.cgst_percentage), s = parseFloat(line.sgst_percentage), i = parseFloat(line.igst_percentage), g = parseFloat(line.gst_percentage);
+                            if (!isNaN(i) && i) return `IGST ${i}%`;
+                            if ((!isNaN(c) && c) || (!isNaN(s) && s)) return `C ${isNaN(c) ? 0 : c}% + S ${isNaN(s) ? 0 : s}%`;
+                            if (!isNaN(g) && g) return `GST ${g}%`;
+                            return <span className="text-slate-300">-</span>;
+                          })()}
+                        </td>
+                        <td className="px-2 py-1.5">
+                          {isEditing ? (
+                            <input type="text" value={line.hsn_code || ''} onChange={(e) => handleLineChange(idx, 'hsn_code', e.target.value)} className={inputClass} style={{ minWidth: '80px' }} placeholder="HSN" />
+                          ) : (line.hsn_code || '-')}
                         </td>
                         {!isLineHidden('is_debit_note') && (
                         <td className="px-2 py-1.5 text-center">
