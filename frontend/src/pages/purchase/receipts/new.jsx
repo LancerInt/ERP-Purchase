@@ -732,6 +732,12 @@ export default function CreateReceiptAdvice() {
     freight_bill_no: '',
     freight_bill_date: '',
     lr_no: '',
+    // Transport Details gate: does the main invoice/bill already show the
+    // transport info (lorry no, freight paid/to-pay, freight details)? If
+    // yes, nothing more is needed here. If no, a separate freight bill/slip
+    // attachment is required instead of typing numbers in by hand.
+    // Frontend-only — stripped before the save payload is built.
+    transport_on_invoice: false,
     partial_receipt_flag: false,
     remarks: '',
     // ── Direct Receipt support ────────────────────────────────────────
@@ -2142,13 +2148,24 @@ export default function CreateReceiptAdvice() {
       if (!ok) return;
     }
 
-    // Transport details are OPTIONAL — the WC can leave them blank and just
-    // upload a transport photo. Lorry / driver / freight terms are no longer
-    // required. (A freight-bill photo is still expected when freight *money*
-    // is entered, so the amount has a source document.)
+    // Transport Details attachment gate:
+    //   - If the main invoice/bill already shows the transport details
+    //     (lorry no, freight paid/to-pay, freight amount, etc.), the
+    //     operator marks "Transport details on invoice? Yes" and nothing
+    //     more is required here — no manual fields, no extra attachment.
+    //   - Otherwise (the default — invoice doesn't cover it, or the operator
+    //     hasn't confirmed it does), a separate freight bill/slip ATTACHMENT
+    //     is required — not manually-typed numbers.
+    // The old money-only trigger (freight value/advance > 0) is kept as an
+    // extra safety net on top of this, not replaced by it.
     const hasFreightMoney = [formData.freight_value, formData.advance_amount].some(v => parseFloat(v) > 0);
-    if (hasFreightMoney && pendingTransportAttachmentsRef.current.length === 0) {
-      toast.error('Attach the freight bill / transport photo when a freight amount is entered.');
+    const needsTransportAttachment = !formData.transport_on_invoice || hasFreightMoney;
+    if (needsTransportAttachment && pendingTransportAttachmentsRef.current.length === 0) {
+      toast.error(
+        formData.transport_on_invoice
+          ? 'Attach the freight bill / transport photo when a freight amount is entered.'
+          : 'Transport details aren’t on the invoice — attach the freight bill / slip.'
+      );
       vld.highlight('freight-attachment', 'Freight bill attachment required');
       return;
     }
@@ -2201,6 +2218,7 @@ export default function CreateReceiptAdvice() {
         }
       }
       delete cleaned.partial_receipt_flag;
+      delete cleaned.transport_on_invoice;
 
       // Company vehicle: strip freight fields so they're not persisted
       if (cleaned.vehicle_type === 'COMPANY_VEHICLE') {
@@ -3419,6 +3437,21 @@ export default function CreateReceiptAdvice() {
               </div>
             </div>
             {openSections.transport && (<>
+            <label className="flex items-start gap-2 mb-2.5 px-1.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                name="transport_on_invoice"
+                checked={!!formData.transport_on_invoice}
+                onChange={handleChange}
+                className="mt-0.5"
+              />
+              <span className="text-xs text-slate-700">
+                <span className="font-semibold">Transport details are already on the invoice</span>
+                {' '}(lorry no, freight paid / to-pay, freight amount). If NOT checked, you must
+                {' '}<span className="font-semibold">attach the freight bill / slip</span> below —
+                don't type the numbers in by hand.
+              </span>
+            </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               {!isHidden('driver_name') && (
               <div>
