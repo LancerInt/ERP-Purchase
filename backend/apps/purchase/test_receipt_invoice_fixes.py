@@ -177,6 +177,45 @@ class RepairAddsMissingLinesTests(TestCase):
         self.assertEqual(len(plan['unmatched']), 1)
         self.assertIn('closest', plan['unmatched'][0])
 
+    def _check(self, plan, code):
+        return next((c for c in plan['checks'] if c['code'] == code), None)
+
+    def test_checks_on_a_clean_bill(self):
+        plan = build_plan(self.ra, self._extraction())
+        self.assertEqual(self._check(plan, 'items')['level'], 'warn')  # 1 to add
+        self.assertEqual(self._check(plan, 'line_math')['level'], 'ok')
+        self.assertEqual(self._check(plan, 'total')['level'], 'ok')
+        self.assertEqual(self._check(plan, 'gst')['level'], 'ok')
+        self.assertIn('3 item', self._check(plan, 'items')['message'])
+
+    def test_check_flags_line_math_and_total_mismatch(self):
+        data = self._extraction()
+        data['items'][2]['amount'] = 936000
+        plan = build_plan(self.ra, data)
+        self.assertEqual(self._check(plan, 'line_math')['level'], 'error')
+        self.assertIn('Drum Label', self._check(plan, 'line_math')['message'])
+        self.assertEqual(self._check(plan, 'total')['level'], 'error')
+
+    def test_check_flags_received_vs_billed_qty(self):
+        line = self.ra.packing_materials.get(packaging_sku=self.box)
+        line.quantity = Decimal('3010')
+        line.save()
+        plan = build_plan(self.ra, self._extraction())
+        c = self._check(plan, 'qty')
+        self.assertEqual(c['level'], 'warn')
+        self.assertIn('3010', c['message'].replace(',', ''))
+
+    def test_check_flags_lowering_invoice_amount_and_missing_gst(self):
+        self.ra.invoice_amount = Decimal('14437.00')
+        self.ra.save()
+        data = self._extraction()
+        data['invoice_amount'] = 12235.5
+        for it in data['items']:
+            it.pop('cgst'); it.pop('sgst')
+        plan = build_plan(self.ra, data)
+        self.assertEqual(self._check(plan, 'invoice_amount')['level'], 'warn')
+        self.assertEqual(self._check(plan, 'gst')['level'], 'warn')
+
     def test_endpoint_preview_then_apply_end_to_end(self):
         """The real HTTP path: upload an image → preview → apply (AI stubbed)."""
         import io, json
