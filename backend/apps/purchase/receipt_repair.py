@@ -67,6 +67,12 @@ def _line_name(line, kind: str) -> str:
     return ''
 
 
+def _plausible_gst(v) -> bool:
+    """GST rates run 0–28%; anything larger is a misread tax amount."""
+    d = _dec(v)
+    return d is None or Decimal('0') <= d <= Decimal('28')
+
+
 def _diff(old, new) -> Optional[Dict[str, str]]:
     """old→new change entry, or None when there is nothing to change."""
     if new in (None, ''):
@@ -247,9 +253,15 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
         else:
             add('invoice_amount', 'ok', f'Invoice total {_fmt(inv)}.')
 
+    impossible = [f"{it.get('product_name') or 'Item'} ({_fmt(_gst_total(it))}%)" for it in items
+                  if not all(_plausible_gst(it.get(k)) for k in ('cgst', 'sgst', 'igst', 'tax'))]
     missing = [it.get('product_name') or 'Item' for it in items if not _gst_total(it)]
-    add('gst', 'warn' if missing else 'ok',
-        f'No GST % read for: {", ".join(missing)}.' if missing else 'GST % read on every line.')
+    if impossible:
+        add('gst', 'error', f'GST % looks like a rupee amount, not a rate: {", ".join(impossible)}. '
+                            f'It will not be saved — check the GST columns on the bill.')
+    else:
+        add('gst', 'warn' if missing else 'ok',
+            f'No GST % read for: {", ".join(missing)}.' if missing else 'GST % read on every line.')
     return checks
 
 
@@ -297,7 +309,10 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
     for it, kind, line, score in matches:
         changes = {}
         for attr, resolver in RECEIPT_LINE_FIELDS:
-            ch = _diff(getattr(line, attr, None), resolver(it))
+            new = resolver(it)
+            if attr.endswith('percentage') and not _plausible_gst(new):
+                continue
+            ch = _diff(getattr(line, attr, None), new)
             if ch:
                 changes[attr] = ch
         entry = {
@@ -360,6 +375,8 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
                               ('cgst_percent', it.get('cgst')),
                               ('sgst_percent', it.get('sgst')),
                               ('igst_percent', it.get('igst'))):
+                if attr.endswith('_percent') and not _plausible_gst(src):
+                    continue
                 ch = _diff(getattr(bl, attr, None), src)
                 if ch:
                     lch[attr] = ch
@@ -460,10 +477,11 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
         next_no = max([l.line_no or 0 for l in receipt.receipt_lines.all()] + [0]) + 1
         for a in picked:
             product = Product.objects.get(pk=a['product_id'])
+            pct = lambda v: _dec(v) if _plausible_gst(v) else None
             common = {
                 'uom': a['uom'], 'rate': _dec(a['rate']), 'hsn_code': a['hsn'][:20],
-                'cgst_percentage': _dec(a['cgst']), 'sgst_percentage': _dec(a['sgst']),
-                'igst_percentage': _dec(a['igst']), 'gst_percentage': _dec(a['gst']),
+                'cgst_percentage': pct(a['cgst']), 'sgst_percentage': pct(a['sgst']),
+                'igst_percentage': pct(a['igst']), 'gst_percentage': pct(a['gst']),
                 'godown_location_id': godown[a['kind']] or godown['goods'] or godown['packing'],
                 'remarks': f"Added from invoice {data.get('invoice_no') or ''}".strip(),
             }

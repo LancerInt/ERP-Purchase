@@ -96,6 +96,25 @@ class RupeePaiseScaleTests(SimpleTestCase):
         self.assertEqual(round(p['items'][0]['rate'], 4), 0.47)
         self.assertEqual(round(p['items'][0]['amount'], 2), 775.50)
 
+    def test_gst_amount_read_as_rate_is_converted_to_the_slab(self):
+        # Live case, Supreme Packs 2627075: "CGST % | Amount" columns — the
+        # model put the rupee amount (2543.63) into the CGST % field.
+        text = (
+            "=== HEADER FIELDS ===\nInvoice No: 2627075\nInvoice Amount: 280754\n"
+            "Vendor: Supreme Packs\n\n=== LINE ITEMS ===\n"
+            "Item 1:\n  Product: Corrugated box for eMpower 10kg\n  HSN: 481910\n  Quantity: 4040\n"
+            "  Rate: 41\n  CGST: 4141.00\n  SGST: 4141.00\n  Amount: 165640\n\n"
+            "Item 2:\n  Product: Corrugated box for eMpower 20kg(4*5kg)\n  HSN: 481910\n  Quantity: 1330\n"
+            "  Rate: 76.50\n  CGST: 2543.63\n  SGST: 2543.63\n  Amount: 101745\n\n"
+            "=== TOTALS ===\nTaxable Amount: 267385.00\nTotal Amount After Tax: 280754.00\n"
+        )
+        p = _parse_plain_text_response(text)
+        for it in p['items']:
+            self.assertEqual(float(it['cgst']), 2.5)
+            self.assertEqual(float(it['sgst']), 2.5)
+        self.assertEqual([round(i['rate'], 2) for i in p['items']], [41.0, 76.5])
+        self.assertEqual(float(p['invoice_amount']), 280754.0)
+
     def test_qtek_single_line_bill_unchanged(self):
         text = (
             "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"
@@ -224,6 +243,19 @@ class RepairAddsMissingLinesTests(TestCase):
         plan = build_plan(self.ra, data)
         self.assertEqual(self._check(plan, 'invoice_amount')['level'], 'warn')
         self.assertEqual(self._check(plan, 'gst')['level'], 'warn')
+
+    def test_impossible_gst_rate_is_never_proposed_and_is_flagged(self):
+        data = self._extraction()
+        data['items'][2].update(cgst=2543.63, sgst=2543.63)
+        plan = build_plan(self.ra, data)
+        for l in plan['lines']:
+            for attr in ('cgst_percentage', 'sgst_percentage', 'gst_percentage'):
+                if attr in l['changes']:
+                    self.assertLessEqual(Decimal(l['changes'][attr]['new']), Decimal('28'))
+        c = self._check(plan, 'gst')
+        self.assertEqual(c['level'], 'error')
+        self.assertIn('Drum Label', c['message'])
+        apply_plan(self.ra, data, self.user, add_keys=[])  # must not crash
 
     def test_endpoint_preview_then_apply_end_to_end(self):
         """The real HTTP path: upload an image → preview → apply (AI stubbed)."""

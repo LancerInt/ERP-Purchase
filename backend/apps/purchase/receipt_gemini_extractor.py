@@ -486,6 +486,8 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             if not str(it.get('hsn') or '').strip():
                 it['hsn'] = _invoice_hsn
 
+    _fix_gst_amount_as_rate(parsed['items'])
+
     mismatched = []
     for it in parsed['items']:
         # HSN ↔ SKU cross-fill: some invoices print only an HSN that Gemini
@@ -721,6 +723,39 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
                 break
             parsed['vendor_name'] = candidate
     return parsed
+
+
+GST_SLABS = (0.0, 0.1, 0.25, 1.5, 2.5, 3.0, 5.0, 6.0, 9.0, 12.0, 14.0, 18.0, 28.0)
+
+
+def _fix_gst_amount_as_rate(items) -> None:
+    """A GST rate can never exceed 28%. Bills that print "CGST % | Amount"
+    side by side get the rupee amount read as the rate (2543.63 for 2.5%).
+    Convert it back via the line's taxable amount and snap to a GST slab;
+    if no slab fits, drop it rather than keep an impossible rate."""
+    for it in items:
+        try:
+            q = float(it.get('quantity')) if it.get('quantity') not in (None, '') else None
+            r = float(it.get('rate')) if it.get('rate') not in (None, '') else None
+            base = float(it.get('amount')) if it.get('amount') not in (None, '') else None
+        except (TypeError, ValueError):
+            q = r = base = None
+        if not base and q and r:
+            base = q * r
+        for k in ('cgst', 'sgst', 'igst', 'tax'):
+            try:
+                v = float(it.get(k)) if it.get(k) not in (None, '') else None
+            except (TypeError, ValueError):
+                v = None
+            if v is None or v <= 28:
+                continue
+            fixed = None
+            if base:
+                pct = v / base * 100
+                slab = min(GST_SLABS, key=lambda s: abs(s - pct))
+                if abs(slab - pct) <= max(0.05, slab * 0.02):
+                    fixed = slab
+            it[k] = fixed
 
 
 _GRAND_TOTAL_RE = (r'grand\s*total|g\.\s*total|net\s*(amount|payable)|amount\s*payable|'
