@@ -132,6 +132,26 @@ Item 1:
   Godown: Main Godown
   (any other column the table has)
 
+MULTI-SIZE / MULTI-VARIANT ROWS (common on handwritten invoices): one S.No
+row often has ONE shared description and HSN but TWO OR MORE size/variant
+lines stacked underneath it, each with its OWN Quantity, Rate and Amount
+printed on its own line (often handwritten) right next to it. Treat EACH
+size/variant as its OWN separate Item, repeating the shared product
+description and HSN for each one, and taking that item's Quantity, Rate and
+Amount ONLY from the numbers printed on that size's own line — never borrow a
+number from a different size's row, and never leave a size's numbers blank
+just because you already used some numbers for a different size above it.
+Example — one printed row reads:
+  "SACKS MADE OUT OF HDPE / PP WOVEN FABRIC    HSN 3923"
+  "  SIZE: 24x42 (Blue)       2000   22.00   44000.00"
+  "  SIZE: 22x32 (White)      2015   16.02   32280.30"
+This is TWO items, not one and not three:
+Item 1: Product: SACKS MADE OUT OF HDPE / PP WOVEN FABRIC — SIZE: 24x42 (Blue), HSN: 3923, Quantity: 2000, Rate: 22.00, Amount: 44000.00
+Item 2: Product: SACKS MADE OUT OF HDPE / PP WOVEN FABRIC — SIZE: 22x32 (White), HSN: 3923, Quantity: 2015, Rate: 16.02, Amount: 32280.30
+Each item carries its own matched Quantity/Rate/Amount triple from its own
+row — never output an item with a Quantity but no Rate/Amount, or vice versa,
+when its own row clearly has all three.
+
 GST / TAX RATE PER LINE (important — the receipt needs the GST % on every row):
 - Output rates as percentage numbers only (e.g. `18`), never the rupee tax amount.
 - Inter-state invoice (IGST): output `IGST: 18`.
@@ -204,6 +224,9 @@ def _coerce_number(v: Any) -> Optional[float]:
 _DATE_FORMATS = [
     '%Y-%m-%d',
     '%d-%m-%Y', '%d/%m/%Y', '%d.%m.%Y',
+    # 2-digit year, numeric-only — common on handwritten/small-vendor
+    # invoices (e.g. "14.12.26" for 14 Dec 2026).
+    '%d-%m-%y', '%d/%m/%y', '%d.%m.%y',
     '%d-%b-%Y', '%d-%B-%Y', '%d %b %Y', '%d %B %Y',
     '%b %d, %Y', '%B %d, %Y',
     '%d-%b-%y', '%d-%B-%y',
@@ -243,6 +266,7 @@ def _coerce_date(v: Any) -> str:
 # "invoice date" was lumped into receipt_date which clobbered the UI field.
 LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['po no', 'po number', 'purchase order no', 'po reference', 'order no', 'against po'], 'po_no'),
+    (['hsn code', 'hsn', 'hsn sac', 'hsn/sac', 'sac code'], 'invoice_hsn'),
     (['invoice no', 'invoice number', 'bill no', 'bill number', 'gst invoice', 'tax invoice', 'dc no', 'delivery challan', 'dc number', 'grn no'], 'invoice_no'),
     (['invoice date', 'bill date', 'dc date', 'grn date', 'invoice dt', 'bill dt'], 'invoice_date'),
     (['invoice amount', 'invoice total', 'invoice value', 'bill amount', 'bill total', 'grand total', 'total amount', 'net payable', 'total invoice'], 'invoice_amount'),
@@ -374,7 +398,15 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         if not field or field == '_ignore':
             continue
         if field in ('receipt_date', 'invoice_date'):
-            parsed[field] = _coerce_date(value) or value
+            # Only overwrite with a value that actually parses as a date.
+            # Some documents print a compound label like "P.O No.& Date"
+            # whose value is really a PO number ("TVP/296") — that label
+            # still matches the date keyword group, but its value is not a
+            # date, so falling back to the raw text (the old behaviour) let
+            # garbage clobber a date already correctly read moments earlier.
+            coerced = _coerce_date(value)
+            if coerced:
+                parsed[field] = coerced
         elif field in ('freight_value', 'advance_amount', 'invoice_amount'):
             n = _coerce_number(value)
             parsed[field] = n if n is not None else ''
@@ -390,6 +422,17 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             parsed[field] = value
 
     parsed['items'] = _parse_items_block(items_block)
+
+    # Invoice Date fallback: some documents print only a bare "Date:" near
+    # the invoice number (no "Invoice Date" label), which lands in
+    # receipt_date instead. The prompt already asks Gemini to call a single
+    # date on the document the Invoice Date, but not every document gets
+    # that right — so when invoice_date is still empty and receipt_date was
+    # captured, use it there too. Bill creation reads bill_date from
+    # invoice_date, so leaving it blank here would silently default a bill
+    # to today's entry date instead of the real invoice date.
+    if not parsed.get('invoice_date') and parsed.get('receipt_date'):
+        parsed['invoice_date'] = parsed['receipt_date']
 
     # Invoice-level GST rates. Many invoices print the rate ONCE (e.g.
     # "CGST 9%" / "SGST 9%" / "IGST 18%" in the totals area) rather than as a
@@ -413,10 +456,19 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
     inv_igst = _rate(r'\bI\s*GST') or _rate(r'\bIntegrated\s*Tax')
     inv_gst = (_rate(r'(?<![A-Za-z])GST(?!IN)')
                if (inv_cgst is None and inv_sgst is None and inv_igst is None) else None)
+    # CGST+SGST wins over IGST when BOTH a CGST% and an SGST% are found —
+    # an invoice that explicitly prints both is unambiguously intra-state.
+    # Some invoices ALSO print a template "IGST @ 5%: 0.00" line (a form
+    # field left at its default, with a zero rupee amount, i.e. not actually
+    # applicable) which would otherwise win by matching first.
+    _prefer_cgst_sgst = inv_cgst is not None and inv_sgst is not None
     for it in parsed['items']:
         if any(it.get(k) not in (None, '') for k in ('igst', 'cgst', 'sgst', 'tax')):
             continue
-        if inv_igst is not None:
+        if _prefer_cgst_sgst:
+            it['cgst'] = inv_cgst
+            it['sgst'] = inv_sgst
+        elif inv_igst is not None:
             it['igst'] = inv_igst
         elif inv_cgst is not None or inv_sgst is not None:
             if inv_cgst is not None:
@@ -425,6 +477,14 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
                 it['sgst'] = inv_sgst
         elif inv_gst is not None:
             it['tax'] = inv_gst
+
+    # Invoice-level HSN fallback — one HSN/SAC code printed once near the top
+    # applies to every line that didn't carry its own.
+    _invoice_hsn = str(parsed.get('invoice_hsn') or '').strip()
+    if _invoice_hsn:
+        for it in parsed['items']:
+            if not str(it.get('hsn') or '').strip():
+                it['hsn'] = _invoice_hsn
 
     for it in parsed['items']:
         # HSN ↔ SKU cross-fill: some invoices print only an HSN that Gemini
@@ -494,15 +554,34 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
     # header field to the FIRST total-looking line it sees (often SUB TOTAL,
     # before GST/round-off are added) rather than the actual final payable
     # figure, however that invoice happens to label it (Grand Total, Total,
-    # G.Total, Net Payable, Amount Chargeable, …). The real grand total is
-    # always the LARGEST number on any line mentioning
-    # total/payable/chargeable/net amount — always cross-check against that
-    # and prefer it whenever it's bigger than what was parsed.
+    # G.Total, Net Payable, Amount Chargeable, Invoice Amount, …). The real
+    # grand total is always the LARGEST number on a line mentioning one of
+    # these words — always cross-check against that and prefer it whenever
+    # it's bigger than what was parsed.
+    #
+    # Scanning every number in the whole "=== TOTALS ===" section (not just
+    # keyword lines) was tried and reverted: an "HSN/SAC Summary" recap table
+    # often sits in or near that section and repeats the HSN code itself as a
+    # bare number, which can be LARGER than the real total and would win
+    # max() — e.g. HSN 39233090 beating a real total of 238852.34. So this
+    # stays restricted to lines that actually mention a total/payable word,
+    # with an explicit guard below that never accepts a number matching one
+    # of this invoice's own HSN codes or product codes, however it was found.
+    _known_codes = {
+        str(it.get('hsn') or '').strip() for it in parsed['items']
+    } | {
+        str(it.get('product_code') or '').strip() for it in parsed['items']
+    }
+    _known_codes.discard('')
+
     _totals_scan = []
     for ln in text.splitlines():
-        if re.search(r'total|payable|chargeable|net\s*amount', ln, re.IGNORECASE):
+        if re.search(r'total|payable|chargeable|net\s*amount|invoice\s*amount', ln, re.IGNORECASE):
             for num in re.findall(r'\d[\d,]*\.?\d*', ln):
-                v = _coerce_number(num.replace(',', ''))
+                cleaned = num.replace(',', '')
+                if cleaned in _known_codes:
+                    continue
+                v = _coerce_number(cleaned)
                 if v is not None:
                     _totals_scan.append(v)
     if _totals_scan:
@@ -603,7 +682,40 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             r'Corporation|& Co\.?|Company|Co\.?))\s*$',
             head,
         )
-        parsed['vendor_name'] = m.group(1).strip() if m else ''
+        if m:
+            parsed['vendor_name'] = m.group(1).strip()
+        else:
+            # The suffix-based regex only catches names ending in a legal
+            # suffix (Private Limited, Enterprises, …). Many small vendors
+            # print just a bare trade name as the letterhead — no suffix, no
+            # ":" label at all (e.g. "SUPER SACKS" as the very first line of
+            # the document) — which _parse_label_value_block silently drops
+            # since it only captures "label: value" lines. Fall back to the
+            # first short, plausible-looking line of the whole document.
+            _generic_titles = {
+                'TAX INVOICE', 'INVOICE', 'ORIGINAL', 'ORIGINAL FOR RECIPIENT',
+                'GST INVOICE', 'DELIVERY CHALLAN', 'E-INVOICE', 'CASH MEMO',
+                'PROFORMA INVOICE', 'BILL', 'RETAIL INVOICE', 'QUOTATION',
+                'ESTIMATE', 'RECEIPT',
+            }
+            candidate = ''
+            for ln in text.splitlines()[:6]:
+                cand = ln.strip()
+                if not cand or len(cand) > 45:
+                    continue
+                if cand.upper() in _generic_titles:
+                    continue
+                if re.search(r'\d{2}[A-Z]{5}\d{4}[A-Z]', cand.upper()):  # GSTIN-shaped
+                    continue
+                if '@' in cand or re.search(r'\d{6,}', cand):  # e-mail / phone / pincode run
+                    continue
+                if not re.match(r"^[A-Za-z][A-Za-z0-9&.,\-' ]{1,44}$", cand):
+                    continue
+                if sum(c.isalpha() for c in cand) < 3:
+                    continue
+                candidate = cand
+                break
+            parsed['vendor_name'] = candidate
     return parsed
 
 
@@ -767,6 +879,26 @@ def _try_extract(model_name: str, file_bytes: bytes, mime: str, filename: str):
         warnings.append('No usable fields parsed from the model response. The raw response is in `raw_response` for review.')
     elif _missing_required(parsed):
         warnings.append('Some required fields are missing — review before saving.')
+
+    # Incomplete-line safety net: a line that has a product name/quantity but
+    # no rate AND no amount usually means a handwritten or multi-variant row
+    # got split awkwardly (numbers landed on a different line than their
+    # product). Flag it rather than let it look like a complete, verified row.
+    _incomplete = [
+        (i + 1, it.get('product_name') or it.get('product_code') or f'line {i + 1}')
+        for i, it in enumerate(parsed.get('items') or [])
+        if (it.get('product_name') or it.get('product_code'))
+        and it.get('rate') in (None, '')
+        and it.get('amount') in (None, '')
+    ]
+    if _incomplete:
+        names = ', '.join(f'#{n} "{name}"' for n, name in _incomplete[:4])
+        more = f' and {len(_incomplete) - 4} more' if len(_incomplete) > 4 else ''
+        warnings.append(
+            f'Rate/Amount missing on {len(_incomplete)} line(s) ({names}{more}) — '
+            'likely a row the scan could not fully line up (common on handwritten '
+            'multi-size tables). Fill these in by hand before saving.'
+        )
 
     resp = _format_response(parsed, model_name, [attempt], text, warnings)
     return resp, attempt
