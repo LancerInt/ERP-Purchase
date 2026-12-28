@@ -749,10 +749,10 @@ export default function CreateVendorBill() {
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-7">#</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[160px]">Product</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[100px]">Description</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Qty</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 96 }}>Qty</th>
                     <th className="text-right px-1.5 py-1.5 font-medium text-slate-600 w-16">Diff in Qty</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14">UOM</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-20">Rate</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 72 }}>UOM</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 110 }}>Rate</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Disc %</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[120px]">GST (CGST/SGST or IGST)</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14" title="Combined total — computed from the split">Tax %</th>
@@ -826,7 +826,7 @@ export default function CreateVendorBill() {
                         )}
                       </td>
                       <td className="px-1.5 py-0.5"><input type="text" value={line.description} onChange={e => handleLineChange(idx, 'description', e.target.value)} className={inputClass} /></td>
-                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" min="0.01" value={line.quantity} readOnly={!!line.max_quantity} onChange={e => handleLineChange(idx, 'quantity', e.target.value)} className={line.max_quantity ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} title={line.max_quantity ? `Locked to receipt quantity: ${line.max_quantity}` : ''} /></td>
+                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" min="0.01" value={line.quantity} readOnly={!!line.max_quantity} onChange={e => handleLineChange(idx, 'quantity', e.target.value)} className={line.max_quantity ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} style={{ minWidth: 88 }} title={line.max_quantity ? `Locked to receipt quantity: ${line.max_quantity}` : ''} /></td>
                       <td className="px-1.5 py-0.5 text-right">
                         {line.diff_quantity != null ? (
                           <span className={`font-medium ${line.diff_quantity > 0 ? 'text-red-600' : line.diff_quantity < 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
@@ -834,8 +834,8 @@ export default function CreateVendorBill() {
                           </span>
                         ) : <span className="text-slate-400">-</span>}
                       </td>
-                      <td className="px-1.5 py-0.5"><input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} /></td>
-                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.rate} readOnly={line.po_rate !== null && line.po_rate !== undefined} onChange={e => handleLineChange(idx, 'rate', e.target.value)} className={line.po_rate !== null && line.po_rate !== undefined ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} title={line.po_rate !== null && line.po_rate !== undefined ? `Locked to PO price: ${line.po_rate}` : ''} /></td>
+                      <td className="px-1.5 py-0.5"><input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} style={{ minWidth: 64 }} /></td>
+                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.rate} readOnly={line.po_rate !== null && line.po_rate !== undefined} onChange={e => handleLineChange(idx, 'rate', e.target.value)} className={line.po_rate !== null && line.po_rate !== undefined ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} style={{ minWidth: 100 }} title={line.po_rate !== null && line.po_rate !== undefined ? `Locked to PO price: ${line.po_rate}` : ''} /></td>
                       <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.discount_percent} onChange={e => handleLineChange(idx, 'discount_percent', e.target.value)} className={inputClass} /></td>
                       <td className="px-1.5 py-0.5">
                         {/* Manual GST fallback: type CGST+SGST, or IGST. Filling one
