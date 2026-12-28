@@ -4457,7 +4457,7 @@ export default function CreateReceiptAdvice() {
         //   direct → "Use master product" + "Create new" + "Remove line"
         //   po     → "Use PO product" + "Remove line"
         mode={isDirectReceipt ? 'direct' : 'po'}
-        masterProducts={isDirectReceipt ? (productRaw || []) : []}
+        masterProducts={productRaw || []}
         poProducts={!isDirectReceipt ? (poLines || []).map((pl) => ({
           // Read whichever FK is set so Machinery / Service PO lines
           // also appear in the modal dropdown. Display fields come from

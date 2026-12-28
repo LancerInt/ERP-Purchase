@@ -83,12 +83,14 @@ export default function ReceiptMismatchModal({
   const isDirect = mode === 'direct';
   const [choices, setChoices] = useState({});
 
-  // In direct mode the user picks from the Product master. The
-  // `masterProducts` prop is the raw array; we normalise to the same
-  // shape as PO products ({id, name, sku, uom}) so the dropdown render
-  // stays uniform.
+  // The `masterProducts` prop is the raw Product-master array; normalise
+  // it to the same shape as PO products ({id, name, sku, uom}) so the
+  // dropdown render stays uniform. Used in direct mode as the sole
+  // source, and in PO mode as a fallback appended after the PO's own
+  // line items (a PO rarely lists every packing material a vendor might
+  // substitute, e.g. a different pouch size/material than what was
+  // ordered — the user should still be able to pick it from the master).
   const resolvedMasterProducts = useMemo(() => {
-    if (!isDirect) return [];
     if (!Array.isArray(masterProducts)) return [];
     return masterProducts.map((p) => ({
       id: p.id,
@@ -96,7 +98,7 @@ export default function ReceiptMismatchModal({
       sku: p.sku_code || '',
       uom: p.uom || '',
     }));
-  }, [isDirect, masterProducts]);
+  }, [masterProducts]);
 
   const resolvedPoProducts = useMemo(() => {
     if (isDirect) return [];
@@ -104,9 +106,21 @@ export default function ReceiptMismatchModal({
     return mismatches[0]?.all_po_products || [];
   }, [isDirect, poProducts, mismatches]);
 
-  // Source of truth for the "pick" dropdown — PO or master depending on mode.
-  const pickSource = isDirect ? resolvedMasterProducts : resolvedPoProducts;
+  // Source of truth for the "pick" dropdown — PO or master depending on
+  // mode. In PO mode, master products not already on the PO are appended
+  // as a fallback group so a vendor substitution/packing item that isn't
+  // on the PO can still be matched.
+  const pickSource = useMemo(() => {
+    if (isDirect) return resolvedMasterProducts;
+    const poIds = new Set(resolvedPoProducts.map((p) => String(p.id)));
+    const extras = resolvedMasterProducts.filter((p) => !poIds.has(String(p.id)));
+    return [...resolvedPoProducts, ...extras];
+  }, [isDirect, resolvedPoProducts, resolvedMasterProducts]);
   const pickChoice = isDirect ? 'master' : 'po';
+  const poIdSet = useMemo(
+    () => new Set(resolvedPoProducts.map((p) => String(p.id))),
+    [resolvedPoProducts]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -201,7 +215,7 @@ export default function ReceiptMismatchModal({
               <span>
                 {isDirect
                   ? 'No products in master yet. Add one via the Product master page, or remove these lines.'
-                  : 'No PO products to compare against. Select a PO at the top of the form, or remove these lines.'}
+                  : 'No PO or master products to compare against. Add a product via the Product master page, select a PO at the top of the form, or remove these lines.'}
               </span>
             </div>
           )}
@@ -303,17 +317,40 @@ export default function ReceiptMismatchModal({
                         onChange={(e) => setRow(m.idx, { productId: e.target.value })}
                         className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                       >
-                        <option value="">{isDirect ? 'Select master product…' : 'Select PO product…'}</option>
-                        {pickSource.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}{p.sku ? ` · ${p.sku}` : ''}{p.quantity_ordered ? ` — ${p.quantity_ordered} ${p.uom || ''} ordered` : ''}
-                          </option>
-                        ))}
+                        <option value="">{isDirect ? 'Select master product…' : 'Select PO or master product…'}</option>
+                        {isDirect ? (
+                          pickSource.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}{p.sku ? ` · ${p.sku}` : ''}
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            {resolvedPoProducts.length > 0 && (
+                              <optgroup label="On this PO">
+                                {resolvedPoProducts.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}{p.sku ? ` · ${p.sku}` : ''}{p.quantity_ordered ? ` — ${p.quantity_ordered} ${p.uom || ''} ordered` : ''}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {pickSource.filter((p) => !poIdSet.has(String(p.id))).length > 0 && (
+                              <optgroup label="Other master products">
+                                {pickSource.filter((p) => !poIdSet.has(String(p.id))).map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}{p.sku ? ` · ${p.sku}` : ''}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                          </>
+                        )}
                       </CustomSelect>
                       {pickSource.length > 1 && (
                         <details className="mt-1 text-xs">
                           <summary className="cursor-pointer text-slate-500 hover:text-slate-700">
-                            {isDirect ? `All master products (${pickSource.length})` : `All PO products (${pickSource.length})`}
+                            {isDirect ? `All master products (${pickSource.length})` : `All PO + master products (${pickSource.length})`}
                           </summary>
                           <ul className="mt-1 pl-2 space-y-0.5 text-slate-600 max-h-32 overflow-auto">
                             {pickSource.map((p) => (
