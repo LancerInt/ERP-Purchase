@@ -1,0 +1,190 @@
+"""Invoice extraction + Upload Invoice & Auto-fill fixes.
+
+Real case: Shree Kumaran Prints invoice 157 prints Rupees | Paise in separate
+columns (rate "3 | 90", amount "9360 | 00"). The model glued them (390 /
+936000), rate x qty still agreed so nothing caught it, and the SUB TOTAL was
+taken as the invoice amount. Auto-fill also skipped the bill's third line
+because the receipt had no line for it.
+
+Run:
+  python manage.py test purchase.test_receipt_invoice_fixes --verbosity=2
+"""
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase, TestCase
+
+from core.models import Company, Warehouse
+from master.models import Vendor, Product
+from purchase.models import ReceiptAdvice, PackingMaterialLine, ReceiptLine
+from purchase.receipt_gemini_extractor import _parse_plain_text_response
+from purchase.receipt_repair import build_plan, apply_plan
+
+
+def _bill_157(rates, amounts, invoice_amount, grand_total_line='Grand Total: 14437.00'):
+    names = ['Label - Batch No Sticker', 'Labels - EMP Box Wrapper', 'Drum Label - 25/50 Kg']
+    qtys = [1650, 3000, 2400]
+    items = '\n'.join(
+        f"Item {i + 1}:\n  Product: {n}\n  HSN: 48211020\n  Quantity: {q}\n  UOM: Nos\n"
+        f"  Rate: {r}\n  Amount: {a}\n"
+        for i, (n, q, r, a) in enumerate(zip(names, qtys, rates, amounts))
+    )
+    return (
+        "=== HEADER FIELDS ===\n"
+        "Invoice No: 157\nInvoice Date: 12.12.2026\n"
+        f"Invoice Amount: {invoice_amount}\nVendor: Shree Kumaran Prints\n\n"
+        f"=== LINE ITEMS ===\n{items}\n"
+        "=== TOTALS ===\nSub Total: 12235.50\nSGST 9%: 1101.19\nCGST 9%: 1101.19\n"
+        f"Round off: -0.88\n{grand_total_line}\n"
+    )
+
+
+class RupeePaiseScaleTests(SimpleTestCase):
+
+    def test_glued_rupee_paise_columns_are_divided_by_100(self):
+        p = _parse_plain_text_response(_bill_157([47, 70, 390], [77550, 210000, 936000], '12235.50'))
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertEqual([round(i['amount'], 2) for i in p['items']], [775.50, 2100.00, 9360.00])
+
+    def test_subtotal_taken_as_invoice_amount_is_replaced_by_grand_total(self):
+        p = _parse_plain_text_response(_bill_157([47, 70, 390], [77550, 210000, 936000], '12235.50'))
+        self.assertEqual(float(p['invoice_amount']), 14437.00)
+
+    def test_correct_rates_with_subtotal_amount_are_not_deflated(self):
+        # Without the grand-total fix the "tax-inclusive" step would shrink
+        # these by 18% because the lines sum to the (wrong) invoice amount.
+        p = _parse_plain_text_response(_bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '12235.50'))
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertEqual(float(p['invoice_amount']), 14437.00)
+
+    def test_correct_bill_is_left_alone(self):
+        p = _parse_plain_text_response(_bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '14437.00'))
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertEqual(float(p['invoice_amount']), 14437.00)
+
+    def test_glued_without_printed_grand_total_falls_back_to_computed(self):
+        p = _parse_plain_text_response(
+            _bill_157([47, 70, 390], [77550, 210000, 936000], '12235.50', grand_total_line=''))
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertAlmostEqual(float(p['invoice_amount']), 14437.89, places=2)
+
+    def test_subtotal_without_line_gst_uses_labelled_grand_total(self):
+        # Live case: the model put no GST on the lines and gave the SUB TOTAL
+        # as the invoice amount; only the printed GRAND TOTAL is right.
+        text = _bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '12235.50').replace(
+            'SGST 9%: 1101.19\nCGST 9%: 1101.19\n', '')
+        p = _parse_plain_text_response(text)
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertEqual(float(p['invoice_amount']), 14437.00)
+
+    def test_exempt_bill_where_subtotal_is_the_total_is_unchanged(self):
+        text = _bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '12235.50').replace(
+            'SGST 9%: 1101.19\nCGST 9%: 1101.19\nRound off: -0.88\nGrand Total: 14437.00\n',
+            'Grand Total: 12235.50\n')
+        p = _parse_plain_text_response(text)
+        self.assertEqual(float(p['invoice_amount']), 12235.50)
+
+    def test_amount_read_as_paise_fragment_keeps_the_printed_rate(self):
+        # Live case: "775 | 50" came back as amount 50, so amount/qty gave
+        # rate 0.0303. Only rate 0.47 makes the lines add up to the subtotal.
+        p = _parse_plain_text_response(_bill_157([0.47, 0.70, 3.90], [50, 2100, 9360], '14437.00'))
+        self.assertEqual(round(p['items'][0]['rate'], 4), 0.47)
+        self.assertEqual(round(p['items'][0]['amount'], 2), 775.50)
+
+    def test_glued_rate_with_paise_fragment_amount(self):
+        p = _parse_plain_text_response(_bill_157([47, 0.70, 3.90], [50, 2100, 9360], '14437.00'))
+        self.assertEqual(round(p['items'][0]['rate'], 4), 0.47)
+        self.assertEqual(round(p['items'][0]['amount'], 2), 775.50)
+
+    def test_qtek_single_line_bill_unchanged(self):
+        text = (
+            "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"
+            "Vendor: Qtek Labels Private Limited\n\n=== LINE ITEMS ===\nItem 1:\n"
+            "  Product: Labels\n  Quantity: 10000\n  UOM: Nos\n  Rate: 2.40\n"
+            "  CGST: 9\n  SGST: 9\n  Amount: 24000\n\n=== TOTALS ===\nTotal: 28320.00\n"
+        )
+        p = _parse_plain_text_response(text)
+        self.assertEqual(round(p['items'][0]['rate'], 4), 2.40)
+        self.assertEqual(round(p['items'][0]['amount'], 2), 24000.00)
+        self.assertEqual(float(p['invoice_amount']), 28320.00)
+
+
+class RepairAddsMissingLinesTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_superuser('repair_tester', 'r@t.com', 'Test@12345')
+        cls.co = Company.objects.create(legal_name='SSB', company_code='SSB')
+        cls.wh = Warehouse.objects.create(name='TVP', warehouse_code='TVP', company=cls.co,
+                                          warehouse_type='FACTORY')
+        cls.vendor = Vendor.objects.create(vendor_name='Shree Kumaran Prints', vendor_code='SKP',
+                                           company=cls.co)
+        mk = lambda name, sku: Product.objects.create(
+            product_name=name, sku_code=sku, product_type='GOODS', goods_sub_type='PACKING_MATERIAL')
+        cls.box = mk('Label Empower L Box', 'PM-BOX')
+        cls.drum = mk('Label Empower G Drum - 25/50 Kg', 'PM-DRUM')
+        cls.sticker = mk('Label Batch No Sticker', 'PM-STK')
+
+        cls.ra = ReceiptAdvice.objects.create(vendor=cls.vendor, warehouse=cls.wh, created_by=cls.user)
+        PackingMaterialLine.objects.create(receipt=cls.ra, packaging_sku=cls.box,
+                                           quantity=Decimal('3000'), uom='NOS')
+        PackingMaterialLine.objects.create(receipt=cls.ra, packaging_sku=cls.drum,
+                                           quantity=Decimal('2400'), uom='NOS')
+
+    def _extraction(self):
+        return {
+            'invoice_no': '157', 'invoice_date': '2026-12-12', 'invoice_amount': 14437.0,
+            'items': [
+                {'product_name': 'Label - Batch No Sticker', 'hsn': '48211020', 'quantity': 1650,
+                 'uom': 'Nos', 'rate': 0.47, 'amount': 775.5, 'cgst': 9, 'sgst': 9},
+                {'product_name': 'Labels - EMP Box Wrapper', 'hsn': '48211020', 'quantity': 3000,
+                 'uom': 'Nos', 'rate': 0.70, 'amount': 2100, 'cgst': 9, 'sgst': 9},
+                {'product_name': 'Drum Label - 25/50 Kg', 'hsn': '48211020', 'quantity': 2400,
+                 'uom': 'Nos', 'rate': 3.90, 'amount': 9360, 'cgst': 9, 'sgst': 9},
+            ],
+        }
+
+    def test_plan_offers_unmatched_item_as_addition_with_master_product(self):
+        plan = build_plan(self.ra, self._extraction())
+        self.assertEqual(len(plan['additions']), 1)
+        add = plan['additions'][0]
+        self.assertEqual(add['product_id'], str(self.sticker.id))
+        self.assertEqual(add['kind'], 'packing')
+        self.assertEqual(Decimal(str(add['qty'])), Decimal('1650'))
+        self.assertEqual(plan['unmatched'], [])
+
+    def test_apply_with_key_creates_the_packing_line(self):
+        data = self._extraction()
+        key = build_plan(self.ra, data)['additions'][0]['key']
+        apply_plan(self.ra, data, self.user, add_keys=[key])
+        line = PackingMaterialLine.objects.get(receipt=self.ra, packaging_sku=self.sticker)
+        self.assertEqual(line.quantity, Decimal('1650'))
+        self.assertEqual(line.rate, Decimal('0.47'))
+        self.assertEqual(line.uom, 'NOS')
+        self.assertEqual(line.hsn_code, '48211020')
+        self.assertEqual(line.gst_percentage, Decimal('18'))
+        self.assertEqual(self.ra.packing_materials.count(), 3)
+
+    def test_apply_without_key_adds_nothing(self):
+        apply_plan(self.ra, self._extraction(), self.user, add_keys=[])
+        self.assertEqual(self.ra.packing_materials.count(), 2)
+
+    def test_item_with_no_master_product_stays_unmatched(self):
+        data = self._extraction()
+        data['items'][0]['product_name'] = 'Completely Unknown Widget XYZ'
+        plan = build_plan(self.ra, data)
+        self.assertEqual(plan['additions'], [])
+        self.assertEqual(len(plan['unmatched']), 1)
+        self.assertIn('closest', plan['unmatched'][0])
+
+    def test_goods_product_is_added_as_receipt_line(self):
+        rm = Product.objects.create(product_name='Neem Seed', sku_code='RM-NEEM',
+                                    product_type='GOODS', goods_sub_type='RAW_MATERIAL')
+        data = self._extraction()
+        data['items'][0].update(product_name='Neem Seed', uom='Kg', quantity=500, rate=42)
+        key = build_plan(self.ra, data)['additions'][0]['key']
+        apply_plan(self.ra, data, self.user, add_keys=[key])
+        line = ReceiptLine.objects.get(receipt=self.ra, product=rm)
+        self.assertEqual(line.quantity_received, Decimal('500'))
+        self.assertEqual(line.uom, 'KG')
+        self.assertEqual(line.line_no, 1)

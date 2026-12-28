@@ -4586,7 +4586,12 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         except (TypeError, ValueError):
             return Response({'error': 'Missing/invalid extraction payload.'},
                             status=status.HTTP_400_BAD_REQUEST)
-        plan = apply_plan(receipt, data, request.user)
+        try:
+            add_keys = _json.loads(request.data.get('add_lines') or '[]')
+        except (TypeError, ValueError):
+            add_keys = []
+        plan = apply_plan(receipt, data, request.user,
+                          add_keys=add_keys if isinstance(add_keys, list) else [])
         if files:
             try:
                 pdf_bytes, _pages = merge_files_to_pdf(files)

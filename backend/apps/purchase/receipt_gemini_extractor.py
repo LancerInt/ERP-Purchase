@@ -486,6 +486,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             if not str(it.get('hsn') or '').strip():
                 it['hsn'] = _invoice_hsn
 
+    mismatched = []
     for it in parsed['items']:
         # HSN ↔ SKU cross-fill: some invoices print only an HSN that Gemini
         # labels SKU (or vice versa). A pure 4–8 digit product_code is an HSN.
@@ -499,9 +500,9 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             it['product_code'] = hsn
 
         # Rate sanity: when Rupees|Paise columns or tax columns confuse the
-        # model, the per-unit rate comes back 0/blank or wildly off. qty and
-        # amount are read reliably, so rate = amount ÷ qty is authoritative
-        # whenever rate is missing or rate×qty disagrees with amount by >2%.
+        # model, rate or amount comes back 0/blank or wildly off. Lines where
+        # rate×qty disagrees with amount by >2% are resolved together below,
+        # against the invoice totals.
         try:
             q = float(it.get('quantity')) if it.get('quantity') not in (None, '') else None
             amt = float(it.get('amount')) if it.get('amount') not in (None, '') else None
@@ -509,13 +510,14 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         except (TypeError, ValueError):
             q = amt = rt = None
         if q and amt and q > 0:
-            implied = amt / q
             if not rt or abs(rt * q - amt) / amt > 0.02:
-                it['rate'] = round(implied, 4)
+                mismatched.append((it, q, amt, rt))
         elif q and rt and q > 0 and amt is None:
             # Amount missing but rate and quantity are present — fill the
             # gap the other way round so downstream totals still work.
             it['amount'] = round(rt * q, 2)
+
+    _reconcile_rate_vs_amount(parsed['items'], mismatched, parsed, text)
 
     # Invoice-No guard: e-invoices carry an E-Way Bill No (usually 12 digits)
     # that the model sometimes returns as the invoice number instead. Two
@@ -632,6 +634,8 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         except (TypeError, ValueError):
             return 0.0
 
+    _fix_rupee_paise_and_subtotal(parsed, text, _line_gst_pct)
+
     try:
         _inv_amt = float(parsed.get('invoice_amount'))
     except (TypeError, ValueError):
@@ -717,6 +721,157 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
                 break
             parsed['vendor_name'] = candidate
     return parsed
+
+
+_GRAND_TOTAL_RE = (r'grand\s*total|g\.\s*total|net\s*(amount|payable)|amount\s*payable|'
+                   r'total\s*amount\s*after\s*tax|total\s*invoice\s*value|balance\s*due')
+
+
+def _printed_totals(text: str) -> Tuple[List[float], List[float]]:
+    """Numbers on total-ish lines of the model's text: (all, grand-total-labelled)."""
+    printed, grand = [], []
+    for ln in text.splitlines():
+        if re.search(r'total|payable|chargeable|invoice\s*(amount|value)', ln, re.IGNORECASE):
+            for n in re.findall(r'\d[\d,]*\.?\d*', ln):
+                v = _coerce_number(n.replace(',', ''))
+                if v:
+                    printed.append(float(v))
+                    if re.search(_GRAND_TOTAL_RE, ln, re.IGNORECASE):
+                        grand.append(float(v))
+    return printed, grand
+
+
+def _reconcile_rate_vs_amount(items, mismatched, parsed, text) -> None:
+    """Resolve lines where rate×qty ≠ amount.
+
+    Either value can be the misread one (rate "3 | 90" → 390, amount
+    "775 | 50" → 50). Try each line's printed rate, rate÷100 and amount÷qty,
+    keep the combination whose total matches the invoice (subtotal, or a
+    total less 0–28% GST). Nothing convincing → the old rule (amount wins).
+    """
+    if not mismatched:
+        return
+    from itertools import product as _combos
+
+    def num(v):
+        try:
+            return float(v) if v not in (None, '') else None
+        except (TypeError, ValueError):
+            return None
+
+    def fallback():
+        for it, q, amt, _rt in mismatched:
+            it['rate'] = round(amt / q, 4)
+
+    printed, _grand = _printed_totals(text)
+    inv = num(parsed.get('invoice_amount'))
+    refs = ([inv] if inv else []) + printed
+    if not refs or len(mismatched) > 5:
+        return fallback()
+    targets = [r / (1 + g) for r in refs for g in (0, 0.05, 0.12, 0.18, 0.28)]
+
+    ids = {id(m[0]) for m in mismatched}
+    base = 0.0
+    for it in items:
+        if id(it) in ids:
+            continue
+        a = num(it.get('amount'))
+        if a is None:
+            q, r = num(it.get('quantity')), num(it.get('rate'))
+            a = q * r if (q is not None and r is not None) else 0.0
+        base += a
+
+    options = []
+    for _it, q, amt, rt in mismatched:
+        opts = [amt / q]
+        if rt:
+            opts += [rt, rt / 100]
+        options.append(opts)
+
+    best = None
+    for combo in _combos(*options):
+        s = base + sum(q * c for (_it, q, _a, _r), c in zip(mismatched, combo))
+        err = min(abs(s - t) / t for t in targets if t > 0)
+        if best is None or err < best[0]:
+            best = (err, combo)
+    if best is None or best[0] > 0.005:
+        return fallback()
+    for (it, q, _a, _r), c in zip(mismatched, best[1]):
+        it['rate'] = round(c, 4)
+        it['amount'] = round(q * c, 2)
+
+
+def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) -> None:
+    """Two total-level corrections the per-line rate check can't make.
+
+    1. Rupees | Paise columns glued by the model ("3 | 90" → 390, "9360 | 00"
+       → 936000): rate and amount are both 100x and still agree with each
+       other. Detected when the lines only fit the invoice total after ÷100.
+    2. SUB TOTAL taken as the invoice amount: lines sum to it exactly while
+       GST applies. Replaced with the printed total matching lines + GST (or
+       the computed one after a ÷100 fix). Must run before the tax-inclusive
+       step, which would otherwise shrink every line by its GST.
+    """
+    items = parsed.get('items') or []
+    if not items:
+        return
+
+    def num(v):
+        try:
+            return float(v) if v not in (None, '') else None
+        except (TypeError, ValueError):
+            return None
+
+    def line_amt(it):
+        a = num(it.get('amount'))
+        if a is None:
+            q, r = num(it.get('quantity')), num(it.get('rate'))
+            a = q * r if (q is not None and r is not None) else None
+        return a
+
+    amounts = [line_amt(it) for it in items]
+    if any(a is None for a in amounts):
+        return
+    total = sum(amounts)
+    if total <= 0:
+        return
+
+    printed, grand = _printed_totals(text)
+    inv = num(parsed.get('invoice_amount'))
+    refs = [inv] if inv else printed
+
+    # Base lines sit between total/1.30 (up to 28% GST + charges) and total.
+    def fits(x):
+        return any(t / 1.30 <= x <= t * 1.02 for t in refs)
+
+    scaled = False
+    if refs and not fits(total) and fits(total / 100):
+        for it in items:
+            for k in ('rate', 'amount'):
+                v = num(it.get(k))
+                if v is not None:
+                    it[k] = round(v / 100, 4)
+        total /= 100
+        scaled = True
+
+    if not inv or abs(inv - total) > max(1.0, total * 0.01):
+        return
+    if any(gst_pct(it) for it in items):
+        expected = sum((line_amt(it) or 0) * (1 + gst_pct(it) / 100.0) for it in items)
+        near = [t for t in printed
+                if abs(t - expected) <= max(1.5, expected * 0.01)
+                and abs(t - total) > max(1.0, total * 0.01)]
+        if near:
+            parsed['invoice_amount'] = min(near, key=lambda t: abs(t - expected))
+            return
+        if scaled:
+            parsed['invoice_amount'] = round(expected, 2)
+            return
+    # No usable line GST: trust a printed grand total that sits above the
+    # subtotal by a plausible tax margin.
+    above = [t for t in grand if total * 1.001 < t <= total * 1.30]
+    if above:
+        parsed['invoice_amount'] = max(above)
 
 
 def _is_usable(parsed: Dict[str, Any]) -> bool:

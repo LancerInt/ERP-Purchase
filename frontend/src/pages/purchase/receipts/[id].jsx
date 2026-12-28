@@ -161,6 +161,9 @@ export default function ReceiptAdviceDetail() {
   const repairInputRef = useRef(null);
   const [repairBusy, setRepairBusy] = useState(false);
   const [repairPreview, setRepairPreview] = useState(null); // {extraction, plan, files}
+  // Keys of bill items (missing on the receipt) the operator wants added.
+  const [repairAdd, setRepairAdd] = useState([]);
+  const toggleRepairAdd = (k) => setRepairAdd(prev => (prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]));
 
   const handleRepairFiles = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -176,6 +179,7 @@ export default function ReceiptAdviceDetail() {
         { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       toast.dismiss(t);
       setRepairPreview({ ...res.data, files });
+      setRepairAdd((res.data?.plan?.additions || []).map(a => a.key));
     } catch (err) {
       toast.dismiss(t);
       toast.error(err.response?.data?.error || 'Could not read the invoice.');
@@ -193,6 +197,7 @@ export default function ReceiptAdviceDetail() {
       repairPreview.files.forEach(f => fd.append('file', f));
       fd.append('mode', 'apply');
       fd.append('extraction', JSON.stringify(repairPreview.extraction));
+      fd.append('add_lines', JSON.stringify(repairAdd));
       await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
         { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       toast.dismiss(t);
@@ -280,6 +285,39 @@ export default function ReceiptAdviceDetail() {
   const handleRemoveLine = (i) => setEditLines(prev => prev.filter((_, idx) => idx !== i));
 
   const handleAddPacking = () => setEditPackingLines(prev => [...prev, { ...emptyPackingLine }]);
+
+  // Changing Material Type in edit MOVES the lines into the matching section
+  // (new rows; the old ones are dropped from the payload and deleted on save).
+  const SHARED_LINE_FIELDS = ['po_line', 'net_quantity', 'uom', 'batch_no', 'godown_location', 'remarks',
+    'length', 'breadth', 'width', 'weight', 'rate', 'hsn_code', 'gst_percentage',
+    'cgst_percentage', 'sgst_percentage', 'igst_percentage'];
+  const copyShared = (from) => {
+    const o = {};
+    SHARED_LINE_FIELDS.forEach(f => { if (from[f] != null) o[f] = from[f]; });
+    return o;
+  };
+  const changeEditMaterialType = (t) => {
+    setEditMaterialType(t);
+    if (!t) return;
+    if (t === 'PACKING_MATERIAL') {
+      const movable = editLines.filter(l => l.product && !l.service_catalogue && !l.machinery);
+      if (!movable.length) return;
+      setEditPackingLines(prev => [...prev, ...movable.map(l => ({
+        ...emptyPackingLine, ...copyShared(l), packaging_sku: l.product, quantity: l.quantity_received,
+      }))]);
+      setEditLines(prev => prev.filter(l => !movable.includes(l)));
+      toast(`Moved ${movable.length} line(s) to Packing Materials. Save to keep the change.`);
+    } else {
+      const movable = editPackingLines.filter(p => p.packaging_sku);
+      if (!movable.length) return;
+      const base = editLines.reduce((m, l) => Math.max(m, l.line_no || 0), 0);
+      setEditLines(prev => [...prev, ...movable.map((p, i) => ({
+        ...emptyReceiptLine, ...copyShared(p), line_no: base + i + 1, product: p.packaging_sku, quantity_received: p.quantity,
+      }))]);
+      setEditPackingLines(prev => prev.filter(p => !movable.includes(p)));
+      toast(`Moved ${movable.length} packing line(s) to Receipt Line Items. Save to keep the change.`);
+    }
+  };
   const handleRemovePacking = (i) => setEditPackingLines(prev => prev.filter((_, idx) => idx !== i));
 
   const handleAddWeighment = () => setEditWeighmentDetails(prev => [...prev, { ...emptyWeighmentDetail }]);
@@ -926,7 +964,7 @@ export default function ReceiptAdviceDetail() {
               <span style={{ fontSize: 11 }} className="font-semibold text-slate-500 uppercase tracking-wider">Material Type</span>
               <select
                 value={materialType}
-                onChange={(e) => setEditMaterialType(e.target.value)}
+                onChange={(e) => changeEditMaterialType(e.target.value)}
                 className="px-2 py-1 text-sm rounded border border-slate-300 bg-white"
               >
                 <option value="">Select…</option>
@@ -934,7 +972,7 @@ export default function ReceiptAdviceDetail() {
               </select>
               {hiddenRowCount > 0 && (
                 <span className="text-xs text-amber-700">
-                  {hiddenRowCount} line(s) of another type are hidden and kept as-is.
+                  {hiddenRowCount} service/machinery line(s) are hidden and kept as-is.
                 </span>
               )}
             </div>
@@ -1831,17 +1869,40 @@ export default function ReceiptAdviceDetail() {
                   ))}
                 </div>
               )}
+              {(repairPreview.plan?.additions || []).length > 0 && (
+                <div className="rounded border border-emerald-200 bg-emerald-50 p-2">
+                  <p className="font-semibold text-emerald-800 mb-1">On the invoice but missing from this receipt — add as new line</p>
+                  <p className="text-[11px] text-emerald-700 mb-1.5">Untick anything that did not physically arrive. Linked bills are not changed for added lines.</p>
+                  {repairPreview.plan.additions.map((a) => (
+                    <label key={a.key} className="flex items-start gap-2 py-1 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5" checked={repairAdd.includes(a.key)} onChange={() => toggleRepairAdd(a.key)} />
+                      <span className="text-emerald-900">
+                        <span className="font-medium">{a.name}</span>
+                        {' → '}{a.product_name}
+                        <span className="text-emerald-700"> ({a.kind === 'packing' ? 'Packing' : 'Line item'})</span>
+                        <span className="block text-[11px] text-emerald-700">
+                          qty {a.qty} {a.uom}{a.rate != null ? ` @ ${a.rate}` : ''}{a.gst ? ` · GST ${a.gst}%` : ''}{a.hsn ? ` · HSN ${a.hsn}` : ''}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
               {(repairPreview.plan?.unmatched || []).length > 0 && (
                 <div className="rounded border border-amber-200 bg-amber-50 p-2">
-                  <p className="font-semibold text-amber-800 mb-1">Not matched (left untouched)</p>
+                  <p className="font-semibold text-amber-800 mb-1">Not matched (no product in master — add it in Masters first)</p>
                   {repairPreview.plan.unmatched.map((u, i) => (
-                    <p key={i} className="text-amber-700">• {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}</p>
+                    <p key={i} className="text-amber-700">
+                      • {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}
+                      {u.closest ? <span className="block text-[11px] text-amber-600 pl-3">Closest in master: "{u.closest}" ({Math.round((u.closest_score || 0) * 100)}% match, need 60%)</span> : null}
+                    </p>
                   ))}
                 </div>
               )}
               {Object.keys(repairPreview.plan?.header || {}).length === 0
                 && (repairPreview.plan?.lines || []).length === 0
-                && (repairPreview.plan?.bills || []).length === 0 && (
+                && (repairPreview.plan?.bills || []).length === 0
+                && (repairPreview.plan?.additions || []).length === 0 && (
                 <p className="text-slate-500 text-center py-4">The invoice matches what is already on this receipt — nothing to change.</p>
               )}
             </div>
@@ -1855,6 +1916,7 @@ export default function ReceiptAdviceDetail() {
                   Object.keys(repairPreview.plan?.header || {}).length === 0
                   && (repairPreview.plan?.lines || []).length === 0
                   && (repairPreview.plan?.bills || []).length === 0
+                  && repairAdd.length === 0
                 )}
                 className="px-3 py-1.5 text-xs font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50">
                 {repairBusy ? 'Applying…' : 'Confirm & Update'}
