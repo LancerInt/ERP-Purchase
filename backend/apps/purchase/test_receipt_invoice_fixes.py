@@ -177,6 +177,35 @@ class RepairAddsMissingLinesTests(TestCase):
         self.assertEqual(len(plan['unmatched']), 1)
         self.assertIn('closest', plan['unmatched'][0])
 
+    def test_endpoint_preview_then_apply_end_to_end(self):
+        """The real HTTP path: upload an image → preview → apply (AI stubbed)."""
+        import io, json
+        from unittest import mock
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from rest_framework.test import APIClient
+        from purchase.models import PurchaseAttachment
+
+        buf = io.BytesIO()
+        Image.new('RGB', (200, 280), 'white').save(buf, format='JPEG')
+        img = lambda: SimpleUploadedFile('bill157.jpg', buf.getvalue(), content_type='image/jpeg')
+        c = APIClient()
+        c.force_authenticate(self.user)
+        url = f'/api/purchase/receipts/{self.ra.id}/repair-invoice/'
+        stub = dict(self._extraction(), extraction_status='success', vendor_name='Shree Kumaran Prints')
+        with mock.patch('purchase.receipt_gemini_extractor.extract_receipt', return_value=stub):
+            r = c.post(url, {'mode': 'preview', 'file': img()}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        keys = [a['key'] for a in r.data['plan']['additions']]
+        self.assertEqual(len(keys), 1)
+
+        r = c.post(url, {'mode': 'apply', 'file': img(),
+                         'extraction': json.dumps(r.data['extraction']),
+                         'add_lines': json.dumps(keys)}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        self.assertEqual(self.ra.packing_materials.count(), 3)
+        self.assertTrue(PurchaseAttachment.objects.filter(module='RECEIPT', record_id=self.ra.id).exists())
+
     def test_goods_product_is_added_as_receipt_line(self):
         rm = Product.objects.create(product_name='Neem Seed', sku_code='RM-NEEM',
                                     product_type='GOODS', goods_sub_type='RAW_MATERIAL')
