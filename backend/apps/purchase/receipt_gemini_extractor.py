@@ -158,6 +158,11 @@ RULES:
 - Invoice No is the bill's own number (often contains / or letters, e.g. AC/26-27/3819). NEVER output the E-Way Bill No, IRN, Ack No or Order/PO No as the Invoice No.
 - Columns split into Rupees | Paise boxes (e.g. Rate printed as `0 | 47`) are ONE number: 0.47. Join them.
 - Rate is the per-unit price column. NEVER put a tax amount, taxable value or line total into Rate.
+  Rate is always a SMALL number (price of ONE unit); Amount/Total is the LARGE
+  number (Rate × Quantity). Example: Quantity 5000, Rate 114.09, Amount
+  5,70,450 — output `Rate: 114.09`, NOT `Rate: 570450`. If you are not
+  certain which column is the per-unit price, divide the line's Amount by
+  its Quantity yourself and output that as Rate.
 - Return ONLY the formatted text above.
 """
 
@@ -447,54 +452,90 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             implied = amt / q
             if not rt or abs(rt * q - amt) / amt > 0.02:
                 it['rate'] = round(implied, 4)
+        elif q and rt and q > 0 and amt is None:
+            # Amount missing but rate and quantity are present — fill the
+            # gap the other way round so downstream totals still work.
+            it['amount'] = round(rt * q, 2)
 
-    # Invoice-No guard: e-invoices carry an E-Way Bill No (12 digits) that the
-    # model sometimes returns as the invoice number. The real invoice number
-    # usually contains letters or '/'. Re-read it from the "Invoice No" label.
+    # Invoice-No guard: e-invoices carry an E-Way Bill No (usually 12 digits)
+    # that the model sometimes returns as the invoice number instead. Two
+    # checks, from most to least reliable:
+    #  1. The extracted invoice_no is IDENTICAL to a number explicitly
+    #     labelled "E-Way Bill No" elsewhere on the document — the strongest
+    #     possible signal, independent of digit count.
+    #  2. The old heuristic: invoice_no is a 10-14 digit number and the
+    #     document mentions "e-way" anywhere (covers layouts where the E-Way
+    #     Bill No isn't labelled plainly enough for check 1 to match).
+    # Either way, re-read the real invoice number from its own "Invoice No"
+    # label; if that also comes back empty/identical, blank it out rather
+    # than keep a confirmed-wrong value — the operator fills it in by hand.
     inv_no = str(parsed.get('invoice_no') or '').strip()
-    if re.fullmatch(r'\d{12}', inv_no) and re.search(r'e[-\s]?way', text, re.IGNORECASE):
-        m = re.search(r'Invoice\s*No\.?\s*:?\s*([A-Za-z0-9][A-Za-z0-9/\-]{2,24})',
-                      text, re.IGNORECASE)
-        if m and m.group(1).strip().lower() not in (inv_no, 'e'):
-            parsed['invoice_no'] = m.group(1).strip()
+    eway_match = re.search(r'e[-\s]?way\s*bill\s*no\.?\s*:?\s*(\d{6,14})', text, re.IGNORECASE)
+    eway_no = eway_match.group(1) if eway_match else None
+    is_eway_mixup = (
+        (eway_no is not None and inv_no.replace(' ', '') == eway_no)
+        or (re.fullmatch(r'\d{10,14}', inv_no) and re.search(r'e[-\s]?way', text, re.IGNORECASE))
+    )
+    if inv_no and is_eway_mixup:
+        # The document can mention "Invoice No" more than once (the header
+        # field Gemini got wrong, then again in the printed body text) — walk
+        # every match and take the first one that isn't just the same wrong
+        # number repeated.
+        candidate = ''
+        for m in re.finditer(r'Invoice\s*No\.?\s*:?\s*([A-Za-z0-9][A-Za-z0-9/\-]{2,24})',
+                              text, re.IGNORECASE):
+            cand = m.group(1).strip()
+            if cand and cand.lower() not in (inv_no.lower(), 'e') and cand != eway_no:
+                candidate = cand
+                break
+        parsed['invoice_no'] = candidate
 
-    # Invoice amount fallback when Gemini didn't fill it (no "Invoice Amount"
-    # label; the figure sits in the totals block).
+    # Grand Total correction: Gemini sometimes maps the "Invoice Amount"
+    # header field to the FIRST total-looking line it sees (often SUB TOTAL,
+    # before GST/round-off are added) rather than the actual final payable
+    # figure, however that invoice happens to label it (Grand Total, Total,
+    # G.Total, Net Payable, Amount Chargeable, …). The real grand total is
+    # always the LARGEST number on any line mentioning
+    # total/payable/chargeable/net amount — always cross-check against that
+    # and prefer it whenever it's bigger than what was parsed.
+    _totals_scan = []
+    for ln in text.splitlines():
+        if re.search(r'total|payable|chargeable|net\s*amount', ln, re.IGNORECASE):
+            for num in re.findall(r'\d[\d,]*\.?\d*', ln):
+                v = _coerce_number(num.replace(',', ''))
+                if v is not None:
+                    _totals_scan.append(v)
+    if _totals_scan:
+        _scanned_max = max(_totals_scan)
+        try:
+            _cur_amt = float(parsed.get('invoice_amount'))
+        except (TypeError, ValueError):
+            _cur_amt = None
+        if _cur_amt is None or _scanned_max > _cur_amt + 0.01:
+            parsed['invoice_amount'] = _scanned_max
+
+    # Invoice amount last resort when still empty (no total/payable line on
+    # the document at all): reconstruct from the lines (amount or qty×rate,
+    # plus each line's GST) — e.g. 24,000 + 9% + 9% = 28,320.
     if parsed.get('invoice_amount') in (None, ''):
-        # 1. Prefer the PRINTED grand total — the exact figure on the bill,
-        #    including any round-off. The grand total is the largest number on
-        #    any line mentioning total / payable / chargeable (ignores SUB TOTAL
-        #    and the paise column, which are smaller).
-        totals = []
-        for ln in text.splitlines():
-            if re.search(r'total|payable|chargeable', ln, re.IGNORECASE):
-                for num in re.findall(r'\d[\d,]*\.?\d*', ln):
-                    v = _coerce_number(num.replace(',', ''))
-                    if v is not None:
-                        totals.append(v)
-        if totals:
-            parsed['invoice_amount'] = max(totals)
-        else:
-            # 2. Last resort: reconstruct from the lines (amount or qty×rate,
-            #    plus each line's GST) — e.g. 24,000 + 9% + 9% = 28,320.
-            total = 0.0
-            found = False
-            for it in parsed['items']:
-                amt = it.get('amount')
-                if amt in (None, ''):
-                    q, r = it.get('quantity'), it.get('rate')
-                    amt = (q * r) if (q is not None and r is not None) else None
-                if amt in (None, ''):
-                    continue
-                found = True
-                gst_pct = it.get('igst')
-                if gst_pct in (None, ''):
-                    gst_pct = (it.get('cgst') or 0) + (it.get('sgst') or 0)
-                if not gst_pct:
-                    gst_pct = it.get('tax') or 0
-                total += float(amt) * (1 + float(gst_pct) / 100.0)
-            if found and total > 0:
-                parsed['invoice_amount'] = round(total, 2)
+        total = 0.0
+        found = False
+        for it in parsed['items']:
+            amt = it.get('amount')
+            if amt in (None, ''):
+                q, r = it.get('quantity'), it.get('rate')
+                amt = (q * r) if (q is not None and r is not None) else None
+            if amt in (None, ''):
+                continue
+            found = True
+            gst_pct = it.get('igst')
+            if gst_pct in (None, ''):
+                gst_pct = (it.get('cgst') or 0) + (it.get('sgst') or 0)
+            if not gst_pct:
+                gst_pct = it.get('tax') or 0
+            total += float(amt) * (1 + float(gst_pct) / 100.0)
+        if found and total > 0:
+            parsed['invoice_amount'] = round(total, 2)
 
     # Tax-INCLUSIVE amount correction. On some invoices (e.g. a "Total" column
     # per line) the line amount already contains GST — detected when the line

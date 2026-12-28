@@ -2613,7 +2613,24 @@ export default function CreateReceiptAdvice() {
         // subform instead of Receipt Line Items. See partition below.
         category: pl.pr_line_category || '',
       })).filter(p => p.id);
-      const masterAsHaystack = (productRaw || []).map((p) => ({
+      // Restrict the scan's product-matching pool to the chosen Material
+      // Type so an item that's actually packing material (e.g. "Label
+      // Empower 20kg Bucket") can never fuzzy-match a finished-good product
+      // of a similar name — it's simply not in the pool to begin with. Falls
+      // back to the vendor's own registered type (master) when no Material
+      // Type is picked yet, and to the full, unrestricted master only when
+      // neither gives a usable filter (so existing behaviour never breaks).
+      const vendorTypesRaw = selectedVendorRow?.vendor_type;
+      const vendorTypes = Array.isArray(vendorTypesRaw)
+        ? vendorTypesRaw
+        : (typeof vendorTypesRaw === 'string' && vendorTypesRaw ? [vendorTypesRaw] : []);
+      const vendorMaterialTypes = vendorTypes
+        .map(t => (t || '').toString().trim().toUpperCase())
+        .filter(t => MATERIAL_TYPE_VALUES.has(t));
+      const effectiveMaterialType = materialType
+        || (vendorMaterialTypes.length === 1 ? vendorMaterialTypes[0] : '');
+
+      const masterAsHaystackAll = (productRaw || []).map((p) => ({
         id: p.id, name: p.product_name || '', sku: p.sku_code || '', po_line_id: '', uom: '', quantity_ordered: 0,
         // In Direct Receipt mode there's no PR line to inherit from,
         // so we fall back to the product master's goods_sub_type. A
@@ -2622,10 +2639,20 @@ export default function CreateReceiptAdvice() {
         // pre-fills its Category dropdown for the same product.
         category: p.goods_sub_type || '',
       }));
-      // PO mode: only PO products. Direct mode: full master. No more
-      // silent fallback to master in PO mode — if a PO has no lines
-      // the modal will surface the "No PO products to compare against"
-      // warning instead of leaking the master into the dropdown.
+      const masterAsHaystackFiltered = effectiveMaterialType
+        ? masterAsHaystackAll.filter(p => p.category === effectiveMaterialType)
+        : masterAsHaystackAll;
+      // Never filter down to an empty pool — fall back to the full master
+      // so a blank/mis-tagged goods_sub_type on some products never blocks
+      // matching entirely.
+      const masterAsHaystack = masterAsHaystackFiltered.length > 0
+        ? masterAsHaystackFiltered
+        : masterAsHaystackAll;
+      // PO mode: only PO products. Direct mode: full master (narrowed by
+      // Material Type / vendor type above). No more silent fallback to
+      // master in PO mode — if a PO has no lines the modal will surface the
+      // "No PO products to compare against" warning instead of leaking the
+      // master into the dropdown.
       const haystack = isDirectReceipt ? masterAsHaystack : poProducts;
 
       const queue = [];
