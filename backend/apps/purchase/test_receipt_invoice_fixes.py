@@ -84,6 +84,18 @@ class RupeePaiseScaleTests(SimpleTestCase):
         p = _parse_plain_text_response(text)
         self.assertEqual(float(p['invoice_amount']), 12235.50)
 
+    def test_amount_read_as_paise_fragment_keeps_the_printed_rate(self):
+        # Live case: "775 | 50" came back as amount 50, so amount/qty gave
+        # rate 0.0303. Only rate 0.47 makes the lines add up to the subtotal.
+        p = _parse_plain_text_response(_bill_157([0.47, 0.70, 3.90], [50, 2100, 9360], '14437.00'))
+        self.assertEqual(round(p['items'][0]['rate'], 4), 0.47)
+        self.assertEqual(round(p['items'][0]['amount'], 2), 775.50)
+
+    def test_glued_rate_with_paise_fragment_amount(self):
+        p = _parse_plain_text_response(_bill_157([47, 0.70, 3.90], [50, 2100, 9360], '14437.00'))
+        self.assertEqual(round(p['items'][0]['rate'], 4), 0.47)
+        self.assertEqual(round(p['items'][0]['amount'], 2), 775.50)
+
     def test_qtek_single_line_bill_unchanged(self):
         text = (
             "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"
