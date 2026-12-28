@@ -161,6 +161,9 @@ export default function ReceiptAdviceDetail() {
   const repairInputRef = useRef(null);
   const [repairBusy, setRepairBusy] = useState(false);
   const [repairPreview, setRepairPreview] = useState(null); // {extraction, plan, files}
+  // Keys of bill items (missing on the receipt) the operator wants added.
+  const [repairAdd, setRepairAdd] = useState([]);
+  const toggleRepairAdd = (k) => setRepairAdd(prev => (prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]));
 
   const handleRepairFiles = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -176,6 +179,7 @@ export default function ReceiptAdviceDetail() {
         { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       toast.dismiss(t);
       setRepairPreview({ ...res.data, files });
+      setRepairAdd((res.data?.plan?.additions || []).map(a => a.key));
     } catch (err) {
       toast.dismiss(t);
       toast.error(err.response?.data?.error || 'Could not read the invoice.');
@@ -193,6 +197,7 @@ export default function ReceiptAdviceDetail() {
       repairPreview.files.forEach(f => fd.append('file', f));
       fd.append('mode', 'apply');
       fd.append('extraction', JSON.stringify(repairPreview.extraction));
+      fd.append('add_lines', JSON.stringify(repairAdd));
       await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
         { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       toast.dismiss(t);
@@ -1864,9 +1869,28 @@ export default function ReceiptAdviceDetail() {
                   ))}
                 </div>
               )}
+              {(repairPreview.plan?.additions || []).length > 0 && (
+                <div className="rounded border border-emerald-200 bg-emerald-50 p-2">
+                  <p className="font-semibold text-emerald-800 mb-1">On the invoice but missing from this receipt — add as new line</p>
+                  <p className="text-[11px] text-emerald-700 mb-1.5">Untick anything that did not physically arrive. Linked bills are not changed for added lines.</p>
+                  {repairPreview.plan.additions.map((a) => (
+                    <label key={a.key} className="flex items-start gap-2 py-1 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5" checked={repairAdd.includes(a.key)} onChange={() => toggleRepairAdd(a.key)} />
+                      <span className="text-emerald-900">
+                        <span className="font-medium">{a.name}</span>
+                        {' → '}{a.product_name}
+                        <span className="text-emerald-700"> ({a.kind === 'packing' ? 'Packing' : 'Line item'})</span>
+                        <span className="block text-[11px] text-emerald-700">
+                          qty {a.qty} {a.uom}{a.rate != null ? ` @ ${a.rate}` : ''}{a.gst ? ` · GST ${a.gst}%` : ''}{a.hsn ? ` · HSN ${a.hsn}` : ''}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
               {(repairPreview.plan?.unmatched || []).length > 0 && (
                 <div className="rounded border border-amber-200 bg-amber-50 p-2">
-                  <p className="font-semibold text-amber-800 mb-1">Not matched (left untouched)</p>
+                  <p className="font-semibold text-amber-800 mb-1">Not matched (no product in master — add it in Masters first)</p>
                   {repairPreview.plan.unmatched.map((u, i) => (
                     <p key={i} className="text-amber-700">• {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}</p>
                   ))}
@@ -1874,7 +1898,8 @@ export default function ReceiptAdviceDetail() {
               )}
               {Object.keys(repairPreview.plan?.header || {}).length === 0
                 && (repairPreview.plan?.lines || []).length === 0
-                && (repairPreview.plan?.bills || []).length === 0 && (
+                && (repairPreview.plan?.bills || []).length === 0
+                && (repairPreview.plan?.additions || []).length === 0 && (
                 <p className="text-slate-500 text-center py-4">The invoice matches what is already on this receipt — nothing to change.</p>
               )}
             </div>
@@ -1888,6 +1913,7 @@ export default function ReceiptAdviceDetail() {
                   Object.keys(repairPreview.plan?.header || {}).length === 0
                   && (repairPreview.plan?.lines || []).length === 0
                   && (repairPreview.plan?.bills || []).length === 0
+                  && repairAdd.length === 0
                 )}
                 className="px-3 py-1.5 text-xs font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50">
                 {repairBusy ? 'Applying…' : 'Confirm & Update'}

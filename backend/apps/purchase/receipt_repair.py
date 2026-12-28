@@ -132,6 +132,45 @@ def _match_items(receipt, items: List[Dict[str, Any]]):
     return matches, unmatched
 
 
+# ── additions (bill items the receipt has no line for) ────────────────────
+
+ADD_MIN_SCORE = 0.6
+
+_UOM_ALIASES = {
+    'nos': 'NOS', 'no': 'NOS', "no's": 'NOS', 'no.s': 'NOS', 'numbers': 'NOS',
+    'pcs': 'PCS', 'pc': 'PCS', 'pieces': 'PCS', 'piece': 'PCS',
+    'kg': 'KG', 'kgs': 'KG', 'kilogram': 'KG', 'kilograms': 'KG',
+    'ltr': 'LTR', 'ltrs': 'LTR', 'litre': 'LTR', 'litres': 'LTR', 'l': 'LTR',
+    'set': 'SET', 'sets': 'SET', 'mt': 'MT', 'ton': 'MT', 'tons': 'MT',
+}
+
+
+def _norm_uom(u) -> str:
+    s = str(u or '').strip()
+    return _UOM_ALIASES.get(s.lower(), s.upper()[:10]) or 'NOS'
+
+
+def _best_product(name: str):
+    """Closest active master product by name, or (None, score)."""
+    from master.models import Product
+    best, best_s = None, 0.0
+    for p in Product.objects.filter(is_active=True).only('id', 'product_name', 'goods_sub_type'):
+        s = _dice(name, p.product_name)
+        if s > best_s:
+            best, best_s = p, s
+    return (best if best_s >= ADD_MIN_SCORE else None), round(best_s, 2)
+
+
+def _addition_kind(receipt, product) -> str:
+    sub = (product.goods_sub_type or '').upper()
+    if sub == 'PACKING_MATERIAL':
+        return 'packing'
+    if sub:
+        return 'goods'
+    has_goods = receipt.receipt_lines.exists()
+    return 'packing' if (receipt.packing_materials.exists() and not has_goods) else 'goods'
+
+
 # ── plan ──────────────────────────────────────────────────────────────────
 
 RECEIPT_LINE_FIELDS = (
@@ -251,14 +290,40 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
                           'status': bill.status,
                           'changes': bchanges, 'lines': blines})
 
+    # Bill items with no receipt line: offer them as new lines when a master
+    # product matches. Keyed by item index — the apply step re-derives the
+    # plan from the same echoed extraction, so the keys line up.
+    additions, still_unmatched = [], []
+    for idx, it in enumerate(items):
+        if not any(it is u for u in unmatched):
+            continue
+        name = it.get('product_name') or ''
+        product, score = _best_product(name) if name else (None, 0.0)
+        if product is None or _dec(it.get('quantity')) in (None, Decimal('0')):
+            still_unmatched.append({'name': name or '(unnamed)',
+                                    'qty': it.get('quantity'), 'rate': it.get('rate')})
+            continue
+        gst = _gst_total(it)
+        additions.append({
+            'key': f'i{idx}',
+            'name': name,
+            'product_id': str(product.id),
+            'product_name': product.product_name,
+            'match_score': score,
+            'kind': _addition_kind(receipt, product),
+            'qty': it.get('quantity'),
+            'uom': _norm_uom(it.get('uom')),
+            'rate': it.get('rate'),
+            'hsn': str(it.get('hsn') or ''),
+            'cgst': it.get('cgst'), 'sgst': it.get('sgst'), 'igst': it.get('igst'),
+            'gst': str(gst) if gst is not None else None,
+        })
+
     return {
         'header': header,
         'lines': lines,
-        'unmatched': [
-            {'name': it.get('product_name') or '(unnamed)',
-             'qty': it.get('quantity'), 'rate': it.get('rate')}
-            for it in unmatched
-        ],
+        'additions': additions,
+        'unmatched': still_unmatched,
         'bills': bills,
         'matched_count': len(matches),
     }
@@ -267,9 +332,10 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
 # ── apply ─────────────────────────────────────────────────────────────────
 
 @transaction.atomic
-def apply_plan(receipt, data: Dict[str, Any], user) -> Dict[str, Any]:
+def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, Any]:
     """Re-derive the plan from the extraction payload server-side and write
-    it. Returns the plan that was applied."""
+    it. `add_keys` lists the additions the operator ticked; only those are
+    created. Returns the plan that was applied."""
     plan = build_plan(receipt, data)
 
     # Receipt header
@@ -292,6 +358,40 @@ def apply_plan(receipt, data: Dict[str, Any], user) -> Dict[str, Any]:
                 val = _dec(val)
             setattr(line, attr, val)
         line.save()
+
+    # New lines for bill items the receipt never had (only the ticked ones).
+    # Bills are NOT changed for these — a bill line needs its own review.
+    keys = set(add_keys or [])
+    picked = [a for a in plan['additions'] if a['key'] in keys]
+    if picked:
+        from master.models import Product
+        godown = {
+            'goods': next((l.godown_location_id for l in receipt.receipt_lines.all()
+                           if l.godown_location_id), None),
+            'packing': next((l.godown_location_id for l in receipt.packing_materials.all()
+                             if l.godown_location_id), None),
+        }
+        next_no = max([l.line_no or 0 for l in receipt.receipt_lines.all()] + [0]) + 1
+        for a in picked:
+            product = Product.objects.get(pk=a['product_id'])
+            common = {
+                'uom': a['uom'], 'rate': _dec(a['rate']), 'hsn_code': a['hsn'][:20],
+                'cgst_percentage': _dec(a['cgst']), 'sgst_percentage': _dec(a['sgst']),
+                'igst_percentage': _dec(a['igst']), 'gst_percentage': _dec(a['gst']),
+                'godown_location_id': godown[a['kind']] or godown['goods'] or godown['packing'],
+                'remarks': f"Added from invoice {data.get('invoice_no') or ''}".strip(),
+            }
+            if a['kind'] == 'packing':
+                PackingMaterialLine.objects.create(
+                    receipt=receipt, packaging_sku=product, quantity=_dec(a['qty']),
+                    condition='NEW', **common)
+            else:
+                ReceiptLine.objects.create(
+                    receipt=receipt, product=product, line_no=next_no,
+                    quantity_received=_dec(a['qty']),
+                    category=(product.goods_sub_type or '')[:80], **common)
+                next_no += 1
+    plan['added_count'] = len(picked)
 
     # Linked bills — delta-update totals so unrelated charges survive.
     from .models import VendorBill, VendorBillLine
@@ -346,6 +446,7 @@ def apply_plan(receipt, data: Dict[str, Any], user) -> Dict[str, Any]:
         n_lines = len(plan['lines'])
         audit_event(user=user, module='Receipt Advice', action='EDIT', record=receipt,
                     details=(f'Invoice repair applied: {n_lines} line(s) updated, '
+                             f"{plan['added_count']} line(s) added, "
                              f"{len(plan['bills'])} bill(s) synced, "
                              f"invoice {data.get('invoice_no') or '-'}"))
     except Exception:  # noqa: BLE001

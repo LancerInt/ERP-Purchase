@@ -512,6 +512,8 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         except (TypeError, ValueError):
             return 0.0
 
+    _fix_rupee_paise_and_subtotal(parsed, text, _line_gst_pct)
+
     try:
         _inv_amt = float(parsed.get('invoice_amount'))
     except (TypeError, ValueError):
@@ -564,6 +566,79 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         )
         parsed['vendor_name'] = m.group(1).strip() if m else ''
     return parsed
+
+
+def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) -> None:
+    """Two total-level corrections the per-line rate check can't make.
+
+    1. Rupees | Paise columns glued by the model ("3 | 90" → 390, "9360 | 00"
+       → 936000): rate and amount are both 100x and still agree with each
+       other. Detected when the lines only fit the invoice total after ÷100.
+    2. SUB TOTAL taken as the invoice amount: lines sum to it exactly while
+       GST applies. Replaced with the printed total matching lines + GST (or
+       the computed one after a ÷100 fix). Must run before the tax-inclusive
+       step, which would otherwise shrink every line by its GST.
+    """
+    items = parsed.get('items') or []
+    if not items:
+        return
+
+    def num(v):
+        try:
+            return float(v) if v not in (None, '') else None
+        except (TypeError, ValueError):
+            return None
+
+    def line_amt(it):
+        a = num(it.get('amount'))
+        if a is None:
+            q, r = num(it.get('quantity')), num(it.get('rate'))
+            a = q * r if (q is not None and r is not None) else None
+        return a
+
+    amounts = [line_amt(it) for it in items]
+    if any(a is None for a in amounts):
+        return
+    total = sum(amounts)
+    if total <= 0:
+        return
+
+    printed = []
+    for ln in text.splitlines():
+        if re.search(r'total|payable|chargeable|invoice\s*(amount|value)', ln, re.IGNORECASE):
+            for n in re.findall(r'\d[\d,]*\.?\d*', ln):
+                v = _coerce_number(n.replace(',', ''))
+                if v:
+                    printed.append(float(v))
+    inv = num(parsed.get('invoice_amount'))
+    refs = [inv] if inv else printed
+
+    # Base lines sit between total/1.30 (up to 28% GST + charges) and total.
+    def fits(x):
+        return any(t / 1.30 <= x <= t * 1.02 for t in refs)
+
+    scaled = False
+    if refs and not fits(total) and fits(total / 100):
+        for it in items:
+            for k in ('rate', 'amount'):
+                v = num(it.get(k))
+                if v is not None:
+                    it[k] = round(v / 100, 4)
+        total /= 100
+        scaled = True
+
+    if not inv or not any(gst_pct(it) for it in items):
+        return
+    if abs(inv - total) > max(1.0, total * 0.01):
+        return
+    expected = sum((line_amt(it) or 0) * (1 + gst_pct(it) / 100.0) for it in items)
+    near = [t for t in printed
+            if abs(t - expected) <= max(1.5, expected * 0.01)
+            and abs(t - total) > max(1.0, total * 0.01)]
+    if near:
+        parsed['invoice_amount'] = min(near, key=lambda t: abs(t - expected))
+    elif scaled:
+        parsed['invoice_amount'] = round(expected, 2)
 
 
 def _is_usable(parsed: Dict[str, Any]) -> bool:
