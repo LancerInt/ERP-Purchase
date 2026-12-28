@@ -2648,6 +2648,14 @@ export default function CreateReceiptAdvice() {
       const effectiveMaterialType = materialType
         || (vendorMaterialTypes.length === 1 ? vendorMaterialTypes[0] : '');
 
+      // Reflect the inferred type in the dropdown itself — it was already
+      // driving which products could match, but stayed on "Select…" in the
+      // UI, which both confused the operator and left the Material Type
+      // field unset when they tried to resolve the match queue below.
+      if (!materialType && effectiveMaterialType) {
+        setMaterialType(effectiveMaterialType);
+      }
+
       const masterAsHaystackAll = (productRaw || []).map((p) => ({
         id: p.id, name: p.product_name || '', sku: p.sku_code || '', po_line_id: '', uom: '', quantity_ordered: 0,
         // In Direct Receipt mode there's no PR line to inherit from,
