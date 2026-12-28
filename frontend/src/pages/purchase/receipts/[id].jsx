@@ -280,6 +280,39 @@ export default function ReceiptAdviceDetail() {
   const handleRemoveLine = (i) => setEditLines(prev => prev.filter((_, idx) => idx !== i));
 
   const handleAddPacking = () => setEditPackingLines(prev => [...prev, { ...emptyPackingLine }]);
+
+  // Changing Material Type in edit MOVES the lines into the matching section
+  // (new rows; the old ones are dropped from the payload and deleted on save).
+  const SHARED_LINE_FIELDS = ['po_line', 'net_quantity', 'uom', 'batch_no', 'godown_location', 'remarks',
+    'length', 'breadth', 'width', 'weight', 'rate', 'hsn_code', 'gst_percentage',
+    'cgst_percentage', 'sgst_percentage', 'igst_percentage'];
+  const copyShared = (from) => {
+    const o = {};
+    SHARED_LINE_FIELDS.forEach(f => { if (from[f] != null) o[f] = from[f]; });
+    return o;
+  };
+  const changeEditMaterialType = (t) => {
+    setEditMaterialType(t);
+    if (!t) return;
+    if (t === 'PACKING_MATERIAL') {
+      const movable = editLines.filter(l => l.product && !l.service_catalogue && !l.machinery);
+      if (!movable.length) return;
+      setEditPackingLines(prev => [...prev, ...movable.map(l => ({
+        ...emptyPackingLine, ...copyShared(l), packaging_sku: l.product, quantity: l.quantity_received,
+      }))]);
+      setEditLines(prev => prev.filter(l => !movable.includes(l)));
+      toast(`Moved ${movable.length} line(s) to Packing Materials. Save to keep the change.`);
+    } else {
+      const movable = editPackingLines.filter(p => p.packaging_sku);
+      if (!movable.length) return;
+      const base = editLines.reduce((m, l) => Math.max(m, l.line_no || 0), 0);
+      setEditLines(prev => [...prev, ...movable.map((p, i) => ({
+        ...emptyReceiptLine, ...copyShared(p), line_no: base + i + 1, product: p.packaging_sku, quantity_received: p.quantity,
+      }))]);
+      setEditPackingLines(prev => prev.filter(p => !movable.includes(p)));
+      toast(`Moved ${movable.length} packing line(s) to Receipt Line Items. Save to keep the change.`);
+    }
+  };
   const handleRemovePacking = (i) => setEditPackingLines(prev => prev.filter((_, idx) => idx !== i));
 
   const handleAddWeighment = () => setEditWeighmentDetails(prev => [...prev, { ...emptyWeighmentDetail }]);
@@ -926,7 +959,7 @@ export default function ReceiptAdviceDetail() {
               <span style={{ fontSize: 11 }} className="font-semibold text-slate-500 uppercase tracking-wider">Material Type</span>
               <select
                 value={materialType}
-                onChange={(e) => setEditMaterialType(e.target.value)}
+                onChange={(e) => changeEditMaterialType(e.target.value)}
                 className="px-2 py-1 text-sm rounded border border-slate-300 bg-white"
               >
                 <option value="">Select…</option>
@@ -934,7 +967,7 @@ export default function ReceiptAdviceDetail() {
               </select>
               {hiddenRowCount > 0 && (
                 <span className="text-xs text-amber-700">
-                  {hiddenRowCount} line(s) of another type are hidden and kept as-is.
+                  {hiddenRowCount} service/machinery line(s) are hidden and kept as-is.
                 </span>
               )}
             </div>
