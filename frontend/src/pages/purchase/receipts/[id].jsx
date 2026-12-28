@@ -1892,7 +1892,10 @@ export default function ReceiptAdviceDetail() {
                 <div className="rounded border border-amber-200 bg-amber-50 p-2">
                   <p className="font-semibold text-amber-800 mb-1">Not matched (no product in master — add it in Masters first)</p>
                   {repairPreview.plan.unmatched.map((u, i) => (
-                    <p key={i} className="text-amber-700">• {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}</p>
+                    <p key={i} className="text-amber-700">
+                      • {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}
+                      {u.closest ? <span className="block text-[11px] text-amber-600 pl-3">Closest in master: "{u.closest}" ({Math.round((u.closest_score || 0) * 100)}% match, need 60%)</span> : null}
+                    </p>
                   ))}
                 </div>
               )}

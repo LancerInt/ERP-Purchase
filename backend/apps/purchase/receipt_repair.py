@@ -151,14 +151,14 @@ def _norm_uom(u) -> str:
 
 
 def _best_product(name: str):
-    """Closest active master product by name, or (None, score)."""
+    """(product or None if below threshold, score, closest product)."""
     from master.models import Product
     best, best_s = None, 0.0
     for p in Product.objects.filter(is_active=True).only('id', 'product_name', 'goods_sub_type'):
         s = _dice(name, p.product_name)
         if s > best_s:
             best, best_s = p, s
-    return (best if best_s >= ADD_MIN_SCORE else None), round(best_s, 2)
+    return (best if best_s >= ADD_MIN_SCORE else None), round(best_s, 2), best
 
 
 def _addition_kind(receipt, product) -> str:
@@ -298,10 +298,13 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         if not any(it is u for u in unmatched):
             continue
         name = it.get('product_name') or ''
-        product, score = _best_product(name) if name else (None, 0.0)
+        product, score, closest = _best_product(name) if name else (None, 0.0, None)
         if product is None or _dec(it.get('quantity')) in (None, Decimal('0')):
-            still_unmatched.append({'name': name or '(unnamed)',
-                                    'qty': it.get('quantity'), 'rate': it.get('rate')})
+            still_unmatched.append({
+                'name': name or '(unnamed)', 'qty': it.get('quantity'), 'rate': it.get('rate'),
+                'closest': closest.product_name if closest else '',
+                'closest_score': score,
+            })
             continue
         gst = _gst_total(it)
         additions.append({

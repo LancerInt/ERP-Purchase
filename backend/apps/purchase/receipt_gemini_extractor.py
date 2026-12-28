@@ -603,13 +603,17 @@ def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) ->
     if total <= 0:
         return
 
-    printed = []
+    printed, grand = [], []
+    grand_re = (r'grand\s*total|g\.\s*total|net\s*(amount|payable)|amount\s*payable|'
+                r'total\s*amount\s*after\s*tax|total\s*invoice\s*value|balance\s*due')
     for ln in text.splitlines():
         if re.search(r'total|payable|chargeable|invoice\s*(amount|value)', ln, re.IGNORECASE):
             for n in re.findall(r'\d[\d,]*\.?\d*', ln):
                 v = _coerce_number(n.replace(',', ''))
                 if v:
                     printed.append(float(v))
+                    if re.search(grand_re, ln, re.IGNORECASE):
+                        grand.append(float(v))
     inv = num(parsed.get('invoice_amount'))
     refs = [inv] if inv else printed
 
@@ -627,18 +631,24 @@ def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) ->
         total /= 100
         scaled = True
 
-    if not inv or not any(gst_pct(it) for it in items):
+    if not inv or abs(inv - total) > max(1.0, total * 0.01):
         return
-    if abs(inv - total) > max(1.0, total * 0.01):
-        return
-    expected = sum((line_amt(it) or 0) * (1 + gst_pct(it) / 100.0) for it in items)
-    near = [t for t in printed
-            if abs(t - expected) <= max(1.5, expected * 0.01)
-            and abs(t - total) > max(1.0, total * 0.01)]
-    if near:
-        parsed['invoice_amount'] = min(near, key=lambda t: abs(t - expected))
-    elif scaled:
-        parsed['invoice_amount'] = round(expected, 2)
+    if any(gst_pct(it) for it in items):
+        expected = sum((line_amt(it) or 0) * (1 + gst_pct(it) / 100.0) for it in items)
+        near = [t for t in printed
+                if abs(t - expected) <= max(1.5, expected * 0.01)
+                and abs(t - total) > max(1.0, total * 0.01)]
+        if near:
+            parsed['invoice_amount'] = min(near, key=lambda t: abs(t - expected))
+            return
+        if scaled:
+            parsed['invoice_amount'] = round(expected, 2)
+            return
+    # No usable line GST: trust a printed grand total that sits above the
+    # subtotal by a plausible tax margin.
+    above = [t for t in grand if total * 1.001 < t <= total * 1.30]
+    if above:
+        parsed['invoice_amount'] = max(above)
 
 
 def _is_usable(parsed: Dict[str, Any]) -> bool:

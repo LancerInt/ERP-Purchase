@@ -68,6 +68,22 @@ class RupeePaiseScaleTests(SimpleTestCase):
         self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
         self.assertAlmostEqual(float(p['invoice_amount']), 14437.89, places=2)
 
+    def test_subtotal_without_line_gst_uses_labelled_grand_total(self):
+        # Live case: the model put no GST on the lines and gave the SUB TOTAL
+        # as the invoice amount; only the printed GRAND TOTAL is right.
+        text = _bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '12235.50').replace(
+            'SGST 9%: 1101.19\nCGST 9%: 1101.19\n', '')
+        p = _parse_plain_text_response(text)
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [0.47, 0.70, 3.90])
+        self.assertEqual(float(p['invoice_amount']), 14437.00)
+
+    def test_exempt_bill_where_subtotal_is_the_total_is_unchanged(self):
+        text = _bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '12235.50').replace(
+            'SGST 9%: 1101.19\nCGST 9%: 1101.19\nRound off: -0.88\nGrand Total: 14437.00\n',
+            'Grand Total: 12235.50\n')
+        p = _parse_plain_text_response(text)
+        self.assertEqual(float(p['invoice_amount']), 12235.50)
+
     def test_qtek_single_line_bill_unchanged(self):
         text = (
             "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"
@@ -147,6 +163,7 @@ class RepairAddsMissingLinesTests(TestCase):
         plan = build_plan(self.ra, data)
         self.assertEqual(plan['additions'], [])
         self.assertEqual(len(plan['unmatched']), 1)
+        self.assertIn('closest', plan['unmatched'][0])
 
     def test_goods_product_is_added_as_receipt_line(self):
         rm = Product.objects.create(product_name='Neem Seed', sku_code='RM-NEEM',
