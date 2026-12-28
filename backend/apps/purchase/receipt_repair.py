@@ -153,9 +153,12 @@ def _norm_uom(u) -> str:
 def _best_product(name: str):
     """(product or None if below threshold, score, closest product)."""
     from master.models import Product
+    # Bills append size/spec text: "Label - Batch No Sticker (115 x 10 mm) Full
+    # Size Gumming". Also score the bare name before the first bracket.
+    names = {name, re.split(r'[(\[]', name, maxsplit=1)[0].strip()} - {''}
     best, best_s = None, 0.0
     for p in Product.objects.filter(is_active=True).only('id', 'product_name', 'goods_sub_type'):
-        s = _dice(name, p.product_name)
+        s = max(_dice(n, p.product_name) for n in names)
         if s > best_s:
             best, best_s = p, s
     return (best if best_s >= ADD_MIN_SCORE else None), round(best_s, 2), best

@@ -169,6 +169,15 @@ class RepairAddsMissingLinesTests(TestCase):
         apply_plan(self.ra, self._extraction(), self.user, add_keys=[])
         self.assertEqual(self.ra.packing_materials.count(), 2)
 
+    def test_long_bill_description_still_matches_short_master_name(self):
+        # Live read: the model returns the size/spec text after the name.
+        data = self._extraction()
+        data['items'][0]['product_name'] = ('Label - Batch No Sticker (115 x 10 mm) '
+                                            'Full Size Gumming - Digital Print out')
+        plan = build_plan(self.ra, data)
+        self.assertEqual(len(plan['additions']), 1)
+        self.assertEqual(plan['additions'][0]['product_id'], str(self.sticker.id))
+
     def test_item_with_no_master_product_stays_unmatched(self):
         data = self._extraction()
         data['items'][0]['product_name'] = 'Completely Unknown Widget XYZ'
