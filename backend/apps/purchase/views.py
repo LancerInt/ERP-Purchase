@@ -4126,23 +4126,35 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         Translates negative-stock guards into a clean DRF 400 so the frontend
         can show the actual reason instead of a generic 500.
         Pass ?force=true to bypass the negative-stock check (creates negative
-        balances if downstream documents already consumed this stock)."""
+        balances if downstream documents already consumed this stock).
+
+        ``inventory.services.StockLedgerService`` is a full-ERP module not
+        carved into this standalone build (stock here is DERIVED from active
+        receipt lines — see the ``approve`` action's docstring). Import it
+        lazily and treat its absence as "no ledger to reverse": soft-deleting
+        the receipt already removes it from every stock query that filters
+        on ``is_active``.
+        """
         from django.db import transaction as db_transaction
         from django.core.exceptions import ValidationError as DjangoValidationError
         from rest_framework.exceptions import ValidationError as DRFValidationError
-        from inventory.services import StockLedgerService
+        try:
+            from inventory.services import StockLedgerService
+        except Exception:  # noqa: BLE001
+            StockLedgerService = None
         force = str(self.request.query_params.get('force', '')).lower() in ('1', 'true', 'yes')
         with db_transaction.atomic():
-            try:
-                StockLedgerService.reverse_stock_movement(
-                    source_type='PurchaseReceiptAdvice',
-                    source_id=instance.id,
-                    user=self.request.user,
-                    reason=f'Receipt {instance.receipt_advice_no} cancelled',
-                    allow_negative=force,
-                )
-            except DjangoValidationError as exc:
-                raise DRFValidationError({'error': '; '.join(exc.messages)})
+            if StockLedgerService is not None:
+                try:
+                    StockLedgerService.reverse_stock_movement(
+                        source_type='PurchaseReceiptAdvice',
+                        source_id=instance.id,
+                        user=self.request.user,
+                        reason=f'Receipt {instance.receipt_advice_no} cancelled',
+                        allow_negative=force,
+                    )
+                except DjangoValidationError as exc:
+                    raise DRFValidationError({'error': '; '.join(exc.messages)})
             if hasattr(instance, 'soft_delete'):
                 instance.soft_delete()
             else:

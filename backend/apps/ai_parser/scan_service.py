@@ -1450,10 +1450,19 @@ def unpost_scan_stock(bill, user):
     grn = getattr(bill, 'receipt_advice', None)
     if grn is None:
         return 0
-    from inventory.services import StockLedgerService
-    removed = StockLedgerService.reverse_stock_movement(
-        'PurchaseReceiptAdvice', grn.id, user=user,
-        reason=f'Undo scan stock {bill.vendor_invoice_no or bill.bill_no}')
+    # inventory.services is a full-ERP module not carved into this standalone
+    # build — same as post_scan_stock above, treat its absence as "nothing
+    # was posted to a ledger, so there's nothing to reverse".
+    try:
+        from inventory.services import StockLedgerService
+    except Exception:  # noqa: BLE001
+        StockLedgerService = None
+    removed = (
+        StockLedgerService.reverse_stock_movement(
+            'PurchaseReceiptAdvice', grn.id, user=user,
+            reason=f'Undo scan stock {bill.vendor_invoice_no or bill.bill_no}')
+        if StockLedgerService is not None else []
+    )
     if grn.approval_status != 'DRAFT':
         grn.approval_status = 'DRAFT'
         grn.approved_by = None
