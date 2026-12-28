@@ -115,6 +115,35 @@ class RupeePaiseScaleTests(SimpleTestCase):
         self.assertEqual([round(i['rate'], 2) for i in p['items']], [41.0, 76.5])
         self.assertEqual(float(p['invoice_amount']), 280754.0)
 
+    def _supreme_no_gst(self, igst=False):
+        return (
+            "=== HEADER FIELDS ===\nInvoice No: 2627075\nInvoice Amount: 280754\nVendor: Supreme Packs\n\n"
+            "=== LINE ITEMS ===\nItem 1:\n  Product: Corrugated box 10kg\n  Quantity: 4040\n  Rate: 41\n"
+            "  Amount: 165640\n\nItem 2:\n  Product: Corrugated box 20kg\n  Quantity: 1330\n  Rate: 76.50\n"
+            "  Amount: 101745\n\n=== TOTALS ===\nTaxable Amount: 267385.00\n"
+            + ("Add: IGST: 13369.26\n" if igst else "Add: CGST: 6684.63\nAdd: SGST: 6684.63\n")
+            + "Total Amount After Tax: 280754.00\n"
+        )
+
+    def test_missing_gst_is_derived_from_totals_as_cgst_sgst(self):
+        # Live read of Supreme Packs 2627075 returned no GST % at all.
+        p = _parse_plain_text_response(self._supreme_no_gst())
+        for it in p['items']:
+            self.assertEqual(float(it['cgst']), 2.5)
+            self.assertEqual(float(it['sgst']), 2.5)
+            self.assertIn(it.get('igst'), (None, ''))
+
+    def test_missing_gst_is_derived_as_igst_when_bill_says_igst(self):
+        p = _parse_plain_text_response(self._supreme_no_gst(igst=True))
+        for it in p['items']:
+            self.assertEqual(float(it['igst']), 5.0)
+
+    def test_missing_gst_not_guessed_when_total_fits_no_slab(self):
+        text = self._supreme_no_gst().replace('Invoice Amount: 280754', 'Invoice Amount: 290000')
+        p = _parse_plain_text_response(text)
+        for it in p['items']:
+            self.assertFalse(any(it.get(k) for k in ('cgst', 'sgst', 'igst', 'tax')))
+
     def test_qtek_single_line_bill_unchanged(self):
         text = (
             "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"

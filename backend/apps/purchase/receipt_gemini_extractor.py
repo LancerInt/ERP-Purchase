@@ -637,6 +637,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             return 0.0
 
     _fix_rupee_paise_and_subtotal(parsed, text, _line_gst_pct)
+    _derive_missing_gst(parsed, text, _line_gst_pct)
 
     try:
         _inv_amt = float(parsed.get('invoice_amount'))
@@ -834,6 +835,34 @@ def _reconcile_rate_vs_amount(items, mismatched, parsed, text) -> None:
     for (it, q, _a, _r), c in zip(mismatched, best[1]):
         it['rate'] = round(c, 4)
         it['amount'] = round(q * c, 2)
+
+
+def _derive_missing_gst(parsed: Dict[str, Any], text: str, gst_pct) -> None:
+    """No line carries a GST % but the bill gives taxable lines and a grand
+    total: the ratio is the GST rate (280754 / 267385 = 5%). Only applied
+    when it lands on a real slab, as CGST+SGST halves unless the bill names
+    IGST / Integrated Tax."""
+    items = parsed.get('items') or []
+    if not items or any(gst_pct(it) for it in items):
+        return
+    try:
+        inv = float(parsed.get('invoice_amount'))
+        base = sum(float(it.get('amount')) for it in items)
+    except (TypeError, ValueError):
+        return
+    if inv <= 0 or base <= 0 or inv <= base:
+        return
+    pct = (inv / base - 1) * 100
+    slab = min((s for s in GST_SLABS if s > 0), key=lambda s: abs(s - pct))
+    # Round-off moves the total by up to ₹1 — allow that much slack only.
+    if abs(base * (1 + slab / 100) - inv) > 1.0:
+        return
+    igst = bool(re.search(r'\bI\s*GST\b|Integrated\s*Tax', text, re.IGNORECASE))
+    for it in items:
+        if igst:
+            it['igst'] = slab
+        else:
+            it['cgst'] = it['sgst'] = slab / 2
 
 
 def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) -> None:
