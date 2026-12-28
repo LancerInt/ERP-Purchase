@@ -101,6 +101,8 @@ export default function CreateVendorBill() {
   const pendingAttachmentsRef = useRef([]);
   // Receipt attachments inherited from selected receipt (read-only display)
   const [receiptAttachments, setReceiptAttachments] = useState([]);
+  const [receiptInvoiceAmt, setReceiptInvoiceAmt] = useState(0);
+  const [roundOffInput, setRoundOffInput] = useState(null); // null = auto
   const addDays = (dateStr, days) => {
     const d = new Date(dateStr);
     d.setDate(d.getDate() + days);
@@ -242,7 +244,15 @@ export default function CreateVendorBill() {
   }, 0);
   const linesTotal = lines.reduce((sum, l) => sum + (parseFloat(l.amount) || 0), 0);
   const chargesTotal = sumAddToTotal(additionalCharges);
-  const totalAmount = linesTotal + chargesTotal;
+  const computedTotal = Math.round((linesTotal + chargesTotal) * 100) / 100;
+  // Round-off: match the vendor's printed total (receipt invoice amount) when
+  // it is within ₹1 — vendors round up or down — else the nearest rupee.
+  // An operator-typed value wins.
+  const roundTarget = (receiptInvoiceAmt > 0 && Math.abs(receiptInvoiceAmt - computedTotal) < 1)
+    ? receiptInvoiceAmt : Math.round(computedTotal);
+  const autoRoundOff = Math.round((roundTarget - computedTotal) * 100) / 100;
+  const roundOff = roundOffInput !== null ? (parseFloat(roundOffInput) || 0) : autoRoundOff;
+  const totalAmount = Math.round((computedTotal + roundOff) * 100) / 100;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -494,6 +504,7 @@ export default function CreateVendorBill() {
       // the receipt header carries an invoice_amount, distribute it
       // evenly across all lines so the bill total isn't zero.
       const invoiceAmt = parseFloat(r.invoice_amount) || 0;
+      setReceiptInvoiceAmt(invoiceAmt);
       const allZero = invoiceAmt > 0 && newLines.every(l => parseFloat(l.rate) === 0);
       if (allZero && newLines.length > 0) {
         const perLine = Math.round((invoiceAmt / newLines.length) * 100) / 100;
@@ -546,6 +557,7 @@ export default function CreateVendorBill() {
         subtotal: subtotal.toFixed(2),
         discount_amount: totalDiscount.toFixed(2),
         tax_amount: totalTax.toFixed(2),
+        adjustment: roundOff.toFixed(2),
         total_amount: totalAmount.toFixed(2),
         additional_charges: additionalCharges.filter(c => parseFloat(c.amount) > 0),
         additional_charges_remarks: chargesRemarks.trim(),
@@ -891,6 +903,19 @@ export default function CreateVendorBill() {
                   <span className="tabular-nums">{'\u20B9'}{chargesTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500" title="Auto: matches the vendor's invoice total (within ₹1), else nearest rupee. Type to override.">
+                  Round off{roundOffInput !== null && (
+                    <button type="button" onClick={() => setRoundOffInput(null)} className="ml-1 text-[10px] text-primary-600 underline">auto</button>
+                  )}
+                </span>
+                <input
+                  type="number" step="0.01"
+                  value={roundOffInput !== null ? roundOffInput : autoRoundOff.toFixed(2)}
+                  onChange={(e) => setRoundOffInput(e.target.value)}
+                  className="w-20 text-right tabular-nums px-1 py-0.5 border border-slate-200 rounded text-xs bg-white"
+                />
+              </div>
               <div className="flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm">
                 <span>Total</span>
                 <span className="tabular-nums">{'\u20B9'}{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
