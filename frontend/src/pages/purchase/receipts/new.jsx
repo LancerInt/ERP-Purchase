@@ -2788,6 +2788,14 @@ export default function CreateReceiptAdvice() {
       const goodsExtracted = newLines.filter(l => !isPM(l));
       const packingExtracted = newLines.filter(isPM);
 
+      // The scanned bill decides the Material Type, overriding any earlier
+      // pick. Lines the scan couldn't match carry no category, so if nothing
+      // is known the operator's choice stands.
+      const scanType = goodsExtracted.length === 0
+        ? (packingExtracted.length ? 'PACKING_MATERIAL' : '')
+        : (goodsExtracted.find(l => MATERIAL_TYPE_VALUES.has(l._category) && l._category !== 'PACKING_MATERIAL')?._category || '');
+      if (scanType) setMaterialType(scanType);
+
       setReceiptLines(goodsExtracted);
       if (packingExtracted.length > 0) {
         // Map the receipt-line shape down to the packing-line shape,
@@ -2815,8 +2823,10 @@ export default function CreateReceiptAdvice() {
           // keep those rows and append the newly-extracted ones de-
           // duplicated by packaging_sku so the table doesn't show the
           // same item twice.
-          const seen = new Set(prev.map(p => p.packaging_sku).filter(Boolean));
-          const merged = [...prev];
+          // Drop blank placeholder rows (added when Packing Material was picked).
+          const kept = prev.filter(p => p.packaging_sku);
+          const seen = new Set(kept.map(p => p.packaging_sku));
+          const merged = [...kept];
           for (const row of fromExtraction) {
             if (row.packaging_sku && seen.has(row.packaging_sku)) continue;
             merged.push(row);
