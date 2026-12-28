@@ -144,6 +144,29 @@ class RupeePaiseScaleTests(SimpleTestCase):
         for it in p['items']:
             self.assertFalse(any(it.get(k) for k in ('cgst', 'sgst', 'igst', 'tax')))
 
+    def _supreme_total_column(self, r1, r2):
+        # Live bad read: "Total" column (incl. GST) taken as the line amount.
+        return (
+            "=== HEADER FIELDS ===\nInvoice No: 2627075\nInvoice Amount: 280754.26\nVendor: Supreme Packs\n\n"
+            f"=== LINE ITEMS ===\nItem 1:\n  Product: Corrugated box 10kg\n  Quantity: 4040\n  Rate: {r1}\n"
+            f"  Amount: 173922.00\n\nItem 2:\n  Product: Corrugated box 20kg\n  Quantity: 1330\n  Rate: {r2}\n"
+            "  Amount: 106832.26\n\n=== TOTALS ===\nTaxable Amount: 267385.00\nTotal Tax: 13369.26\n"
+            "Total Amount After Tax: 280754.00\n"
+        )
+
+    def _assert_supreme_right(self, p):
+        self.assertEqual([round(i['rate'], 4) for i in p['items']], [41.0, 76.5])
+        self.assertEqual([round(i['amount'], 2) for i in p['items']], [165640.0, 101745.0])
+        for it in p['items']:
+            self.assertEqual(float(it['cgst']), 2.5)
+            self.assertEqual(float(it['sgst']), 2.5)
+
+    def test_total_column_as_amount_with_printed_rate_keeps_the_rate(self):
+        self._assert_supreme_right(_parse_plain_text_response(self._supreme_total_column(41, 76.50)))
+
+    def test_total_column_as_amount_with_tax_inclusive_rate_is_deflated(self):
+        self._assert_supreme_right(_parse_plain_text_response(self._supreme_total_column(43.05, 80.325)))
+
     def test_qtek_single_line_bill_unchanged(self):
         text = (
             "=== HEADER FIELDS ===\nInvoice No: Q1980/26-27\nInvoice Amount: 28320\n"

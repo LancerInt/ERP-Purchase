@@ -767,7 +767,7 @@ def _printed_totals(text: str) -> Tuple[List[float], List[float]]:
     """Numbers on total-ish lines of the model's text: (all, grand-total-labelled)."""
     printed, grand = [], []
     for ln in text.splitlines():
-        if re.search(r'total|payable|chargeable|invoice\s*(amount|value)', ln, re.IGNORECASE):
+        if re.search(r'total|payable|chargeable|taxable|invoice\s*(amount|value)', ln, re.IGNORECASE):
             for n in re.findall(r'\d[\d,]*\.?\d*', ln):
                 v = _coerce_number(n.replace(',', ''))
                 if v:
@@ -817,22 +817,26 @@ def _reconcile_rate_vs_amount(items, mismatched, parsed, text) -> None:
             a = q * r if (q is not None and r is not None) else 0.0
         base += a
 
+    # (value, penalty): the printed rate is preferred whenever it balances the
+    # bill — a "Total" column (incl. GST) read as the amount would otherwise
+    # win with a tax-inclusive rate (41 → 43.05 on a 5% bill).
     options = []
     for _it, q, amt, rt in mismatched:
-        opts = [amt / q]
+        opts = [(amt / q, 1.0)]
         if rt:
-            opts += [rt, rt / 100]
+            opts += [(rt, 0.0), (rt / 100, 0.5)]
         options.append(opts)
 
     best = None
     for combo in _combos(*options):
-        s = base + sum(q * c for (_it, q, _a, _r), c in zip(mismatched, combo))
+        s = base + sum(q * c for (_it, q, _a, _r), (c, _p) in zip(mismatched, combo))
         err = min(abs(s - t) / t for t in targets if t > 0)
-        if best is None or err < best[0]:
-            best = (err, combo)
-    if best is None or best[0] > 0.005:
+        score = (err > 0.005, sum(p for _c, p in combo), err)
+        if best is None or score < best[0]:
+            best = (score, combo)
+    if best is None or best[0][0]:
         return fallback()
-    for (it, q, _a, _r), c in zip(mismatched, best[1]):
+    for (it, q, _a, _r), (c, _p) in zip(mismatched, best[1]):
         it['rate'] = round(c, 4)
         it['amount'] = round(q * c, 2)
 
@@ -850,19 +854,49 @@ def _derive_missing_gst(parsed: Dict[str, Any], text: str, gst_pct) -> None:
         base = sum(float(it.get('amount')) for it in items)
     except (TypeError, ValueError):
         return
-    if inv <= 0 or base <= 0 or inv <= base:
-        return
-    pct = (inv / base - 1) * 100
-    slab = min((s for s in GST_SLABS if s > 0), key=lambda s: abs(s - pct))
-    # Round-off moves the total by up to ₹1 — allow that much slack only.
-    if abs(base * (1 + slab / 100) - inv) > 1.0:
+    if inv <= 0 or base <= 0:
         return
     igst = bool(re.search(r'\bI\s*GST\b|Integrated\s*Tax', text, re.IGNORECASE))
-    for it in items:
+    slabs = [s for s in GST_SLABS if s > 0]
+
+    def set_gst(it, slab):
         if igst:
             it['igst'] = slab
         else:
             it['cgst'] = it['sgst'] = slab / 2
+
+    if abs(inv - base) <= 1.0:
+        # Lines already INCLUDE GST (a "Total" column read as the amount):
+        # the bill's printed taxable value reveals the rate. Take it back out.
+        printed, _grand = _printed_totals(text)
+        for t in sorted(set(printed)):
+            if t >= base - 1.0:
+                continue
+            slab = min(slabs, key=lambda s: abs(t * (1 + s / 100) - base))
+            if abs(t * (1 + slab / 100) - base) <= 1.5:
+                for it in items:
+                    try:
+                        q = float(it.get('quantity'))
+                    except (TypeError, ValueError):
+                        q = None
+                    amt = float(it.get('amount')) / (1 + slab / 100)
+                    if q:
+                        it['rate'] = round(amt / q, 4)
+                        it['amount'] = round(it['rate'] * q, 2)
+                    else:
+                        it['amount'] = round(amt, 2)
+                    set_gst(it, slab)
+                return
+        return
+    if inv < base:
+        return
+    pct = (inv / base - 1) * 100
+    slab = min(slabs, key=lambda s: abs(s - pct))
+    # Round-off moves the total by up to ₹1 — allow that much slack only.
+    if abs(base * (1 + slab / 100) - inv) > 1.0:
+        return
+    for it in items:
+        set_gst(it, slab)
 
 
 def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) -> None:
