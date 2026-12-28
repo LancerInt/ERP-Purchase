@@ -177,6 +177,74 @@ class RepairAddsMissingLinesTests(TestCase):
         self.assertEqual(len(plan['unmatched']), 1)
         self.assertIn('closest', plan['unmatched'][0])
 
+    def _check(self, plan, code):
+        return next((c for c in plan['checks'] if c['code'] == code), None)
+
+    def test_checks_on_a_clean_bill(self):
+        plan = build_plan(self.ra, self._extraction())
+        self.assertEqual(self._check(plan, 'items')['level'], 'warn')  # 1 to add
+        self.assertEqual(self._check(plan, 'line_math')['level'], 'ok')
+        self.assertEqual(self._check(plan, 'total')['level'], 'ok')
+        self.assertEqual(self._check(plan, 'gst')['level'], 'ok')
+        self.assertIn('3 item', self._check(plan, 'items')['message'])
+
+    def test_check_flags_line_math_and_total_mismatch(self):
+        data = self._extraction()
+        data['items'][2]['amount'] = 936000
+        plan = build_plan(self.ra, data)
+        self.assertEqual(self._check(plan, 'line_math')['level'], 'error')
+        self.assertIn('Drum Label', self._check(plan, 'line_math')['message'])
+        self.assertEqual(self._check(plan, 'total')['level'], 'error')
+
+    def test_check_flags_received_vs_billed_qty(self):
+        line = self.ra.packing_materials.get(packaging_sku=self.box)
+        line.quantity = Decimal('3010')
+        line.save()
+        plan = build_plan(self.ra, self._extraction())
+        c = self._check(plan, 'qty')
+        self.assertEqual(c['level'], 'warn')
+        self.assertIn('3010', c['message'].replace(',', ''))
+
+    def test_check_flags_lowering_invoice_amount_and_missing_gst(self):
+        self.ra.invoice_amount = Decimal('14437.00')
+        self.ra.save()
+        data = self._extraction()
+        data['invoice_amount'] = 12235.5
+        for it in data['items']:
+            it.pop('cgst'); it.pop('sgst')
+        plan = build_plan(self.ra, data)
+        self.assertEqual(self._check(plan, 'invoice_amount')['level'], 'warn')
+        self.assertEqual(self._check(plan, 'gst')['level'], 'warn')
+
+    def test_endpoint_preview_then_apply_end_to_end(self):
+        """The real HTTP path: upload an image → preview → apply (AI stubbed)."""
+        import io, json
+        from unittest import mock
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from rest_framework.test import APIClient
+        from purchase.models import PurchaseAttachment
+
+        buf = io.BytesIO()
+        Image.new('RGB', (200, 280), 'white').save(buf, format='JPEG')
+        img = lambda: SimpleUploadedFile('bill157.jpg', buf.getvalue(), content_type='image/jpeg')
+        c = APIClient()
+        c.force_authenticate(self.user)
+        url = f'/api/purchase/receipts/{self.ra.id}/repair-invoice/'
+        stub = dict(self._extraction(), extraction_status='success', vendor_name='Shree Kumaran Prints')
+        with mock.patch('purchase.receipt_gemini_extractor.extract_receipt', return_value=stub):
+            r = c.post(url, {'mode': 'preview', 'file': img()}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        keys = [a['key'] for a in r.data['plan']['additions']]
+        self.assertEqual(len(keys), 1)
+
+        r = c.post(url, {'mode': 'apply', 'file': img(),
+                         'extraction': json.dumps(r.data['extraction']),
+                         'add_lines': json.dumps(keys)}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        self.assertEqual(self.ra.packing_materials.count(), 3)
+        self.assertTrue(PurchaseAttachment.objects.filter(module='RECEIPT', record_id=self.ra.id).exists())
+
     def test_goods_product_is_added_as_receipt_line(self):
         rm = Product.objects.create(product_name='Neem Seed', sku_code='RM-NEEM',
                                     product_type='GOODS', goods_sub_type='RAW_MATERIAL')

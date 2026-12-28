@@ -1810,6 +1810,30 @@ export default function ReceiptAdviceDetail() {
               </p>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4 text-xs">
+              {(repairPreview.plan?.checks || []).length > 0 && (() => {
+                const checks = repairPreview.plan.checks;
+                const errors = checks.filter(c => c.level === 'error').length;
+                const warns = checks.filter(c => c.level === 'warn').length;
+                const box = errors ? 'border-red-200 bg-red-50' : warns ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50';
+                const icon = { ok: '✓', warn: '⚠', error: '✗' };
+                const tone = { ok: 'text-emerald-700', warn: 'text-amber-700', error: 'text-red-700' };
+                return (
+                  <div className={`rounded border p-2 ${box}`}>
+                    <p className="font-semibold text-slate-800 mb-1">
+                      Validation — {errors ? `${errors} problem(s)` : warns ? `${warns} thing(s) to check` : 'all checks passed'}
+                    </p>
+                    {checks.map(c => (
+                      <p key={c.code} className={`flex gap-1.5 py-0.5 ${tone[c.level] || 'text-slate-700'}`}>
+                        <span className="font-bold w-3 shrink-0">{icon[c.level] || '•'}</span>
+                        <span>{c.message}</span>
+                      </p>
+                    ))}
+                    {errors > 0 && (
+                      <p className="mt-1 text-[11px] text-red-700 font-medium">Fix the ✗ items (or Cancel) before confirming — they usually mean the bill was misread.</p>
+                    )}
+                  </div>
+                );
+              })()}
               {Object.keys(repairPreview.plan?.header || {}).length > 0 && (
                 <div>
                   <p className="font-semibold text-slate-700 mb-1">Receipt details</p>

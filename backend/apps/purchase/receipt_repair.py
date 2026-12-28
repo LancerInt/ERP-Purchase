@@ -171,6 +171,85 @@ def _addition_kind(receipt, product) -> str:
     return 'packing' if (receipt.packing_materials.exists() and not has_goods) else 'goods'
 
 
+# ── validation (shown at the top of the confirm popup) ────────────────────
+
+def _fmt(v) -> str:
+    d = _dec(v)
+    if d is None:
+        return '-'
+    s = f'{d:,.2f}'
+    return s[:-3] if s.endswith('.00') else s
+
+
+def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[Dict[str, str]]:
+    """Plain-language checks of the bill against itself and the receipt.
+    level: ok | warn | error. Advisory — they never block the confirm."""
+    checks = []
+
+    def add(code, level, message):
+        checks.append({'code': code, 'level': level, 'message': message})
+
+    add('items', 'error' if unmatched else ('warn' if additions else 'ok'),
+        f'{len(items)} item(s) on the bill: {len(matches)} matched to this receipt, '
+        f'{len(additions)} to add, {len(unmatched)} not in the product master.')
+
+    bad, sub, expected = [], Decimal('0'), Decimal('0')
+    for it in items:
+        name = it.get('product_name') or 'Item'
+        q, r, a = _dec(it.get('quantity')), _dec(it.get('rate')), _dec(it.get('amount'))
+        if q and r is not None and a and abs(q * r - a) > max(Decimal('1'), a * Decimal('0.02')):
+            bad.append(f'{name}: {_fmt(q)} × {_fmt(r)} = {_fmt(q * r)}, but the bill line says {_fmt(a)}')
+        amt = a if a else ((q * r) if (q and r is not None) else Decimal('0'))
+        sub += amt
+        expected += amt * (1 + (_gst_total(it) or Decimal('0')) / 100)
+    add('line_math', 'error' if bad else 'ok',
+        '; '.join(bad) if bad else 'Every bill line adds up (qty × rate = amount).')
+
+    inv = _dec(data.get('invoice_amount'))
+    has_gst = any(_gst_total(it) for it in items)
+    if inv is None:
+        add('total', 'warn', 'No invoice total could be read from the bill.')
+    elif has_gst:
+        diff = inv - expected
+        if abs(diff) <= max(Decimal('2'), inv * Decimal('0.01')):
+            add('total', 'ok', f'Lines {_fmt(sub)} + GST {_fmt(expected - sub)} = {_fmt(expected)}, '
+                               f'matches the invoice total {_fmt(inv)}.')
+        elif diff > 0:
+            add('total', 'warn', f'Invoice total {_fmt(inv)} is {_fmt(diff)} more than lines + GST '
+                                 f'({_fmt(expected)}) — extra charges such as freight?')
+        else:
+            add('total', 'error', f'Lines + GST = {_fmt(expected)}, but the invoice total is {_fmt(inv)} '
+                                  f'(off by {_fmt(-diff)}). A rate or amount was probably misread.')
+    else:
+        if inv < sub * Decimal('0.99'):
+            add('total', 'error', f'Lines add up to {_fmt(sub)}, more than the invoice total {_fmt(inv)}.')
+        else:
+            add('total', 'warn', f'Lines {_fmt(sub)}, invoice total {_fmt(inv)} — GST % not read, '
+                                 f'so the tax can\'t be verified.')
+
+    diffs = []
+    for it, kind, line, _s in matches:
+        rq = line.quantity if kind == 'packing' else line.quantity_received
+        bq = _dec(it.get('quantity'))
+        if rq is not None and bq is not None and _dec(rq) != bq:
+            diffs.append(f'{_line_name(line, kind)}: received {_fmt(rq)}, billed {_fmt(bq)}')
+    add('qty', 'warn' if diffs else 'ok',
+        '; '.join(diffs) if diffs else 'Received qty matches the billed qty on every matched line.')
+
+    old = _dec(getattr(receipt, 'invoice_amount', None))
+    if inv is not None:
+        if old and inv < old - 1:
+            add('invoice_amount', 'warn', f'Bill total {_fmt(inv)} is LOWER than the {_fmt(old)} already on '
+                                          f'this receipt — check it is not the sub-total.')
+        else:
+            add('invoice_amount', 'ok', f'Invoice total {_fmt(inv)}.')
+
+    missing = [it.get('product_name') or 'Item' for it in items if not _gst_total(it)]
+    add('gst', 'warn' if missing else 'ok',
+        f'No GST % read for: {", ".join(missing)}.' if missing else 'GST % read on every line.')
+    return checks
+
+
 # ── plan ──────────────────────────────────────────────────────────────────
 
 RECEIPT_LINE_FIELDS = (
@@ -323,6 +402,7 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         })
 
     return {
+        'checks': _build_checks(receipt, data, items, matches, additions, still_unmatched),
         'header': header,
         'lines': lines,
         'additions': additions,
