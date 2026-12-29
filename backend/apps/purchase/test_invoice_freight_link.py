@@ -150,6 +150,55 @@ class InvoiceFreightLinkTests(TestCase):
         self.assertEqual((a.advice_no, b.advice_no, c.advice_no),
                          ('FI-2026-00001', 'FI-2026-00002', 'FI-2025-00001'))
 
+    def _receipt_with_transport(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from purchase.models import PurchaseAttachment
+        ra = self._receipt()
+        ra.vehicle_number, ra.driver_name, ra.transporter_name = 'TN59DC2876', 'SURESH', 'On bill'
+        ra.save()
+        PurchaseAttachment.objects.create(
+            module='RECEIPT', record_id=ra.id, file_name='AC-26-27-3814.jpg', file_size=3,
+            file=SimpleUploadedFile('AC-26-27-3814.jpg', b'abc', content_type='image/jpeg'))
+        return ra
+
+    def test_receipt_freight_carries_vehicle_driver_and_the_invoice_attachment(self):
+        from purchase.models import PurchaseAttachment
+        fa = sync_receipt_invoice_freight(self._receipt_with_transport(), self.user)
+        fa.refresh_from_db()
+        self.assertEqual((fa.lorry_no, fa.driver_name), ('TN59DC2876', 'SURESH'))
+        self.assertTrue(PurchaseAttachment.objects.filter(
+            module='FREIGHT', record_id=fa.id, file_name='AC-26-27-3814.jpg').exists())
+
+    def test_attachment_is_not_copied_twice(self):
+        from purchase.models import PurchaseAttachment
+        ra = self._receipt_with_transport()
+        fa = sync_receipt_invoice_freight(ra, self.user)
+        sync_receipt_invoice_freight(ra, self.user)
+        self.assertEqual(PurchaseAttachment.objects.filter(module='FREIGHT', record_id=fa.id).count(), 1)
+
+    def test_freight_list_shows_receipt_transporter_name(self):
+        ra = self._receipt_with_transport()
+        fa = sync_receipt_invoice_freight(ra, self.user)
+        r = self._api().get(f'/api/purchase/freight/{fa.id}/')
+        self.assertEqual(r.status_code, 200, r.content[:300])
+        self.assertEqual(r.data['transporter_name'], 'On bill')
+        self.assertEqual(r.data['lorry_no'], 'TN59DC2876')
+
+    def test_backfill_migration_fills_existing_record(self):
+        from importlib import import_module
+        from django.apps import apps as django_apps
+        from purchase.models import PurchaseAttachment
+        ra = self._receipt_with_transport()
+        fa = FreightAdviceInbound.objects.create(   # as live FI-2026-00001: no lorry, no files
+            receipt_advice=ra, freight_source='INVOICE_INCLUDED', freight_type='LINEHAUL',
+            base_amount=Decimal('3500'), payable_amount=Decimal('3500'), status='DRAFT')
+        mod = import_module('purchase.migrations.0031_invoice_freight_backfill_transport')
+        mod.forwards(django_apps, None)
+        mod.forwards(django_apps, None)   # idempotent
+        fa.refresh_from_db()
+        self.assertEqual((fa.lorry_no, fa.driver_name), ('TN59DC2876', 'SURESH'))
+        self.assertEqual(PurchaseAttachment.objects.filter(module='FREIGHT', record_id=fa.id).count(), 1)
+
     def test_non_freight_charge_creates_nothing(self):
         ra = self._receipt([{'type': 'INSURANCE', 'label': 'Insurance', 'amount': 500.0, 'gst': 18.0}])
         self.assertIsNone(sync_receipt_invoice_freight(ra, self.user))

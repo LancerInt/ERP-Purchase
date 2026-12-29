@@ -3810,11 +3810,16 @@ class FreightAdviceInboundSerializer(FieldPermissionMixin, serializers.ModelSeri
     """Serializer for freight advices."""
     field_permission_module = 'Freight Advice'
 
-    transporter_name = serializers.CharField(
-        source='transporter.name',
-        read_only=True,
-        default=''
-    )
+    # Transporter master name; freight the vendor billed on its own invoice has
+    # no transporter, so fall back to the receipt's text ("On bill").
+    transporter_name = serializers.SerializerMethodField()
+
+    def get_transporter_name(self, obj):
+        t = getattr(obj, 'transporter', None)
+        if t is not None:
+            return t.name or ''
+        ra = getattr(obj, 'receipt_advice', None)
+        return (getattr(ra, 'transporter_name', '') or '') if ra is not None else ''
     created_by_name = serializers.CharField(
         source='created_by.user.get_full_name',
         read_only=True,

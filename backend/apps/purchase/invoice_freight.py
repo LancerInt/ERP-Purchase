@@ -66,11 +66,45 @@ def sync_receipt_invoice_freight(receipt, user=None):
         return None
 
 
+def _copy_receipt_docs_to_freight(receipt, fa):
+    """The vendor invoice attached to the receipt IS this freight's document —
+    mirror it onto the Freight Inward record so nobody has to attach it again.
+    Idempotent; shares the stored file; best-effort."""
+    try:
+        from .models import PurchaseAttachment
+        for att in PurchaseAttachment.objects.filter(module='RECEIPT', record_id=receipt.id, is_active=True):
+            if PurchaseAttachment.objects.filter(module='FREIGHT', record_id=fa.id,
+                                                 file_name=att.file_name).exists():
+                continue
+            PurchaseAttachment.objects.create(
+                module='FREIGHT', record_id=fa.id, file=att.file, category=att.category,
+                file_name=att.file_name, file_size=att.file_size,
+                file_type=att.file_type, uploaded_by=att.uploaded_by)
+    except Exception:  # noqa: BLE001 — attachment mirroring is best-effort
+        logger.exception('copy receipt docs to freight failed for receipt %s', getattr(receipt, 'pk', None))
+
+
+def _fill_transport_from_receipt(receipt, fa):
+    """Lorry / driver come from the receipt's Transport Details (blanks only)."""
+    changed = []
+    for fa_f, ra_f in (('lorry_no', 'vehicle_number'), ('driver_name', 'driver_name')):
+        val = (getattr(receipt, ra_f, '') or '').strip()
+        if val and not getattr(fa, fa_f):
+            setattr(fa, fa_f, val[:fa._meta.get_field(fa_f).max_length])
+            changed.append(fa_f)
+    if changed:
+        fa.save(update_fields=changed + ['updated_at'])
+
+
 def _sync_receipt_freight_inner(receipt, user, FreightAdviceInbound):
     existing = FreightAdviceInbound.objects.filter(
         receipt_advice=receipt, freight_source='INVOICE_INCLUDED').first()
     if existing and existing.vendor_bill_id:
-        return existing   # the bill's freight line is the source of truth now
+        # The bill's freight line owns the amount now; still keep the
+        # receipt's transport details and invoice copy on the record.
+        _fill_transport_from_receipt(receipt, existing)
+        _copy_receipt_docs_to_freight(receipt, existing)
+        return existing
     amt = receipt_freight_amount(receipt)
     if amt <= 0:
         if existing:
@@ -86,6 +120,8 @@ def _sync_receipt_freight_inner(receipt, user, FreightAdviceInbound):
         existing.save(update_fields=['base_amount', 'payable_amount', 'freight_date',
                                      'transport_document_no', 'updated_at'])
         existing.update_payment_status()
+        _fill_transport_from_receipt(receipt, existing)
+        _copy_receipt_docs_to_freight(receipt, existing)
         return existing
     fa = FreightAdviceInbound(
         source_type='PURCHASE_RECEIPT',
@@ -104,6 +140,8 @@ def _sync_receipt_freight_inner(receipt, user, FreightAdviceInbound):
     )
     fa.save()
     fa.update_payment_status()
+    _fill_transport_from_receipt(receipt, fa)
+    _copy_receipt_docs_to_freight(receipt, fa)
     return fa
 
 
@@ -168,6 +206,8 @@ def _sync_invoice_freight_inner(bill, user, FreightAdviceInbound):
                                      'freight_date', 'transport_document_no', 'updated_at'])
         existing.update_payment_status()
         _copy_bill_docs_to_freight(bill, existing)
+        if bill.receipt_advice_id:
+            _fill_transport_from_receipt(bill.receipt_advice, existing)
         return existing
     fa = FreightAdviceInbound(
         source_type='VENDOR_BILL',
@@ -190,6 +230,8 @@ def _sync_invoice_freight_inner(bill, user, FreightAdviceInbound):
     fa.save()
     fa.update_payment_status()
     _copy_bill_docs_to_freight(bill, fa)
+    if bill.receipt_advice_id:
+        _fill_transport_from_receipt(bill.receipt_advice, fa)
     return fa
 
 
