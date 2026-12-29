@@ -246,6 +246,13 @@ export default function CreateVendorBill() {
   const chargesTotal = sumAddToTotal(additionalCharges);
   const chargesGst = sumChargeGst(additionalCharges);
   const chargesBase = chargesTotal - chargesGst;
+  // Shipping / freight billed by the vendor = ON-BILL freight. Stored in
+  // other_charges, which Freight Overview / Freight Inward read (ex-GST),
+  // so it counts as freight without a second transporter payment.
+  const isFreightCharge = (c) => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || '');
+  const onBillFreight = additionalCharges
+    .filter(c => c.add_to_total && isFreightCharge(c))
+    .reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
   const computedTotal = Math.round((linesTotal + chargesTotal) * 100) / 100;
   // Round-off: match the vendor's printed total (receipt invoice amount) when
   // it is within ₹1 — vendors round up or down — else the nearest rupee.
@@ -573,6 +580,7 @@ export default function CreateVendorBill() {
         discount_amount: totalDiscount.toFixed(2),
         tax_amount: (totalTax + chargesGst).toFixed(2),
         adjustment: roundOff.toFixed(2),
+        other_charges: onBillFreight.toFixed(2),
         total_amount: totalAmount.toFixed(2),
         additional_charges: additionalCharges.filter(c => parseFloat(c.amount) > 0),
         additional_charges_remarks: chargesRemarks.trim(),
@@ -915,7 +923,7 @@ export default function CreateVendorBill() {
               </div>
               {chargesBase > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Charges</span>
+                  <span className="text-slate-500">Charges{onBillFreight > 0 ? ' (freight)' : ''}</span>
                   <span className="tabular-nums">{'\u20B9'}{chargesBase.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}

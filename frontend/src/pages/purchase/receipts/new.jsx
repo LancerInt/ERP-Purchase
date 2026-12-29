@@ -3312,8 +3312,9 @@ export default function CreateReceiptAdvice() {
                   />
                   {(formData.invoice_charges || []).length > 0 && (
                     <p className="mt-0.5 text-[11px] text-slate-600">
-                      Includes charges: {formData.invoice_charges.map(c =>
+                      Includes freight / charges billed by the vendor: {formData.invoice_charges.map(c =>
                         `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}${c.gst ? ` + GST ${c.gst}%` : ''}`).join('; ')}
+                      {' '}— counted as on-bill freight on the vendor bill.
                     </p>
                   )}
                 </div>
@@ -3531,6 +3532,12 @@ export default function CreateReceiptAdvice() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Value</label>
                 <input type="number" step="0.01" min="0" name="freight_value" value={formData.freight_value} onChange={handleChange} disabled={isReadOnly('freight_value')} className={isReadOnly('freight_value') ? lockedInputClass : inputClass} placeholder="0.00" />
+                {(formData.invoice_charges || []).length > 0 && (
+                  <p className="mt-0.5 text-[11px] text-amber-700">
+                    The vendor already billed freight on the invoice ({formData.invoice_charges.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join('; ')}).
+                    Fill this only if a transporter is paid separately — otherwise it is paid twice.
+                  </p>
+                )}
               </div>
               )}
               {!isHidden('freight_terms') && (
