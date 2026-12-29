@@ -128,6 +128,28 @@ class InvoiceFreightLinkTests(TestCase):
         self._api().delete(f'/api/purchase/bills/{bill.id}/')
         self.assertEqual(list(self._fas().values_list('id', flat=True)), [keep.id])
 
+    def test_inward_freight_numbers_use_the_FI_prefix(self):
+        fa1 = sync_receipt_invoice_freight(self._receipt(), self.user)
+        fa2 = sync_receipt_invoice_freight(self._receipt(), self.user)
+        year = datetime.date.today().year
+        self.assertEqual(fa1.advice_no, f'FI-{year}-00001')
+        self.assertEqual(fa2.advice_no, f'FI-{year}-00002')
+
+    def test_migration_renames_FA_to_FI_closing_gaps(self):
+        from importlib import import_module
+        from django.apps import apps as django_apps
+        mk = lambda no: FreightAdviceInbound.objects.create(
+            advice_no=no, freight_source='INVOICE_INCLUDED', freight_type='LINEHAUL',
+            base_amount=Decimal('3500'), payable_amount=Decimal('3500'), status='DRAFT')
+        a = mk('FA-2026-00002')   # live: 00001 was deleted
+        b = mk('FA-2026-00005')
+        c = mk('FA-2025-00009')
+        import_module('purchase.migrations.0030_freight_inward_fi_prefix').forwards(django_apps, None)
+        for x in (a, b, c):
+            x.refresh_from_db()
+        self.assertEqual((a.advice_no, b.advice_no, c.advice_no),
+                         ('FI-2026-00001', 'FI-2026-00002', 'FI-2025-00001'))
+
     def test_non_freight_charge_creates_nothing(self):
         ra = self._receipt([{'type': 'INSURANCE', 'label': 'Insurance', 'amount': 500.0, 'gst': 18.0}])
         self.assertIsNone(sync_receipt_invoice_freight(ra, self.user))
