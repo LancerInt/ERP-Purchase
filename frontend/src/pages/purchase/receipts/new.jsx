@@ -2470,6 +2470,13 @@ export default function CreateReceiptAdvice() {
     // Shipping / freight / packing charges on the bill — saved on the receipt
     // and pre-filled into the bill's Additional Charges.
     updates.invoice_charges = Array.isArray(data.charges) ? data.charges : [];
+    // Shipping / freight billed by the vendor also fills Freight Value (ex-GST)
+    // unless the bill printed its own freight figure. Freight Terms is left to
+    // the operator.
+    const vendorFreight = updates.invoice_charges
+      .filter(c => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''))
+      .reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+    if (vendorFreight > 0 && !updates.freight_value) updates.freight_value = vendorFreight.toFixed(2);
 
     // PO No — exact match against existing PO list, then AWAIT the PO
     // fetch so the line-item matching block below has fresh PO lines
@@ -3534,8 +3541,8 @@ export default function CreateReceiptAdvice() {
                 <input type="number" step="0.01" min="0" name="freight_value" value={formData.freight_value} onChange={handleChange} disabled={isReadOnly('freight_value')} className={isReadOnly('freight_value') ? lockedInputClass : inputClass} placeholder="0.00" />
                 {(formData.invoice_charges || []).length > 0 && (
                   <p className="mt-0.5 text-[11px] text-amber-700">
-                    The vendor already billed freight on the invoice ({formData.invoice_charges.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join('; ')}).
-                    Fill this only if a transporter is paid separately — otherwise it is paid twice.
+                    From the vendor's invoice ({formData.invoice_charges.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join('; ')}) —
+                    billed and paid in the vendor bill. Don't raise a separate Create Freight for it.
                   </p>
                 )}
               </div>
