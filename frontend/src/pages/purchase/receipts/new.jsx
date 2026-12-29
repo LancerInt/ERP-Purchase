@@ -966,6 +966,14 @@ export default function CreateReceiptAdvice() {
           godown_location: l.godown_location || '',
           remarks: l.remarks || '',
           condition: 'NEW',
+          // Rate / HSN / GST read off the invoice must survive the move —
+          // bills prefill from packing lines.
+          rate: l.rate || '',
+          hsn_code: l.hsn_code || '',
+          gst_percentage: l.gst_percentage || '',
+          cgst_percentage: l.cgst_percentage || '',
+          sgst_percentage: l.sgst_percentage || '',
+          igst_percentage: l.igst_percentage || '',
           _itemName: l.item_name || '',
           _poQuantity: l.po_quantity || 0,
           _alreadyReceived: l.already_received || 0,
