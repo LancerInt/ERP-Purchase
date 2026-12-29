@@ -2494,6 +2494,28 @@ class TransferPhotoSerializer(serializers.ModelSerializer):
         return (u.get_full_name() or u.username) if u else ''
 
 
+def check_vendor_matches_warehouse_company(serializer, data):
+    """A receipt / bill's vendor must belong to its warehouse's company. Vendor
+    masters are per company and share names ("Gemini packs" exists under both
+    SS Biochem and United Agro), so picking by name can land on the wrong
+    company's master — the bill then books under the wrong company. Checked
+    whenever vendor or warehouse is being set (every create, and edits that
+    change either)."""
+    if 'vendor' not in data and 'warehouse' not in data:
+        return
+    inst = serializer.instance
+    vendor = data.get('vendor', getattr(inst, 'vendor', None))
+    warehouse = data.get('warehouse', getattr(inst, 'warehouse', None))
+    v_co = getattr(vendor, 'company_id', None)
+    w_co = getattr(warehouse, 'company_id', None)
+    if v_co and w_co and v_co != w_co:
+        v_name = getattr(getattr(vendor, 'company', None), 'legal_name', '') or 'another company'
+        w_name = getattr(getattr(warehouse, 'company', None), 'legal_name', '') or 'a different company'
+        raise serializers.ValidationError({'vendor': [
+            f"Vendor '{vendor.vendor_name}' belongs to {v_name}, but warehouse "
+            f"{warehouse.name} belongs to {w_name}. Pick {w_name}'s vendor."]})
+
+
 class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.ModelSerializer):
     # ClientIdMixin: a GRN entered offline arrives with its own UUID `id`.
     """Serializer for receipt advices."""
@@ -2601,7 +2623,7 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             'from_godown', 'from_godown_name', 'to_company', 'to_company_name',
             'vehicle_type', 'vehicle_type_display', 'local_freight',
             'dc_no', 'eway_bill_no', 'shift', 'shift_display', 'reference_no',
-            'invoice_no', 'invoice_date', 'invoice_amount',
+            'invoice_no', 'invoice_date', 'invoice_amount', 'invoice_charges',
             'linked_po_numbers', 'linked_pr_numbers', 'linked_pr_ids', 'receipt_lines', 'packing_materials', 'weighment_details', 'freight_details',
             'loading_unloading_wages', 'freight_payment_schedules', 'freight_advices',
             'transfer_photos',
@@ -2835,6 +2857,8 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
         """Validate receipt line quantities against PO ordered quantities."""
         from django.db.models import Sum, Q, Case, When, F
         from django.db.models.functions import Coalesce
+
+        check_vendor_matches_warehouse_company(self, data)
 
         # Direct Receipt is a privileged source (stock IN with no PO; rate/GST
         # keyed by hand). Enforce the dedicated button permission server-side
@@ -3810,11 +3834,19 @@ class FreightAdviceInboundSerializer(FieldPermissionMixin, serializers.ModelSeri
     """Serializer for freight advices."""
     field_permission_module = 'Freight Advice'
 
-    transporter_name = serializers.CharField(
-        source='transporter.name',
-        read_only=True,
-        default=''
-    )
+    # Transporter master name; freight the vendor billed on its own invoice has
+    # no transporter, so fall back to the receipt's text ("On bill").
+    transporter_name = serializers.SerializerMethodField()
+
+    def get_transporter_name(self, obj):
+        t = getattr(obj, 'transporter', None)
+        if t is not None:
+            return t.name or ''
+        ra = getattr(obj, 'receipt_advice', None)
+        name = (getattr(ra, 'transporter_name', '') or '') if ra is not None else ''
+        if not name and obj.freight_source == 'INVOICE_INCLUDED':
+            name = 'On bill'
+        return name
     created_by_name = serializers.CharField(
         source='created_by.user.get_full_name',
         read_only=True,
@@ -4810,6 +4842,16 @@ class VendorBillListSerializer(FieldPermissionMixin, serializers.ModelSerializer
     quantity = serializers.SerializerMethodField()
     quantity_uom = serializers.SerializerMethodField()
     rate = serializers.SerializerMethodField()
+    # Product column — from the list queryset's _prod_first / _prod_n
+    # annotations (no per-row query).
+    product_name = serializers.SerializerMethodField()
+    product_count = serializers.SerializerMethodField()
+
+    def get_product_name(self, obj):
+        return getattr(obj, '_prod_first', None) or ''
+
+    def get_product_count(self, obj):
+        return getattr(obj, '_prod_n', None) or 0
     # Which pages a bill reaches, so the list can show an "Appears in" chip
     # without any extra round-trip. Cheap: every non-cancelled bill reaches the
     # money reports (Analytics / By-Category / Payments / Ledger); Stock needs
@@ -4863,6 +4905,7 @@ class VendorBillListSerializer(FieldPermissionMixin, serializers.ModelSerializer
             'tally_guid', 'is_active', 'scan_tally_matched', 'is_scanned',
             'is_branch_transfer', 'warehouse', 'warehouse_name', 'created_at', 'updated_at',
             'quantity', 'quantity_uom', 'rate',
+            'product_name', 'product_count',
             'computed_tds_amount', 'computed_tds_section', 'tds_status', 'tds_deducted',
             'bill_lines', 'vendor_is_msme', 'reach',
         ]
@@ -5020,6 +5063,7 @@ class VendorBillListSlimSerializer(VendorBillListSerializer):
             # while working locally, where the endpoint had been called without
             # ?slim=list.
             'quantity', 'quantity_uom', 'rate',
+            'product_name', 'product_count',
             'computed_tds_amount', 'computed_tds_section', 'tds_status', 'tds_deducted',
             'reach',
         ]
@@ -5337,6 +5381,8 @@ class VendorBillSerializer(FieldPermissionMixin, serializers.ModelSerializer):
         """Validate bill line quantities against receipt quantities."""
         import logging
         logger = logging.getLogger(__name__)
+
+        check_vendor_matches_warehouse_company(self, data)
 
         lines_data = data.get('bill_lines', [])
         receipt = data.get('receipt_advice')

@@ -4488,6 +4488,13 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         self._check_po_completion(receipt)
         self._auto_create_debit_note_from_receipt(receipt)
         self._notify_qty_difference(receipt)
+        self._sync_receipt_freight(receipt)
+
+    def _sync_receipt_freight(self, receipt):
+        """Vendor-billed freight on the receipt → Freight Inward (invoice-
+        included, linked to this receipt). Best-effort; never blocks the save."""
+        from .invoice_freight import sync_receipt_invoice_freight
+        sync_receipt_invoice_freight(receipt, self.request.user)
 
     def create(self, request, *args, **kwargs):
         """Standard DRF create + tag the response with any auto-generated
@@ -4503,6 +4510,7 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         receipt = serializer.save()
         self._auto_create_debit_note_from_receipt(receipt)
         self._notify_qty_difference(receipt)
+        self._sync_receipt_freight(receipt)
 
     def update(self, request, *args, **kwargs):
         response = super().update(request, *args, **kwargs)
@@ -4575,9 +4583,10 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
                     'warnings': data.get('warnings') or [],
                 }, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
             slim = {k: data.get(k) for k in
-                    ('invoice_no', 'invoice_date', 'invoice_amount',
+                    ('invoice_no', 'invoice_date', 'invoice_amount', 'vehicle_no',
                      'vendor_name', 'extraction_status', 'model_used')}
             slim['items'] = data.get('items') or []
+            slim['charges'] = data.get('charges') or []
             return Response({'extraction': slim, 'plan': build_plan(receipt, slim)})
 
         # mode == 'apply'
@@ -6299,9 +6308,16 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
                     .values('bill_id'))
         _qty_sub = _line_qs.annotate(s=Sum('quantity')).values('s')
         _uom_sub = _line_qs.annotate(n=Count('uom', distinct=True)).values('n')
+        # Product column: first product's name + distinct product count, as two
+        # more correlated subqueries (still one query for the whole list).
+        _prod_first = (VendorBillLine.objects.filter(bill_id=OuterRef('pk'), is_active=True,
+                                                     product__isnull=False)
+                       .order_by('created_at', 'id').values('product__product_name')[:1])
+        _prod_n = _line_qs.annotate(n=Count('product', distinct=True)).values('n')
         qs = super().get_queryset().annotate(
             _scan_confirmed=Exists(scan), _scan_attach=Exists(scan_att),
-            _qty=Subquery(_qty_sub), _uom_n=Subquery(_uom_sub))
+            _qty=Subquery(_qty_sub), _uom_n=Subquery(_uom_sub),
+            _prod_first=Subquery(_prod_first), _prod_n=Subquery(_prod_n))
         # Branch-transfer filter for the Bills page. A "DC/" invoice no is an
         # internal branch-transfer delivery challan, not a purchase.
         #   ?transfers=only    -> just the DC branch transfers
@@ -6588,6 +6604,19 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
     def perform_update(self, serializer):
         bill = serializer.save()
         self._sync_invoice_freight(bill)
+
+    def perform_destroy(self, instance):
+        """Deleting a bill removes its invoice-included freight. Freight linked
+        to the bill goes by CASCADE; freight the bill's receipt put into
+        Freight Inward but the bill never adopted is removed explicitly so it
+        isn't left behind."""
+        from .models import FreightAdviceInbound
+        with transaction.atomic():
+            if instance.receipt_advice_id:
+                FreightAdviceInbound.objects.filter(
+                    receipt_advice_id=instance.receipt_advice_id,
+                    freight_source='INVOICE_INCLUDED', vendor_bill__isnull=True).delete()
+            instance.delete()
 
     def _sync_invoice_freight(self, bill):
         """Mirror any freight charge line on the bill into the freight tracker
@@ -9575,10 +9604,19 @@ class VendorProductMappingViewSet(viewsets.ModelViewSet):
     queryset = VendorProductMapping.objects.filter(is_active=True).select_related('vendor', 'product', 'created_by')
     serializer_class = VendorProductMappingSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
-    module_name = 'RFQ'
-    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['vendor', 'product']
+    search_fields = ['extracted_text', 'vendor__vendor_name', 'product__product_name', 'product__sku_code']
     ordering_fields = ['created_at']
+
+    # Quotes, receipts and bills all learn vendor product names here; gate by
+    # the screen the caller is on (?context=receipt|bill), RFQ by default.
+    _CONTEXT_MODULE = {'receipt': 'Receipt Advice', 'bill': 'Vendor Bill', 'vendor': 'Vendor'}
+
+    @property
+    def module_name(self):
+        ctx = (self.request.query_params.get('context') or '').lower()
+        return self._CONTEXT_MODULE.get(ctx, 'RFQ')
     # 'id' is a TIE-BREAK, not a sort anyone asked for. Ordering by a single
     # column leaves rows that share a value in no defined order, and
     # LIMIT/OFFSET over an undefined order can hand the same row back on two

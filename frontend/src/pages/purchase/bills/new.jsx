@@ -15,7 +15,7 @@ import EditGate from '../../../components/common/EditGate.jsx';
 import useValidation from '../../../hooks/useValidation.jsx';
 import useAllProducts from '../components/useAllProducts.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
-import AdditionalCharges, { sumAddToTotal, chargesHaveValue } from '../../../components/common/AdditionalCharges';
+import AdditionalCharges, { sumAddToTotal, sumChargeGst, chargesHaveValue, CHARGE_TYPES } from '../../../components/common/AdditionalCharges';
 import { Paperclip, FileText } from 'lucide-react';
 
 // Map a Packing Material row to a bill-line shape. Packing materials
@@ -101,6 +101,8 @@ export default function CreateVendorBill() {
   const pendingAttachmentsRef = useRef([]);
   // Receipt attachments inherited from selected receipt (read-only display)
   const [receiptAttachments, setReceiptAttachments] = useState([]);
+  const [receiptInvoiceAmt, setReceiptInvoiceAmt] = useState(0);
+  const [roundOffInput, setRoundOffInput] = useState(null); // null = auto
   const addDays = (dateStr, days) => {
     const d = new Date(dateStr);
     d.setDate(d.getDate() + days);
@@ -160,6 +162,14 @@ export default function CreateVendorBill() {
     status: 'DRAFT',
     is_expense: searchParams.get('is_expense') === 'true',
   });
+
+  // Vendor masters are per company; the vendor must be the warehouse's company's.
+  const vendorCompanyMismatch = (() => {
+    const v = (vendorRaw || []).find(x => x.id === formData.vendor);
+    const w = (warehouseRaw || []).find(x => x.id === formData.warehouse);
+    if (!v?.company || !w?.company || String(v.company) === String(w.company)) return '';
+    return `Vendor "${v.vendor_name}" belongs to ${v.company_name || 'another company'}, but warehouse ${w.name} belongs to ${w.company_name || 'a different company'}. Pick ${w.company_name || 'that company'}'s vendor.`;
+  })();
 
   // Auto-default warehouse when the company has exactly one.
   useEffect(() => {
@@ -242,7 +252,24 @@ export default function CreateVendorBill() {
   }, 0);
   const linesTotal = lines.reduce((sum, l) => sum + (parseFloat(l.amount) || 0), 0);
   const chargesTotal = sumAddToTotal(additionalCharges);
-  const totalAmount = linesTotal + chargesTotal;
+  const chargesGst = sumChargeGst(additionalCharges);
+  const chargesBase = chargesTotal - chargesGst;
+  // Shipping / freight billed by the vendor = ON-BILL freight. Stored in
+  // other_charges, which Freight Overview / Freight Inward read (ex-GST),
+  // so it counts as freight without a second transporter payment.
+  const isFreightCharge = (c) => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || '');
+  const onBillFreight = additionalCharges
+    .filter(c => c.add_to_total && isFreightCharge(c))
+    .reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+  const computedTotal = Math.round((linesTotal + chargesTotal) * 100) / 100;
+  // Round-off: match the vendor's printed total (receipt invoice amount) when
+  // it is within ₹1 — vendors round up or down — else the nearest rupee.
+  // An operator-typed value wins.
+  const roundTarget = (receiptInvoiceAmt > 0 && Math.abs(receiptInvoiceAmt - computedTotal) < 1)
+    ? receiptInvoiceAmt : Math.round(computedTotal);
+  const autoRoundOff = Math.round((roundTarget - computedTotal) * 100) / 100;
+  const roundOff = roundOffInput !== null ? (parseFloat(roundOffInput) || 0) : autoRoundOff;
+  const totalAmount = Math.round((computedTotal + roundOff) * 100) / 100;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -494,6 +521,20 @@ export default function CreateVendorBill() {
       // the receipt header carries an invoice_amount, distribute it
       // evenly across all lines so the bill total isn't zero.
       const invoiceAmt = parseFloat(r.invoice_amount) || 0;
+      setReceiptInvoiceAmt(invoiceAmt);
+      // Shipping / freight / packing charges read off the vendor bill.
+      const rc = Array.isArray(r.invoice_charges) ? r.invoice_charges : [];
+      if (rc.length) {
+        const known = new Set(CHARGE_TYPES.map(t => t.value));
+        setAdditionalCharges(rc.map(c => ({
+          type: known.has(c.type) ? c.type : 'OTHER',
+          label: c.label || '',
+          amount: String(c.amount ?? ''),
+          gst: c.gst != null ? String(c.gst) : '',
+          add_to_total: true,
+        })));
+        setChargesRemarks(prev => prev || `From vendor invoice ${r.invoice_no || ''}`.trim());
+      }
       const allZero = invoiceAmt > 0 && newLines.every(l => parseFloat(l.rate) === 0);
       if (allZero && newLines.length > 0) {
         const perLine = Math.round((invoiceAmt / newLines.length) * 100) / 100;
@@ -514,6 +555,10 @@ export default function CreateVendorBill() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     vld.clearAll();
+    if (vendorCompanyMismatch) {
+      toast.error(vendorCompanyMismatch);
+      return;
+    }
     // Validate quantities and rates before submit
     for (const line of lines) {
       if (!line.product) continue;
@@ -545,7 +590,9 @@ export default function CreateVendorBill() {
         ...formData,
         subtotal: subtotal.toFixed(2),
         discount_amount: totalDiscount.toFixed(2),
-        tax_amount: totalTax.toFixed(2),
+        tax_amount: (totalTax + chargesGst).toFixed(2),
+        adjustment: roundOff.toFixed(2),
+        other_charges: onBillFreight.toFixed(2),
         total_amount: totalAmount.toFixed(2),
         additional_charges: additionalCharges.filter(c => parseFloat(c.amount) > 0),
         additional_charges_remarks: chargesRemarks.trim(),
@@ -641,6 +688,7 @@ export default function CreateVendorBill() {
                   <option value="">Select Vendor</option>
                   {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
+                {vendorCompanyMismatch && <p className="mt-0.5 text-[11px] font-medium text-red-600">{vendorCompanyMismatch}</p>}
               </div>
               )}
               {!isHidden('purchase_order') && (
@@ -737,10 +785,10 @@ export default function CreateVendorBill() {
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-7">#</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[160px]">Product</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[100px]">Description</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Qty</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 96 }}>Qty</th>
                     <th className="text-right px-1.5 py-1.5 font-medium text-slate-600 w-16">Diff in Qty</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14">UOM</th>
-                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-20">Rate</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 72 }}>UOM</th>
+                    <th className="text-left px-1.5 py-1.5 font-medium text-slate-600" style={{ minWidth: 110 }}>Rate</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-16">Disc %</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 min-w-[120px]">GST (CGST/SGST or IGST)</th>
                     <th className="text-left px-1.5 py-1.5 font-medium text-slate-600 w-14" title="Combined total — computed from the split">Tax %</th>
@@ -814,7 +862,7 @@ export default function CreateVendorBill() {
                         )}
                       </td>
                       <td className="px-1.5 py-0.5"><input type="text" value={line.description} onChange={e => handleLineChange(idx, 'description', e.target.value)} className={inputClass} /></td>
-                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" min="0.01" value={line.quantity} readOnly={!!line.max_quantity} onChange={e => handleLineChange(idx, 'quantity', e.target.value)} className={line.max_quantity ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} title={line.max_quantity ? `Locked to receipt quantity: ${line.max_quantity}` : ''} /></td>
+                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" min="0.01" value={line.quantity} readOnly={!!line.max_quantity} onChange={e => handleLineChange(idx, 'quantity', e.target.value)} className={line.max_quantity ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} style={{ minWidth: 88 }} title={line.max_quantity ? `Locked to receipt quantity: ${line.max_quantity}` : ''} /></td>
                       <td className="px-1.5 py-0.5 text-right">
                         {line.diff_quantity != null ? (
                           <span className={`font-medium ${line.diff_quantity > 0 ? 'text-red-600' : line.diff_quantity < 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
@@ -822,8 +870,8 @@ export default function CreateVendorBill() {
                           </span>
                         ) : <span className="text-slate-400">-</span>}
                       </td>
-                      <td className="px-1.5 py-0.5"><input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} /></td>
-                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.rate} readOnly={line.po_rate !== null && line.po_rate !== undefined} onChange={e => handleLineChange(idx, 'rate', e.target.value)} className={line.po_rate !== null && line.po_rate !== undefined ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} title={line.po_rate !== null && line.po_rate !== undefined ? `Locked to PO price: ${line.po_rate}` : ''} /></td>
+                      <td className="px-1.5 py-0.5"><input type="text" value={line.uom} onChange={e => handleLineChange(idx, 'uom', e.target.value)} className={inputClass} style={{ minWidth: 64 }} /></td>
+                      <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.rate} readOnly={line.po_rate !== null && line.po_rate !== undefined} onChange={e => handleLineChange(idx, 'rate', e.target.value)} className={line.po_rate !== null && line.po_rate !== undefined ? `${inputClass} bg-slate-50 cursor-not-allowed` : inputClass} style={{ minWidth: 100 }} title={line.po_rate !== null && line.po_rate !== undefined ? `Locked to PO price: ${line.po_rate}` : ''} /></td>
                       <td className="px-1.5 py-0.5"><input type="number" step="0.01" value={line.discount_percent} onChange={e => handleLineChange(idx, 'discount_percent', e.target.value)} className={inputClass} /></td>
                       <td className="px-1.5 py-0.5">
                         {/* Manual GST fallback: type CGST+SGST, or IGST. Filling one
@@ -860,6 +908,7 @@ export default function CreateVendorBill() {
           <AdditionalCharges
             charges={additionalCharges}
             remarks={chargesRemarks}
+            withGst
             onChange={({ charges, remarks }) => { setAdditionalCharges(charges); vld.clearError('charges_remarks'); setChargesRemarks(remarks); }}
           />
           {vld.errorMsg('charges_remarks')}
@@ -883,14 +932,27 @@ export default function CreateVendorBill() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Tax</span>
-                <span className="tabular-nums">{'\u20B9'}{totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="tabular-nums">{'\u20B9'}{(totalTax + chargesGst).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
-              {chargesTotal > 0 && (
+              {chargesBase > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Charges</span>
-                  <span className="tabular-nums">{'\u20B9'}{chargesTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  <span className="text-slate-500">Charges{onBillFreight > 0 ? ' (freight)' : ''}</span>
+                  <span className="tabular-nums">{'\u20B9'}{chargesBase.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500" title="Auto: matches the vendor's invoice total (within ₹1), else nearest rupee. Type to override.">
+                  Round off{roundOffInput !== null && (
+                    <button type="button" onClick={() => setRoundOffInput(null)} className="ml-1 text-[10px] text-primary-600 underline">auto</button>
+                  )}
+                </span>
+                <input
+                  type="number" step="0.01"
+                  value={roundOffInput !== null ? roundOffInput : autoRoundOff.toFixed(2)}
+                  onChange={(e) => setRoundOffInput(e.target.value)}
+                  className="w-20 text-right tabular-nums px-1 py-0.5 border border-slate-200 rounded text-xs bg-white"
+                />
+              </div>
               <div className="flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm">
                 <span>Total</span>
                 <span className="tabular-nums">{'\u20B9'}{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>

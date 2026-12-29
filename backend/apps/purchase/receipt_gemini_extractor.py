@@ -178,6 +178,11 @@ RULES:
 - Invoice No is the bill's own number (often contains / or letters, e.g. AC/26-27/3819). NEVER output the E-Way Bill No, IRN, Ack No or Order/PO No as the Invoice No.
 - Columns split into Rupees | Paise boxes (e.g. Rate printed as `0 | 47`) are ONE number: 0.47. Join them.
 - Rate is the per-unit price column. NEVER put a tax amount, taxable value or line total into Rate.
+- Amount is the TAXABLE value of the line (before GST). If the table has both "Taxable Value" and a
+  "Total" (incl. tax) column, use Taxable Value.
+- CGST / SGST / IGST on a line are the RATE % (e.g. 2.5), never the rupee tax amount next to it.
+- Extra charges (Shipping, Freight, Packing & Forwarding, Loading, Courier, Insurance) are NOT line
+  items. Put each in === TOTALS === as `<name>: <amount> (GST <rate>%)`, e.g. `Shipping charge: 3500 (GST 18%)`.
   Rate is always a SMALL number (price of ONE unit); Amount/Total is the LARGE
   number (Rate × Quantity). Example: Quantity 5000, Rate 114.09, Amount
   5,70,450 — output `Rate: 114.09`, NOT `Rate: 570450`. If you are not
@@ -422,6 +427,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             parsed[field] = value
 
     parsed['items'] = _parse_items_block(items_block)
+    parsed['charges'] = _extract_charges(parsed, sections.get('TOTALS', '') + '\n' + sections.get('OTHER', ''))
 
     # Invoice Date fallback: some documents print only a bare "Date:" near
     # the invoice number (no "Invoice Date" label), which lands in
@@ -485,6 +491,8 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
         for it in parsed['items']:
             if not str(it.get('hsn') or '').strip():
                 it['hsn'] = _invoice_hsn
+
+    _fix_gst_amount_as_rate(parsed['items'])
 
     mismatched = []
     for it in parsed['items']:
@@ -635,6 +643,8 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             return 0.0
 
     _fix_rupee_paise_and_subtotal(parsed, text, _line_gst_pct)
+    _derive_missing_gst(parsed, text, _line_gst_pct)
+    _derive_charge_gst(parsed, _line_gst_pct)
 
     try:
         _inv_amt = float(parsed.get('invoice_amount'))
@@ -723,6 +733,130 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
     return parsed
 
 
+GST_SLABS = (0.0, 0.1, 0.25, 1.5, 2.5, 3.0, 5.0, 6.0, 9.0, 12.0, 14.0, 18.0, 28.0)
+
+# Invoice-level charges (not goods): keyword → AdditionalCharges type.
+_CHARGE_KINDS = (
+    (r'shipping', 'SHIPPING', None),
+    (r'courier', 'COURIER', None),
+    (r'packing\s*(?:&|and)\s*forwarding|forwarding|packing', 'PACKING', None),
+    (r'loading|unloading|handling', 'HANDLING', None),
+    (r'insurance', 'INSURANCE', None),
+    (r'freight|transport(?:ation)?|cartage|delivery', 'OTHER', 'Freight'),
+)
+_CHARGE_WORD = r'(?:' + '|'.join(k for k, _t, _l in _CHARGE_KINDS) + r')'
+
+
+def _charge_kind(name: str):
+    for pat, typ, label in _CHARGE_KINDS:
+        if re.search(pat, name, re.IGNORECASE):
+            return typ, label
+    return None, None
+
+
+def _extract_charges(parsed: Dict[str, Any], totals_text: str) -> List[Dict[str, Any]]:
+    """Shipping / freight / packing / loading / insurance charges on the bill.
+
+    Two sources: lines in the TOTALS block ("Shipping charge: 3500 (GST18
+    (18%))"), and item rows that are really a charge ("freight 1 x 6000") —
+    those are moved out of items so they don't pose as goods."""
+    charges = []
+
+    keep = []
+    whole = re.compile(rf'^\s*{_CHARGE_WORD}(?:\s*charges?)?\s*$', re.IGNORECASE)
+    for it in parsed.get('items') or []:
+        name = str(it.get('product_name') or '')
+        if whole.match(name):
+            typ, label = _charge_kind(name)
+            try:
+                amt = float(it.get('amount')) if it.get('amount') not in (None, '') else (
+                    float(it.get('quantity') or 1) * float(it.get('rate')))
+            except (TypeError, ValueError):
+                amt = None
+            if amt:
+                g = it.get('igst')
+                if g in (None, ''):
+                    g = (it.get('cgst') or 0) + (it.get('sgst') or 0) or it.get('tax')
+                charges.append({'type': typ, 'label': label or name.strip(),
+                                'amount': round(amt, 2), 'gst': float(g) if g else None})
+                continue
+        keep.append(it)
+    parsed['items'] = keep
+
+    line_re = re.compile(rf'^\s*(?:add\s*:?\s*)?({_CHARGE_WORD}[^:\d(]*)', re.IGNORECASE)
+    for ln in (totals_text or '').splitlines():
+        if re.search(r'total', ln, re.IGNORECASE):
+            continue
+        m = line_re.match(ln)
+        if not m:
+            continue
+        pct = re.search(r'(\d+(?:\.\d+)?)\s*%', ln)
+        clean = re.sub(r'\d+(?:\.\d+)?\s*%|GST\s*\d+|SAC\s*:?\s*\d+', ' ', ln, flags=re.IGNORECASE)
+        nums = [_coerce_number(n.replace(',', '')) for n in re.findall(r'\d[\d,]*\.?\d*', clean)]
+        nums = [n for n in nums if n]
+        if not nums:
+            continue
+        typ, label = _charge_kind(m.group(1))
+        label = label or re.sub(r'\s+', ' ', m.group(1)).strip(' :-')
+        amt = round(float(nums[-1]), 2)
+        if any(c['type'] == typ and abs(c['amount'] - amt) < 0.01 for c in charges):
+            continue
+        charges.append({'type': typ, 'label': label, 'amount': amt,
+                        'gst': float(pct.group(1)) if pct else None})
+    return charges
+
+
+def _derive_charge_gst(parsed: Dict[str, Any], gst_pct) -> None:
+    """Fill a charge's missing GST % from what is left of the invoice total
+    after goods + GST and the charge itself (78820.82 − 74690.81 − 3500 = 630
+    → 18%). Only when exactly one charge lacks a rate and it lands on a slab."""
+    charges = parsed.get('charges') or []
+    open_ = [c for c in charges if c.get('gst') is None]
+    if len(open_) != 1:
+        return
+    try:
+        inv = float(parsed.get('invoice_amount'))
+        goods = sum(float(it.get('amount')) * (1 + gst_pct(it) / 100.0) for it in parsed.get('items') or [])
+    except (TypeError, ValueError):
+        return
+    fixed = sum(c['amount'] * (1 + (c.get('gst') or 0) / 100.0) for c in charges if c not in open_)
+    c = open_[0]
+    left = inv - goods - fixed - c['amount']
+    slab = min(GST_SLABS, key=lambda s: abs(c['amount'] * s / 100 - left))
+    if abs(c['amount'] * slab / 100 - left) <= 1.0:
+        c['gst'] = slab
+
+
+def _fix_gst_amount_as_rate(items) -> None:
+    """A GST rate can never exceed 28%. Bills that print "CGST % | Amount"
+    side by side get the rupee amount read as the rate (2543.63 for 2.5%).
+    Convert it back via the line's taxable amount and snap to a GST slab;
+    if no slab fits, drop it rather than keep an impossible rate."""
+    for it in items:
+        try:
+            q = float(it.get('quantity')) if it.get('quantity') not in (None, '') else None
+            r = float(it.get('rate')) if it.get('rate') not in (None, '') else None
+            base = float(it.get('amount')) if it.get('amount') not in (None, '') else None
+        except (TypeError, ValueError):
+            q = r = base = None
+        if not base and q and r:
+            base = q * r
+        for k in ('cgst', 'sgst', 'igst', 'tax'):
+            try:
+                v = float(it.get(k)) if it.get(k) not in (None, '') else None
+            except (TypeError, ValueError):
+                v = None
+            if v is None or v <= 28:
+                continue
+            fixed = None
+            if base:
+                pct = v / base * 100
+                slab = min(GST_SLABS, key=lambda s: abs(s - pct))
+                if abs(slab - pct) <= max(0.05, slab * 0.02):
+                    fixed = slab
+            it[k] = fixed
+
+
 _GRAND_TOTAL_RE = (r'grand\s*total|g\.\s*total|net\s*(amount|payable)|amount\s*payable|'
                    r'total\s*amount\s*after\s*tax|total\s*invoice\s*value|balance\s*due')
 
@@ -731,7 +865,7 @@ def _printed_totals(text: str) -> Tuple[List[float], List[float]]:
     """Numbers on total-ish lines of the model's text: (all, grand-total-labelled)."""
     printed, grand = [], []
     for ln in text.splitlines():
-        if re.search(r'total|payable|chargeable|invoice\s*(amount|value)', ln, re.IGNORECASE):
+        if re.search(r'total|payable|chargeable|taxable|invoice\s*(amount|value)', ln, re.IGNORECASE):
             for n in re.findall(r'\d[\d,]*\.?\d*', ln):
                 v = _coerce_number(n.replace(',', ''))
                 if v:
@@ -781,24 +915,86 @@ def _reconcile_rate_vs_amount(items, mismatched, parsed, text) -> None:
             a = q * r if (q is not None and r is not None) else 0.0
         base += a
 
+    # (value, penalty): the printed rate is preferred whenever it balances the
+    # bill — a "Total" column (incl. GST) read as the amount would otherwise
+    # win with a tax-inclusive rate (41 → 43.05 on a 5% bill).
     options = []
     for _it, q, amt, rt in mismatched:
-        opts = [amt / q]
+        opts = [(amt / q, 1.0)]
         if rt:
-            opts += [rt, rt / 100]
+            opts += [(rt, 0.0), (rt / 100, 0.5)]
         options.append(opts)
 
     best = None
     for combo in _combos(*options):
-        s = base + sum(q * c for (_it, q, _a, _r), c in zip(mismatched, combo))
+        s = base + sum(q * c for (_it, q, _a, _r), (c, _p) in zip(mismatched, combo))
         err = min(abs(s - t) / t for t in targets if t > 0)
-        if best is None or err < best[0]:
-            best = (err, combo)
-    if best is None or best[0] > 0.005:
+        score = (err > 0.005, sum(p for _c, p in combo), err)
+        if best is None or score < best[0]:
+            best = (score, combo)
+    if best is None or best[0][0]:
         return fallback()
-    for (it, q, _a, _r), c in zip(mismatched, best[1]):
+    for (it, q, _a, _r), (c, _p) in zip(mismatched, best[1]):
         it['rate'] = round(c, 4)
         it['amount'] = round(q * c, 2)
+
+
+def _derive_missing_gst(parsed: Dict[str, Any], text: str, gst_pct) -> None:
+    """No line carries a GST % but the bill gives taxable lines and a grand
+    total: the ratio is the GST rate (280754 / 267385 = 5%). Only applied
+    when it lands on a real slab, as CGST+SGST halves unless the bill names
+    IGST / Integrated Tax."""
+    items = parsed.get('items') or []
+    if not items or any(gst_pct(it) for it in items):
+        return
+    try:
+        inv = float(parsed.get('invoice_amount'))
+        base = sum(float(it.get('amount')) for it in items)
+    except (TypeError, ValueError):
+        return
+    if inv <= 0 or base <= 0:
+        return
+    igst = bool(re.search(r'\bI\s*GST\b|Integrated\s*Tax', text, re.IGNORECASE))
+    slabs = [s for s in GST_SLABS if s > 0]
+
+    def set_gst(it, slab):
+        if igst:
+            it['igst'] = slab
+        else:
+            it['cgst'] = it['sgst'] = slab / 2
+
+    if abs(inv - base) <= 1.0:
+        # Lines already INCLUDE GST (a "Total" column read as the amount):
+        # the bill's printed taxable value reveals the rate. Take it back out.
+        printed, _grand = _printed_totals(text)
+        for t in sorted(set(printed)):
+            if t >= base - 1.0:
+                continue
+            slab = min(slabs, key=lambda s: abs(t * (1 + s / 100) - base))
+            if abs(t * (1 + slab / 100) - base) <= 1.5:
+                for it in items:
+                    try:
+                        q = float(it.get('quantity'))
+                    except (TypeError, ValueError):
+                        q = None
+                    amt = float(it.get('amount')) / (1 + slab / 100)
+                    if q:
+                        it['rate'] = round(amt / q, 4)
+                        it['amount'] = round(it['rate'] * q, 2)
+                    else:
+                        it['amount'] = round(amt, 2)
+                    set_gst(it, slab)
+                return
+        return
+    if inv < base:
+        return
+    pct = (inv / base - 1) * 100
+    slab = min(slabs, key=lambda s: abs(s - pct))
+    # Round-off moves the total by up to ₹1 — allow that much slack only.
+    if abs(base * (1 + slab / 100) - inv) > 1.0:
+        return
+    for it in items:
+        set_gst(it, slab)
 
 
 def _fix_rupee_paise_and_subtotal(parsed: Dict[str, Any], text: str, gst_pct) -> None:
@@ -1123,6 +1319,7 @@ def _format_response(parsed: Dict[str, Any], model_used: str,
 
     response: Dict[str, Any] = {f: parsed.get(f, '') for f in HEADER_FIELDS}
     response['items'] = parsed.get('items') or []
+    response['charges'] = parsed.get('charges') or []
     response['extraction_status'] = status
     response['missing_fields'] = missing
     response['model_used'] = model_used

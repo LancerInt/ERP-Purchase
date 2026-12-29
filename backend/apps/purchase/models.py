@@ -1849,6 +1849,10 @@ class ReceiptAdvice(BaseModel):
         blank=True,
         help_text="Vendor invoice total. Captured here so the Bill page can prefill.",
     )
+    # Invoice-level charges read off the vendor bill (shipping, freight,
+    # packing, loading, insurance): [{type, label, amount, gst}]. Not goods, so
+    # they live here and prefill the Bill's Additional Charges.
+    invoice_charges = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ['-receipt_date']
@@ -3211,7 +3215,8 @@ class FreightAdviceInbound(BaseModel):
         if not self.advice_no:
             from datetime import datetime
             year = datetime.now().year
-            prefix = f"FA-{year}-"
+            # FI = Freight Inward (was FA-; renamed by migration 0030).
+            prefix = f"FI-{year}-"
             last = FreightAdviceInbound.objects.filter(advice_no__startswith=prefix).order_by('-advice_no').first()
             num = int(last.advice_no.split('-')[-1]) + 1 if last else 1
             self.advice_no = f"{prefix}{num:05d}"

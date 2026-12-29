@@ -749,6 +749,7 @@ export default function CreateReceiptAdvice() {
     invoice_no: '',
     invoice_date: '',
     invoice_amount: '',
+    invoice_charges: [],
   });
 
   // Auto-sync the selected company from the chosen vendor (used by AI
@@ -794,7 +795,14 @@ export default function CreateReceiptAdvice() {
     return 'COMBINED';
   }, [selectedVendorRow, selectedCompanyRow]);
 
-  const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
+  const { options: warehouseOptions, raw: warehouseRaw } = useLookup('/api/warehouses/?scope=true');
+  // Vendor masters are per company; the vendor must be the warehouse's company's.
+  const vendorCompanyMismatch = useMemo(() => {
+    const v = (vendorRaw || []).find(x => x.id === formData.vendor);
+    const w = (warehouseRaw || []).find(x => x.id === formData.warehouse);
+    if (!v?.company || !w?.company || String(v.company) === String(w.company)) return '';
+    return `Vendor "${v.vendor_name}" belongs to ${v.company_name || 'another company'}, but warehouse ${w.name} belongs to ${w.company_name || 'a different company'}. Pick ${w.company_name || 'that company'}'s vendor.`;
+  }, [vendorRaw, warehouseRaw, formData.vendor, formData.warehouse]);
   const { options: godownOptions } = useLookup(
     formData.warehouse ? `/api/godowns/?warehouse=${formData.warehouse}` : null
   );
@@ -1073,6 +1081,14 @@ export default function CreateReceiptAdvice() {
           godown_location: l.godown_location || '',
           remarks: l.remarks || '',
           condition: 'NEW',
+          // Rate / HSN / GST read off the invoice must survive the move —
+          // bills prefill from packing lines.
+          rate: l.rate || '',
+          hsn_code: l.hsn_code || '',
+          gst_percentage: l.gst_percentage || '',
+          cgst_percentage: l.cgst_percentage || '',
+          sgst_percentage: l.sgst_percentage || '',
+          igst_percentage: l.igst_percentage || '',
           _itemName: l.item_name || '',
           _poQuantity: l.po_quantity || 0,
           _alreadyReceived: l.already_received || 0,
@@ -1742,6 +1758,20 @@ export default function CreateReceiptAdvice() {
     // subform. Without this, an item that was unresolved during auto-
     // match would stay in Receipt Line Items even after the operator
     // confirmed it as packing material via the popup.
+    // Learn this vendor's wording for every product the operator picked, so
+    // the next bill from them matches without this popup.
+    if (formData.vendor) {
+      for (const r of resolutions) {
+        const src = receiptLines[r.idx];
+        const name = src?._extractedName || src?._productName || '';
+        const pid = r.choice === 'create' ? createdIds[r.idx] : r.productId;
+        if (name && pid && r.choice !== 'remove') {
+          apiClient.post('/api/purchase/vendor-product-mappings/?context=receipt',
+            { vendor: formData.vendor, extracted_text: name, product: pid }).catch(() => {});
+        }
+      }
+    }
+
     const migrateToPacking = [];
     setReceiptLines((prev) => {
       const next = prev.map((line, i) => {
@@ -2184,6 +2214,11 @@ export default function CreateReceiptAdvice() {
     e.preventDefault();
     vld.clearAll();
 
+    if (vendorCompanyMismatch) {
+      toast.error(vendorCompanyMismatch);
+      return;
+    }
+
     if (!materialType) {
       toast.error('Select the Material Type (Raw Material, Packing Material, …).');
       vld.highlight('material-type', 'Material Type is required');
@@ -2264,16 +2299,14 @@ export default function CreateReceiptAdvice() {
     //   - Otherwise (the default — invoice doesn't cover it, or the operator
     //     hasn't confirmed it does), a separate freight bill/slip ATTACHMENT
     //     is required — not manually-typed numbers.
-    // The old money-only trigger (freight value/advance > 0) is kept as an
-    // extra safety net on top of this, not replaced by it.
-    const hasFreightMoney = [formData.freight_value, formData.advance_amount].some(v => parseFloat(v) > 0);
-    const needsTransportAttachment = !formData.transport_on_invoice || hasFreightMoney;
+    // Freight read off the vendor's own invoice (shipping/freight charge) has
+    // that invoice — already attached — as its document, so it never needs a
+    // separate freight slip either.
+    const freightOnVendorInvoice = (formData.invoice_charges || []).some(c =>
+      c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''));
+    const needsTransportAttachment = !formData.transport_on_invoice && !freightOnVendorInvoice;
     if (needsTransportAttachment && pendingTransportAttachmentsRef.current.length === 0) {
-      toast.error(
-        formData.transport_on_invoice
-          ? 'Attach the freight bill / transport photo when a freight amount is entered.'
-          : 'Transport details aren’t on the invoice — attach the freight bill / slip.'
-      );
+      toast.error('Transport details aren’t on the invoice — attach the freight bill / slip.');
       vld.highlight('freight-attachment', 'Freight bill attachment required');
       return;
     }
@@ -2591,6 +2624,24 @@ export default function CreateReceiptAdvice() {
     if (data.invoice_amount != null && data.invoice_amount !== '') {
       updates.invoice_amount = String(data.invoice_amount);
     }
+    // Shipping / freight / packing charges on the bill — saved on the receipt
+    // and pre-filled into the bill's Additional Charges.
+    updates.invoice_charges = Array.isArray(data.charges) ? data.charges : [];
+    // Shipping / freight billed by the vendor also fills Freight Value (ex-GST)
+    // unless the bill printed its own freight figure. Freight Terms is left to
+    // the operator.
+    const vendorFreight = updates.invoice_charges
+      .filter(c => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''))
+      .reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+    if (vendorFreight > 0) {
+      if (!updates.freight_value) updates.freight_value = vendorFreight.toFixed(2);
+      // The freight's bill IS the vendor invoice.
+      if (!updates.freight_bill_date && data.invoice_date) updates.freight_bill_date = data.invoice_date;
+      if (!updates.freight_bill_no && data.invoice_no) updates.freight_bill_no = data.invoice_no;
+      // No separate transporter — the vendor carried and billed it.
+      if (!updates.transporter_name) updates.transporter_name = 'On bill';
+      updates.transport_on_invoice = true;
+    }
 
     // PO No — exact match against existing PO list, then AWAIT the PO
     // fetch so the line-item matching block below has fresh PO lines
@@ -2602,7 +2653,21 @@ export default function CreateReceiptAdvice() {
     let resolvedPoLines = [];
     const poNo = (data.po_no || '').trim();
     if (poNo) {
-      const match = poRawData.find(p => (p.po_no || '').trim() === poNo);
+      // Bills can list several POs ("PO TVP-310,PO TVP-335", "PO-TVP-324, 327")
+      // and print them with other spacing/hyphens than the PO master. Split,
+      // inherit the prefix for bare numbers, and compare letters+digits only.
+      const normPo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PO/, '');
+      const rawTokens = poNo.split(/\s*(?:,|;|&|\band\b)\s*/i).map(t => t.trim()).filter(Boolean);
+      const poTokens = rawTokens.map(t => ((/^\d+$/.test(t) && /\d+$/.test(rawTokens[0] || ''))
+        ? rawTokens[0].replace(/\d+$/, t) : t));
+      const poHits = poTokens.map(t => ({ t, po: poRawData.find(p => normPo(p.po_no) === normPo(t)) }));
+      const match = poHits.find(h => h.po)?.po;
+      const extraPoIds = match
+        ? [...new Set(poHits.filter(h => h.po && h.po.id !== match.id).map(h => h.po.id))] : [];
+      const missingPos = poHits.filter(h => !h.po).map(h => h.t);
+      if (match && missingPos.length) {
+        warnings.push(`PO ${missingPos.join(', ')} not found — add it from the dropdown if needed.`);
+      }
       if (match) {
         updates.po_no = match.id;
         try {
@@ -2612,6 +2677,25 @@ export default function CreateReceiptAdvice() {
           if (selectedPO?.company) setSelectedCompany(selectedPO.company);
           if (selectedPO?.vendor) updates.vendor = selectedPO.vendor;
           if (selectedPO?.warehouse) updates.warehouse = selectedPO.warehouse;
+          // Other POs on the same bill: match the bill's lines against ALL
+          // their lines (tagged with the PO no) and link them as additional
+          // POs — without seeding their pending lines, so nothing duplicates.
+          const linkedExtra = [];
+          for (const xid of extraPoIds) {
+            try {
+              const xr = await apiClient.get(`/api/purchase/orders/${xid}/`);
+              const xpo = xr.data;
+              if (xpo?.vendor && selectedPO?.vendor && xpo.vendor !== selectedPO.vendor) {
+                warnings.push(`${xpo.po_no} belongs to a different vendor — not linked.`);
+                continue;
+              }
+              resolvedPoLines = [...resolvedPoLines, ...(xpo?.po_lines || []).map(pl => ({ ...pl, _poNo: xpo.po_no }))];
+              linkedExtra.push(xid);
+            } catch {
+              warnings.push('Could not load one of the other POs on the bill.');
+            }
+          }
+          setAdditionalPoIds(linkedExtra);
           // Push PO lines into state so the form's PO summary panel and
           // any haystack rebuilds (re-open modal) see them.
           setPoLines(resolvedPoLines);
@@ -2808,13 +2892,36 @@ export default function CreateReceiptAdvice() {
 
       const queue = [];
 
+      // Names this vendor's bills were matched to before (learned from earlier
+      // confirmations) — checked before any SKU / name / fuzzy matching.
+      const rememberedNames = {};
+      const vendorForNames = updates.vendor || formData.vendor;
+      if (vendorForNames) {
+        try {
+          const mr = await apiClient.get('/api/purchase/vendor-product-mappings/',
+            { params: { vendor: vendorForNames, context: 'receipt', page_size: 1000 } });
+          (mr.data?.results || mr.data || []).forEach(m => { rememberedNames[m.extracted_text] = m.product; });
+        } catch { /* names are a shortcut — matching still works without them */ }
+      }
+      const nameKeys = (n) => {
+        const full = String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        return [full, full.split(/[([]/)[0].trim()].filter(Boolean);
+      };
+
       const newLines = items.map((it, idx) => {
         const pName = (it.product_name || '').trim();
         const pCode = (it.product_code || '').trim();
         let match = null;
         let matchSource = '';
 
-        if (pCode) {
+        const rememberedId = nameKeys(pName).map(k => rememberedNames[k]).find(Boolean);
+        if (rememberedId) {
+          match = haystack.find(p => p.id === rememberedId)
+            || (isDirectReceipt ? masterAsHaystackAll.find(p => p.id === rememberedId) : null) || null;
+          if (match) matchSource = 'remembered';
+        }
+
+        if (!match && pCode) {
           match = haystack.find(p => (p.sku || '').trim().toLowerCase() === pCode.toLowerCase());
           if (match) matchSource = 'sku';
         }
@@ -3306,6 +3413,7 @@ export default function CreateReceiptAdvice() {
                   {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
                 {vld.errorMsg('vendor')}
+                {vendorCompanyMismatch && <p className="mt-0.5 text-[11px] font-medium text-red-600">{vendorCompanyMismatch}</p>}
               </div>
               )}
               <div>
@@ -3435,6 +3543,13 @@ export default function CreateReceiptAdvice() {
                     placeholder="0.00"
                   />
                   {vld.errorMsg('invoice_amount')}
+                  {(formData.invoice_charges || []).length > 0 && (
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      Includes freight / charges billed by the vendor: {formData.invoice_charges.map(c =>
+                        `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}${c.gst ? ` + GST ${c.gst}%` : ''}`).join('; ')}
+                      {' '}— counted as on-bill freight on the vendor bill.
+                    </p>
+                  )}
                 </div>
                 )}
               </div>
@@ -3650,6 +3765,12 @@ export default function CreateReceiptAdvice() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Value</label>
                 <input type="number" step="0.01" min="0" name="freight_value" value={formData.freight_value} onChange={handleChange} disabled={isReadOnly('freight_value')} className={isReadOnly('freight_value') ? lockedInputClass : inputClass} placeholder="0.00" />
+                {(formData.invoice_charges || []).length > 0 && (
+                  <p className="mt-0.5 text-[11px] text-amber-700">
+                    From the vendor's invoice ({formData.invoice_charges.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join('; ')}) —
+                    billed and paid in the vendor bill. Don't raise a separate Create Freight for it.
+                  </p>
+                )}
               </div>
               )}
               {!isHidden('freight_terms') && (
@@ -4591,6 +4712,7 @@ export default function CreateReceiptAdvice() {
       <ReceiptMismatchModal
         open={mismatchOpen}
         mismatches={mismatchRows}
+        charges={formData.invoice_charges || []}
         vendorName={(() => { const v = vendorRaw.find(v => v.id === formData.vendor); return v ? `${v.vendor_name || v.vendor_code}${v.company_name ? ` [${v.company_name}]` : ''}` : ''; })()}
         // Pass mode so the modal renders the right pills:
         //   direct → "Use master product" + "Create new" + "Remove line"

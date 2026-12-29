@@ -106,6 +106,7 @@ const ProductNew = lazy(() => import('./pages/masters/products/new.jsx'));
 const VendorNew = lazy(() => import('./pages/masters/vendor/new.jsx'));
 const VendorEdit = lazy(() => import('./pages/masters/vendor/edit.jsx'));
 const BrokerList = lazy(() => import('./pages/masters/broker/index.jsx'));
+const VendorProductNames = lazy(() => import('./pages/masters/vendor-product-names/index.jsx'));
 const BrokerNew = lazy(() => import('./pages/masters/broker/new.jsx'));
 const CustomerNew = lazy(() => import('./pages/masters/customer/new.jsx'));
 const CustomerEdit = lazy(() => import('./pages/masters/customer/[id].jsx'));
@@ -554,6 +555,7 @@ function App() {
           <Route path="/masters/products/:id" element={<ProtectedRoute module="Product"><ProductNew /></ProtectedRoute>} />
           <Route path="/masters/products/:id/edit" element={<ProtectedRoute module="Product" action="edit"><ProductNew /></ProtectedRoute>} />
           <Route path="/masters/vendor" element={<ProtectedRoute module="Vendor"><VendorList /></ProtectedRoute>} />
+          <Route path="/masters/vendor-product-names" element={<ProtectedRoute module="Vendor"><VendorProductNames /></ProtectedRoute>} />
           <Route path="/masters/vendor/new" element={<ProtectedRoute module="Vendor" action="create"><VendorNew /></ProtectedRoute>} />
           <Route path="/masters/broker" element={<BrokerList />} />
           <Route path="/masters/broker/new" element={<BrokerNew />} />

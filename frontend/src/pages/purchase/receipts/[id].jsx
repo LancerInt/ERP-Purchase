@@ -1253,6 +1253,15 @@ export default function ReceiptAdviceDetail() {
                   <span className="text-[13px] font-semibold text-slate-800">{materialTypeLabel(derivedMaterialType)}</span>
                 </div>
               )}
+              {(receipt.invoice_charges || []).length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span style={{ fontSize: 9, letterSpacing: '0.05em' }} className="text-slate-400 font-semibold uppercase">Freight on Invoice</span>
+                  <span className="text-[13px] font-semibold text-slate-800">
+                    {receipt.invoice_charges.map(c =>
+                      `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}${c.gst ? ` + GST ${c.gst}%` : ''}`).join('; ')}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           {/* ==================== PACKING MATERIALS ==================== */}
@@ -1710,7 +1719,21 @@ export default function ReceiptAdviceDetail() {
                         </button>
                       ) : isApproved ? (
                         canCreateReceiptFreight && (
-                          <button onClick={() => navigate(`/freight/inward/new?receipt_id=${id}`)} className="w-full flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs leading-tight bg-orange-600 text-white rounded-lg hover:bg-orange-700">
+                          <button onClick={async () => {
+                            // Freight the vendor billed on its invoice is paid in the vendor
+                            // bill — a transporter freight here would pay it a second time.
+                            const vf = (receipt.invoice_charges || []).filter(c => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''));
+                            if (vf.length) {
+                              const ok = await confirm({
+                                title: 'Freight already billed by the vendor',
+                                message: `The vendor's invoice already includes ${vf.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join(', ')}, paid in the vendor bill.\n\nCreate a separate transporter freight anyway? Only do this if a transporter is paid separately.`,
+                                confirmLabel: 'Create anyway',
+                                isDangerous: true,
+                              });
+                              if (!ok) return;
+                            }
+                            navigate(`/freight/inward/new?receipt_id=${id}`);
+                          }} className="w-full flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs leading-tight bg-orange-600 text-white rounded-lg hover:bg-orange-700">
                             <Truck size={14} /> Create Freight
                           </button>
                         )

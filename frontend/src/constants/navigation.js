@@ -301,6 +301,7 @@ export const NAV_SECTIONS = [
       { name: 'Machinery Division', path: '/masters/machinery-division', module: 'Machinery Division', icon: GitBranch },
       { name: 'Products', path: '/masters/products', module: 'Product', icon: Package },
       { name: 'Vendors', path: '/masters/vendor', module: 'Vendor', icon: Users },
+      { name: 'Vendor Product Names', path: '/masters/vendor-product-names', module: 'Vendor', icon: Package },
       { name: 'Transporters', path: '/masters/transporter', module: 'Transporter', icon: Truck },
       // Standalone (purchase-focused): Brokers, Customers, Price List, State
       // Groups, Tax, Templates, Service Catalogue removed from the menu.

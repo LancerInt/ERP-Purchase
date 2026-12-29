@@ -21,6 +21,8 @@ from typing import Any, Dict, List, Optional
 
 from django.db import transaction
 
+from .invoice_freight import _is_freight_charge
+
 
 # ── small helpers ─────────────────────────────────────────────────────────
 
@@ -67,6 +69,12 @@ def _line_name(line, kind: str) -> str:
     return ''
 
 
+def _plausible_gst(v) -> bool:
+    """GST rates run 0–28%; anything larger is a misread tax amount."""
+    d = _dec(v)
+    return d is None or Decimal('0') <= d <= Decimal('28')
+
+
 def _diff(old, new) -> Optional[Dict[str, str]]:
     """old→new change entry, or None when there is nothing to change."""
     if new in (None, ''):
@@ -89,15 +97,18 @@ def _match_items(receipt, items: List[Dict[str, Any]]):
     invoice quantity. Returns (matches, unmatched_items):
     matches = [(item, kind, line, score)].
     """
+    from .product_alias import remembered_product_id
     candidates = []
     for ln in receipt.receipt_lines.all():
         candidates.append({'kind': 'goods', 'line': ln,
                            'name': _line_name(ln, 'goods'),
+                           'pid': ln.product_id,
                            'hsn': (ln.hsn_code or '').strip(),
                            'qty': _dec(ln.quantity_received)})
     for ln in receipt.packing_materials.all():
         candidates.append({'kind': 'packing', 'line': ln,
                            'name': _line_name(ln, 'packing'),
+                           'pid': ln.packaging_sku_id,
                            'hsn': (ln.hsn_code or '').strip(),
                            'qty': _dec(ln.quantity)})
 
@@ -106,8 +117,12 @@ def _match_items(receipt, items: List[Dict[str, Any]]):
         iname = (it.get('product_name') or '').strip()
         ihsn = str(it.get('hsn') or '').strip()
         iqty = _dec(it.get('quantity'))
+        # A name this vendor's bills were matched to before beats any fuzzy guess.
+        mapped = remembered_product_id(receipt.vendor_id, iname)
         for c in candidates:
             s = _dice(iname, c['name'])
+            if mapped and c['pid'] == mapped:
+                s += 1.0
             if ihsn and c['hsn'] and ihsn == c['hsn']:
                 s += 0.2
             if iqty is not None and c['qty']:
@@ -174,6 +189,31 @@ def _addition_kind(receipt, product) -> str:
     return 'packing' if (receipt.packing_materials.exists() and not has_goods) else 'goods'
 
 
+# ── invoice charges (shipping / freight / packing …) ──────────────────────
+
+def _clean_charges(raw) -> List[Dict[str, Any]]:
+    out = []
+    for c in raw or []:
+        amt = _dec(c.get('amount')) if isinstance(c, dict) else None
+        if not amt:
+            continue
+        gst = _dec(c.get('gst'))
+        out.append({
+            'type': str(c.get('type') or 'OTHER')[:20],
+            'label': str(c.get('label') or '')[:60],
+            'amount': float(amt),
+            'gst': float(gst) if (gst is not None and _plausible_gst(gst)) else None,
+        })
+    return out
+
+
+def _charges_text(charges) -> str:
+    return '; '.join(
+        f"{c['label'] or c['type'].title()} {_fmt(c['amount'])}"
+        + (f" + GST {_fmt(c['gst'])}%" if c.get('gst') else '')
+        for c in charges)
+
+
 # ── validation (shown at the top of the confirm popup) ────────────────────
 
 def _fmt(v) -> str:
@@ -208,6 +248,13 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
     add('line_math', 'error' if bad else 'ok',
         '; '.join(bad) if bad else 'Every bill line adds up (qty × rate = amount).')
 
+    charges = _clean_charges(data.get('charges'))
+    ch_base = sum((Decimal(str(c['amount'])) for c in charges), Decimal('0'))
+    ch_gst = sum((Decimal(str(c['amount'])) * Decimal(str(c['gst'] or 0)) / 100 for c in charges), Decimal('0'))
+    goods_gst = expected - sub
+    expected += ch_base + ch_gst
+    sub_label = f'Lines {_fmt(sub)}' + (f' + charges {_fmt(ch_base)}' if charges else '')
+
     inv = _dec(data.get('invoice_amount'))
     has_gst = any(_gst_total(it) for it in items)
     if inv is None:
@@ -215,7 +262,7 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
     elif has_gst:
         diff = inv - expected
         if abs(diff) <= max(Decimal('2'), inv * Decimal('0.01')):
-            add('total', 'ok', f'Lines {_fmt(sub)} + GST {_fmt(expected - sub)} = {_fmt(expected)}, '
+            add('total', 'ok', f'{sub_label} + GST {_fmt(goods_gst + ch_gst)} = {_fmt(expected)}, '
                                f'matches the invoice total {_fmt(inv)}.')
         elif diff > 0:
             add('total', 'warn', f'Invoice total {_fmt(inv)} is {_fmt(diff)} more than lines + GST '
@@ -224,11 +271,15 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
             add('total', 'error', f'Lines + GST = {_fmt(expected)}, but the invoice total is {_fmt(inv)} '
                                   f'(off by {_fmt(-diff)}). A rate or amount was probably misread.')
     else:
-        if inv < sub * Decimal('0.99'):
-            add('total', 'error', f'Lines add up to {_fmt(sub)}, more than the invoice total {_fmt(inv)}.')
+        if inv < (sub + ch_base) * Decimal('0.99'):
+            add('total', 'error', f'{sub_label} add up to {_fmt(sub + ch_base)}, more than the invoice '
+                                  f'total {_fmt(inv)}.')
         else:
-            add('total', 'warn', f'Lines {_fmt(sub)}, invoice total {_fmt(inv)} — GST % not read, '
+            add('total', 'warn', f'{sub_label}, invoice total {_fmt(inv)} — GST % not read, '
                                  f'so the tax can\'t be verified.')
+    if charges:
+        add('charges', 'ok', f'Extra charges on the bill: {_charges_text(charges)}. Saved on the receipt '
+                             f'and pre-filled in the bill\'s Additional Charges.')
 
     diffs = []
     for it, kind, line, _s in matches:
@@ -247,9 +298,15 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
         else:
             add('invoice_amount', 'ok', f'Invoice total {_fmt(inv)}.')
 
+    impossible = [f"{it.get('product_name') or 'Item'} ({_fmt(_gst_total(it))}%)" for it in items
+                  if not all(_plausible_gst(it.get(k)) for k in ('cgst', 'sgst', 'igst', 'tax'))]
     missing = [it.get('product_name') or 'Item' for it in items if not _gst_total(it)]
-    add('gst', 'warn' if missing else 'ok',
-        f'No GST % read for: {", ".join(missing)}.' if missing else 'GST % read on every line.')
+    if impossible:
+        add('gst', 'error', f'GST % looks like a rupee amount, not a rate: {", ".join(impossible)}. '
+                            f'It will not be saved — check the GST columns on the bill.')
+    else:
+        add('gst', 'warn' if missing else 'ok',
+            f'No GST % read for: {", ".join(missing)}.' if missing else 'GST % read on every line.')
     return checks
 
 
@@ -292,12 +349,29 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         ch = _diff(getattr(receipt, field, None), data.get(key))
         if ch:
             header[field] = ch
+    charges = _clean_charges(data.get('charges'))
+    old_charges = _clean_charges(getattr(receipt, 'invoice_charges', None))
+    if charges and charges != old_charges:
+        header['invoice_charges'] = {'old': _charges_text(old_charges) or '',
+                                     'new': _charges_text(charges)}
+    # Freight billed on the vendor invoice: the bill is also the transport
+    # document — fill the receipt's BLANK vehicle no / transporter from it
+    # (never overwrite what the gate entered).
+    if any(_is_freight_charge(c) for c in charges):
+        veh = str(data.get('vehicle_no') or '').strip()[:50]
+        if veh and not (receipt.vehicle_number or '').strip():
+            header['vehicle_number'] = {'old': '', 'new': veh}
+        if not (receipt.transporter_name or '').strip():
+            header['transporter_name'] = {'old': '', 'new': 'On bill'}
 
     lines = []
     for it, kind, line, score in matches:
         changes = {}
         for attr, resolver in RECEIPT_LINE_FIELDS:
-            ch = _diff(getattr(line, attr, None), resolver(it))
+            new = resolver(it)
+            if attr.endswith('percentage') and not _plausible_gst(new):
+                continue
+            ch = _diff(getattr(line, attr, None), new)
             if ch:
                 changes[attr] = ch
         entry = {
@@ -360,6 +434,8 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
                               ('cgst_percent', it.get('cgst')),
                               ('sgst_percent', it.get('sgst')),
                               ('igst_percent', it.get('igst'))):
+                if attr.endswith('_percent') and not _plausible_gst(src):
+                    continue
                 ch = _diff(getattr(bl, attr, None), src)
                 if ch:
                     lch[attr] = ch
@@ -380,7 +456,14 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         if not any(it is u for u in unmatched):
             continue
         name = it.get('product_name') or ''
-        product, score, closest = _best_product(name) if name else (None, 0.0, None)
+        from .product_alias import remembered_product_id
+        from master.models import Product
+        mapped_id = remembered_product_id(receipt.vendor_id, name) if name else None
+        mapped = Product.objects.filter(pk=mapped_id, is_active=True).first() if mapped_id else None
+        if mapped:
+            product, score, closest = mapped, 1.0, mapped
+        else:
+            product, score, closest = _best_product(name) if name else (None, 0.0, None)
         if product is None or _dec(it.get('quantity')) in (None, Decimal('0')):
             still_unmatched.append({
                 'name': name or '(unnamed)', 'qty': it.get('quantity'), 'rate': it.get('rate'),
@@ -424,11 +507,18 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
     created. Returns the plan that was applied."""
     plan = build_plan(receipt, data)
 
-    # Receipt header
+    # Receipt header (invoice_charges carries display text in the plan; the
+    # real list comes from the extraction).
     for field, ch in plan['header'].items():
-        setattr(receipt, field, ch['new'])
+        if field == 'invoice_charges':
+            receipt.invoice_charges = _clean_charges(data.get('charges'))
+        else:
+            setattr(receipt, field, ch['new'])
     if plan['header']:
         receipt.save()
+    if {'invoice_charges', 'vehicle_number', 'transporter_name'} & set(plan['header']):
+        from .invoice_freight import sync_receipt_invoice_freight
+        sync_receipt_invoice_freight(receipt, user)
 
     # Receipt / packing lines — go through each line's save() so the
     # PO-rate-changed and deviation flags recompute server-side.
@@ -460,10 +550,11 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
         next_no = max([l.line_no or 0 for l in receipt.receipt_lines.all()] + [0]) + 1
         for a in picked:
             product = Product.objects.get(pk=a['product_id'])
+            pct = lambda v: _dec(v) if _plausible_gst(v) else None
             common = {
                 'uom': a['uom'], 'rate': _dec(a['rate']), 'hsn_code': a['hsn'][:20],
-                'cgst_percentage': _dec(a['cgst']), 'sgst_percentage': _dec(a['sgst']),
-                'igst_percentage': _dec(a['igst']), 'gst_percentage': _dec(a['gst']),
+                'cgst_percentage': pct(a['cgst']), 'sgst_percentage': pct(a['sgst']),
+                'igst_percentage': pct(a['igst']), 'gst_percentage': pct(a['gst']),
                 'godown_location_id': godown[a['kind']] or godown['goods'] or godown['packing'],
                 'remarks': f"Added from invoice {data.get('invoice_no') or ''}".strip(),
             }
@@ -478,6 +569,16 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
                     category=(product.goods_sub_type or '')[:80], **common)
                 next_no += 1
     plan['added_count'] = len(picked)
+
+    # Learn this vendor's wording from what the operator just confirmed: every
+    # matched bill line and every added line becomes a remembered name.
+    from .product_alias import remember
+    learned, _unmatched = _match_items(receipt, list(data.get('items') or []))
+    for it, kind, line, _s in learned:
+        pid = line.packaging_sku_id if kind == 'packing' else line.product_id
+        remember(receipt.vendor_id, it.get('product_name'), pid, user)
+    for a in picked:
+        remember(receipt.vendor_id, a['name'], a['product_id'], user)
 
     # Linked bills — delta-update totals so unrelated charges survive.
     from .models import VendorBill, VendorBillLine
