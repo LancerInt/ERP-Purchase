@@ -4842,6 +4842,16 @@ class VendorBillListSerializer(FieldPermissionMixin, serializers.ModelSerializer
     quantity = serializers.SerializerMethodField()
     quantity_uom = serializers.SerializerMethodField()
     rate = serializers.SerializerMethodField()
+    # Product column — from the list queryset's _prod_first / _prod_n
+    # annotations (no per-row query).
+    product_name = serializers.SerializerMethodField()
+    product_count = serializers.SerializerMethodField()
+
+    def get_product_name(self, obj):
+        return getattr(obj, '_prod_first', None) or ''
+
+    def get_product_count(self, obj):
+        return getattr(obj, '_prod_n', None) or 0
     # Which pages a bill reaches, so the list can show an "Appears in" chip
     # without any extra round-trip. Cheap: every non-cancelled bill reaches the
     # money reports (Analytics / By-Category / Payments / Ledger); Stock needs
@@ -4895,6 +4905,7 @@ class VendorBillListSerializer(FieldPermissionMixin, serializers.ModelSerializer
             'tally_guid', 'is_active', 'scan_tally_matched', 'is_scanned',
             'is_branch_transfer', 'warehouse', 'warehouse_name', 'created_at', 'updated_at',
             'quantity', 'quantity_uom', 'rate',
+            'product_name', 'product_count',
             'computed_tds_amount', 'computed_tds_section', 'tds_status', 'tds_deducted',
             'bill_lines', 'vendor_is_msme', 'reach',
         ]
@@ -5052,6 +5063,7 @@ class VendorBillListSlimSerializer(VendorBillListSerializer):
             # while working locally, where the endpoint had been called without
             # ?slim=list.
             'quantity', 'quantity_uom', 'rate',
+            'product_name', 'product_count',
             'computed_tds_amount', 'computed_tds_section', 'tds_status', 'tds_deducted',
             'reach',
         ]

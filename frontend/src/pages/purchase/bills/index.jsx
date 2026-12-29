@@ -410,6 +410,17 @@ export default function VendorBillList({ expenseOnly = false } = {}) {
       },
     },
     { key: 'vendor_name', label: 'Vendor', sortable: true },
+    {
+      key: 'product_name', label: 'Product', sortable: true,
+      render: (v, row) => (v
+        ? (
+          <span className="whitespace-nowrap" title={row.product_count > 1 ? `${row.product_count} products on this bill` : v}>
+            <span className="inline-block max-w-[220px] truncate align-bottom">{v}</span>
+            {row.product_count > 1 && <span className="ml-1 text-[11px] text-slate-500">+{row.product_count - 1} more</span>}
+          </span>
+        )
+        : <span className="text-slate-400">—</span>),
+    },
 
     // Expense Bills page only: show which Tally bucket (Direct / Indirect) each
     // expense booking falls under. Dropped entirely on the normal Bills page.

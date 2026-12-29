@@ -6308,9 +6308,16 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
                     .values('bill_id'))
         _qty_sub = _line_qs.annotate(s=Sum('quantity')).values('s')
         _uom_sub = _line_qs.annotate(n=Count('uom', distinct=True)).values('n')
+        # Product column: first product's name + distinct product count, as two
+        # more correlated subqueries (still one query for the whole list).
+        _prod_first = (VendorBillLine.objects.filter(bill_id=OuterRef('pk'), is_active=True,
+                                                     product__isnull=False)
+                       .order_by('created_at', 'id').values('product__product_name')[:1])
+        _prod_n = _line_qs.annotate(n=Count('product', distinct=True)).values('n')
         qs = super().get_queryset().annotate(
             _scan_confirmed=Exists(scan), _scan_attach=Exists(scan_att),
-            _qty=Subquery(_qty_sub), _uom_n=Subquery(_uom_sub))
+            _qty=Subquery(_qty_sub), _uom_n=Subquery(_uom_sub),
+            _prod_first=Subquery(_prod_first), _prod_n=Subquery(_prod_n))
         # Branch-transfer filter for the Bills page. A "DC/" invoice no is an
         # internal branch-transfer delivery challan, not a purchase.
         #   ?transfers=only    -> just the DC branch transfers
