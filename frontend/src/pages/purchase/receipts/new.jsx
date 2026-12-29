@@ -2157,16 +2157,14 @@ export default function CreateReceiptAdvice() {
     //   - Otherwise (the default — invoice doesn't cover it, or the operator
     //     hasn't confirmed it does), a separate freight bill/slip ATTACHMENT
     //     is required — not manually-typed numbers.
-    // The old money-only trigger (freight value/advance > 0) is kept as an
-    // extra safety net on top of this, not replaced by it.
-    const hasFreightMoney = [formData.freight_value, formData.advance_amount].some(v => parseFloat(v) > 0);
-    const needsTransportAttachment = !formData.transport_on_invoice || hasFreightMoney;
+    // Freight read off the vendor's own invoice (shipping/freight charge) has
+    // that invoice — already attached — as its document, so it never needs a
+    // separate freight slip either.
+    const freightOnVendorInvoice = (formData.invoice_charges || []).some(c =>
+      c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''));
+    const needsTransportAttachment = !formData.transport_on_invoice && !freightOnVendorInvoice;
     if (needsTransportAttachment && pendingTransportAttachmentsRef.current.length === 0) {
-      toast.error(
-        formData.transport_on_invoice
-          ? 'Attach the freight bill / transport photo when a freight amount is entered.'
-          : 'Transport details aren’t on the invoice — attach the freight bill / slip.'
-      );
+      toast.error('Transport details aren’t on the invoice — attach the freight bill / slip.');
       vld.highlight('freight-attachment', 'Freight bill attachment required');
       return;
     }
@@ -2483,6 +2481,7 @@ export default function CreateReceiptAdvice() {
       if (!updates.freight_bill_no && data.invoice_no) updates.freight_bill_no = data.invoice_no;
       // No separate transporter — the vendor carried and billed it.
       if (!updates.transporter_name) updates.transporter_name = 'On bill';
+      updates.transport_on_invoice = true;
     }
 
     // PO No — exact match against existing PO list, then AWAIT the PO
