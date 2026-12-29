@@ -163,6 +163,14 @@ export default function CreateVendorBill() {
     is_expense: searchParams.get('is_expense') === 'true',
   });
 
+  // Vendor masters are per company; the vendor must be the warehouse's company's.
+  const vendorCompanyMismatch = (() => {
+    const v = (vendorRaw || []).find(x => x.id === formData.vendor);
+    const w = (warehouseRaw || []).find(x => x.id === formData.warehouse);
+    if (!v?.company || !w?.company || String(v.company) === String(w.company)) return '';
+    return `Vendor "${v.vendor_name}" belongs to ${v.company_name || 'another company'}, but warehouse ${w.name} belongs to ${w.company_name || 'a different company'}. Pick ${w.company_name || 'that company'}'s vendor.`;
+  })();
+
   // Auto-default warehouse when the company has exactly one.
   useEffect(() => {
     if (!formData.warehouse && warehouseOptions.length === 1) {
@@ -547,6 +555,10 @@ export default function CreateVendorBill() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     vld.clearAll();
+    if (vendorCompanyMismatch) {
+      toast.error(vendorCompanyMismatch);
+      return;
+    }
     // Validate quantities and rates before submit
     for (const line of lines) {
       if (!line.product) continue;
@@ -676,6 +688,7 @@ export default function CreateVendorBill() {
                   <option value="">Select Vendor</option>
                   {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
+                {vendorCompanyMismatch && <p className="mt-0.5 text-[11px] font-medium text-red-600">{vendorCompanyMismatch}</p>}
               </div>
               )}
               {!isHidden('purchase_order') && (

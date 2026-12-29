@@ -2494,6 +2494,28 @@ class TransferPhotoSerializer(serializers.ModelSerializer):
         return (u.get_full_name() or u.username) if u else ''
 
 
+def check_vendor_matches_warehouse_company(serializer, data):
+    """A receipt / bill's vendor must belong to its warehouse's company. Vendor
+    masters are per company and share names ("Gemini packs" exists under both
+    SS Biochem and United Agro), so picking by name can land on the wrong
+    company's master — the bill then books under the wrong company. Checked
+    whenever vendor or warehouse is being set (every create, and edits that
+    change either)."""
+    if 'vendor' not in data and 'warehouse' not in data:
+        return
+    inst = serializer.instance
+    vendor = data.get('vendor', getattr(inst, 'vendor', None))
+    warehouse = data.get('warehouse', getattr(inst, 'warehouse', None))
+    v_co = getattr(vendor, 'company_id', None)
+    w_co = getattr(warehouse, 'company_id', None)
+    if v_co and w_co and v_co != w_co:
+        v_name = getattr(getattr(vendor, 'company', None), 'legal_name', '') or 'another company'
+        w_name = getattr(getattr(warehouse, 'company', None), 'legal_name', '') or 'a different company'
+        raise serializers.ValidationError({'vendor': [
+            f"Vendor '{vendor.vendor_name}' belongs to {v_name}, but warehouse "
+            f"{warehouse.name} belongs to {w_name}. Pick {w_name}'s vendor."]})
+
+
 class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.ModelSerializer):
     # ClientIdMixin: a GRN entered offline arrives with its own UUID `id`.
     """Serializer for receipt advices."""
@@ -2835,6 +2857,8 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
         """Validate receipt line quantities against PO ordered quantities."""
         from django.db.models import Sum, Q, Case, When, F
         from django.db.models.functions import Coalesce
+
+        check_vendor_matches_warehouse_company(self, data)
 
         # Direct Receipt is a privileged source (stock IN with no PO; rate/GST
         # keyed by hand). Enforce the dedicated button permission server-side
@@ -5345,6 +5369,8 @@ class VendorBillSerializer(FieldPermissionMixin, serializers.ModelSerializer):
         """Validate bill line quantities against receipt quantities."""
         import logging
         logger = logging.getLogger(__name__)
+
+        check_vendor_matches_warehouse_company(self, data)
 
         lines_data = data.get('bill_lines', [])
         receipt = data.get('receipt_advice')

@@ -793,7 +793,14 @@ export default function CreateReceiptAdvice() {
     return 'COMBINED';
   }, [selectedVendorRow, selectedCompanyRow]);
 
-  const { options: warehouseOptions } = useLookup('/api/warehouses/?scope=true');
+  const { options: warehouseOptions, raw: warehouseRaw } = useLookup('/api/warehouses/?scope=true');
+  // Vendor masters are per company; the vendor must be the warehouse's company's.
+  const vendorCompanyMismatch = useMemo(() => {
+    const v = (vendorRaw || []).find(x => x.id === formData.vendor);
+    const w = (warehouseRaw || []).find(x => x.id === formData.warehouse);
+    if (!v?.company || !w?.company || String(v.company) === String(w.company)) return '';
+    return `Vendor "${v.vendor_name}" belongs to ${v.company_name || 'another company'}, but warehouse ${w.name} belongs to ${w.company_name || 'a different company'}. Pick ${w.company_name || 'that company'}'s vendor.`;
+  }, [vendorRaw, warehouseRaw, formData.vendor, formData.warehouse]);
   const { options: godownOptions } = useLookup(
     formData.warehouse ? `/api/godowns/?warehouse=${formData.warehouse}` : null
   );
@@ -2085,6 +2092,11 @@ export default function CreateReceiptAdvice() {
     e.preventDefault();
     vld.clearAll();
 
+    if (vendorCompanyMismatch) {
+      toast.error(vendorCompanyMismatch);
+      return;
+    }
+
     if (!materialType) {
       toast.error('Select the Material Type (Raw Material, Packing Material, …).');
       vld.highlight('material-type', 'Material Type is required');
@@ -3238,6 +3250,7 @@ export default function CreateReceiptAdvice() {
                   <option value="">Select Vendor</option>
                   {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
+                {vendorCompanyMismatch && <p className="mt-0.5 text-[11px] font-medium text-red-600">{vendorCompanyMismatch}</p>}
               </div>
               )}
               <div>
