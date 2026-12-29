@@ -491,6 +491,9 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
             setattr(receipt, field, ch['new'])
     if plan['header']:
         receipt.save()
+    if 'invoice_charges' in plan['header']:
+        from .invoice_freight import sync_receipt_invoice_freight
+        sync_receipt_invoice_freight(receipt, user)
 
     # Receipt / packing lines — go through each line's save() so the
     # PO-rate-changed and deviation flags recompute server-side.

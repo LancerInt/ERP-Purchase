@@ -1,0 +1,110 @@
+"""Vendor-billed freight (shipping on the vendor's own invoice) → Freight Inward.
+
+Arun Canns AC/26-27/3814 bills "Shipping charge 3,500 + GST 18%" itself. It must
+show in the Freight module as ONE invoice-included Freight Inward record, linked
+to the receipt from the moment the receipt is saved and to the vendor bill once
+it is made — never a second, separately-payable freight.
+
+Run:
+  python manage.py test purchase.test_invoice_freight_link --verbosity=2
+"""
+import datetime
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from core.models import Company, Warehouse
+from master.models import Vendor
+from purchase.invoice_freight import sync_invoice_freight, sync_receipt_invoice_freight
+from purchase.models import FreightAdviceInbound, ReceiptAdvice, VendorBill
+
+SHIPPING = [{'type': 'SHIPPING', 'label': 'Shipping charge', 'amount': 3500.0, 'gst': 18.0}]
+
+
+class InvoiceFreightLinkTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_superuser('ifl', 'i@x.com', 'pw')
+        cls.co = Company.objects.create(legal_name='SSB', company_code='SSB')
+        cls.wh = Warehouse.objects.create(name='TVP', warehouse_code='TVP', company=cls.co,
+                                          warehouse_type='FACTORY')
+        cls.vendor = Vendor.objects.create(vendor_name='Arun Canns', vendor_code='ARUN', company=cls.co)
+
+    def _receipt(self, charges=SHIPPING):
+        return ReceiptAdvice.objects.create(
+            vendor=self.vendor, warehouse=self.wh, created_by=self.user,
+            invoice_no='AC/26-27/3814', invoice_date=datetime.date(2026, 12, 18),
+            invoice_amount=Decimal('78820.82'), invoice_charges=charges)
+
+    def _bill(self, ra, charges):
+        return VendorBill.objects.create(
+            vendor=self.vendor, warehouse=self.wh, receipt_advice=ra,
+            bill_date=datetime.date(2026, 12, 18), vendor_invoice_no='AC/26-27/3814',
+            total_amount=Decimal('78820.82'), additional_charges=charges)
+
+    def _fas(self):
+        return FreightAdviceInbound.objects.filter(freight_source='INVOICE_INCLUDED')
+
+    def test_shipping_label_counts_as_freight_on_a_bill(self):
+        bill = self._bill(None, [{'type': 'SHIPPING', 'label': '', 'amount': '3500', 'add_to_total': True}])
+        fa = sync_invoice_freight(bill, self.user)
+        self.assertIsNotNone(fa)
+        self.assertEqual(fa.base_amount, Decimal('3500'))
+
+    def test_receipt_with_vendor_freight_creates_linked_freight_inward(self):
+        ra = self._receipt()
+        fa = sync_receipt_invoice_freight(ra, self.user)
+        self.assertEqual(self._fas().count(), 1)
+        self.assertEqual(fa.receipt_advice_id, ra.id)
+        self.assertIsNone(fa.vendor_bill_id)
+        self.assertEqual(fa.base_amount, Decimal('3500'))
+        self.assertEqual(fa.transport_document_no, 'AC/26-27/3814')
+        self.assertEqual(fa.freight_date, datetime.date(2026, 12, 18))
+
+    def test_bill_from_that_receipt_reuses_the_same_freight_record(self):
+        ra = self._receipt()
+        first = sync_receipt_invoice_freight(ra, self.user)
+        bill = self._bill(ra, [{'type': 'SHIPPING', 'label': 'Shipping charge', 'amount': '3500',
+                                'gst': '18', 'add_to_total': True}])
+        fa = sync_invoice_freight(bill, self.user)
+        self.assertEqual(self._fas().count(), 1)
+        self.assertEqual(fa.id, first.id)
+        self.assertEqual(fa.vendor_bill_id, bill.id)
+        self.assertEqual(fa.receipt_advice_id, ra.id)
+
+    def test_resync_is_idempotent_and_removal_deletes(self):
+        ra = self._receipt()
+        sync_receipt_invoice_freight(ra, self.user)
+        sync_receipt_invoice_freight(ra, self.user)
+        self.assertEqual(self._fas().count(), 1)
+        ra.invoice_charges = []
+        ra.save()
+        sync_receipt_invoice_freight(ra, self.user)
+        self.assertEqual(self._fas().count(), 0)
+
+    def test_receipt_sync_leaves_a_billed_freight_to_the_bill(self):
+        ra = self._receipt()
+        sync_receipt_invoice_freight(ra, self.user)
+        bill = self._bill(ra, [{'type': 'SHIPPING', 'label': 'Shipping charge', 'amount': '3500',
+                                'add_to_total': True}])
+        sync_invoice_freight(bill, self.user)
+        ra.invoice_charges = []
+        ra.save()
+        sync_receipt_invoice_freight(ra, self.user)   # bill still has the freight
+        self.assertEqual(self._fas().count(), 1)
+
+    def test_non_freight_charge_creates_nothing(self):
+        ra = self._receipt([{'type': 'INSURANCE', 'label': 'Insurance', 'amount': 500.0, 'gst': 18.0}])
+        self.assertIsNone(sync_receipt_invoice_freight(ra, self.user))
+        self.assertEqual(self._fas().count(), 0)
+
+    def test_saving_a_receipt_through_the_api_creates_it(self):
+        from rest_framework.test import APIClient
+        ra = self._receipt()
+        c = APIClient()
+        c.force_authenticate(self.user)
+        r = c.patch(f'/api/purchase/receipts/{ra.id}/', {'remarks': 'touch'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content[:400])
+        self.assertEqual(self._fas().filter(receipt_advice=ra).count(), 1)

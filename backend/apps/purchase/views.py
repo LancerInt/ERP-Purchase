@@ -4488,6 +4488,13 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         self._check_po_completion(receipt)
         self._auto_create_debit_note_from_receipt(receipt)
         self._notify_qty_difference(receipt)
+        self._sync_receipt_freight(receipt)
+
+    def _sync_receipt_freight(self, receipt):
+        """Vendor-billed freight on the receipt → Freight Inward (invoice-
+        included, linked to this receipt). Best-effort; never blocks the save."""
+        from .invoice_freight import sync_receipt_invoice_freight
+        sync_receipt_invoice_freight(receipt, self.request.user)
 
     def create(self, request, *args, **kwargs):
         """Standard DRF create + tag the response with any auto-generated
@@ -4503,6 +4510,7 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         receipt = serializer.save()
         self._auto_create_debit_note_from_receipt(receipt)
         self._notify_qty_difference(receipt)
+        self._sync_receipt_freight(receipt)
 
     def update(self, request, *args, **kwargs):
         response = super().update(request, *args, **kwargs)

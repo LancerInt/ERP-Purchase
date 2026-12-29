@@ -20,7 +20,14 @@ from decimal import Decimal, InvalidOperation
 logger = logging.getLogger(__name__)
 
 # A charge line counts as freight when its label is in the transport family.
-_FREIGHT_RE = re.compile(r'freight|transport|cartage|carriage|lorry', re.I)
+# "Shipping" is freight too (vendors print "Shipping charge" for the same thing).
+_FREIGHT_RE = re.compile(r'freight|transport|cartage|carriage|lorry|shipping|delivery', re.I)
+
+
+def _is_freight_charge(c):
+    if not isinstance(c, dict):
+        return False
+    return bool(_FREIGHT_RE.search(str(c.get('label') or '')) or _FREIGHT_RE.search(str(c.get('type') or '')))
 
 
 def _dec(v):
@@ -33,14 +40,71 @@ def _dec(v):
 def bill_freight_amount(bill):
     """Sum of the freight/transport charge lines on a bill (from its
     additional_charges). 0 when the bill has no freight line."""
-    total = Decimal('0')
-    for c in (bill.additional_charges or []):
-        if not isinstance(c, dict):
-            continue
-        label = c.get('label') or c.get('type') or ''
-        if _FREIGHT_RE.search(str(label)):
-            total += _dec(c.get('amount'))
-    return total
+    return sum((_dec(c.get('amount')) for c in (bill.additional_charges or []) if _is_freight_charge(c)),
+               Decimal('0'))
+
+
+def receipt_freight_amount(receipt):
+    """Freight the vendor billed on its own invoice, as read onto the receipt
+    (ReceiptAdvice.invoice_charges), ex-GST."""
+    return sum((_dec(c.get('amount')) for c in (getattr(receipt, 'invoice_charges', None) or [])
+                if _is_freight_charge(c)), Decimal('0'))
+
+
+def sync_receipt_invoice_freight(receipt, user=None):
+    """Mirror a receipt's vendor-billed freight into Freight Inward as soon as
+    the receipt is saved (invoice-included, tracking-only, linked to the
+    receipt). Once a vendor bill exists for it the bill sync owns the record.
+    Idempotent; own savepoint so it can never fail the receipt save."""
+    from django.db import transaction
+    from .models import FreightAdviceInbound
+    try:
+        with transaction.atomic():
+            return _sync_receipt_freight_inner(receipt, user, FreightAdviceInbound)
+    except Exception:  # noqa: BLE001
+        logger.exception('sync_receipt_invoice_freight failed for receipt %s', getattr(receipt, 'pk', None))
+        return None
+
+
+def _sync_receipt_freight_inner(receipt, user, FreightAdviceInbound):
+    existing = FreightAdviceInbound.objects.filter(
+        receipt_advice=receipt, freight_source='INVOICE_INCLUDED').first()
+    if existing and existing.vendor_bill_id:
+        return existing   # the bill's freight line is the source of truth now
+    amt = receipt_freight_amount(receipt)
+    if amt <= 0:
+        if existing:
+            existing.delete()
+        return None
+    doc_no = (receipt.invoice_no or '')[:100]
+    fdate = receipt.invoice_date or receipt.receipt_date
+    if existing:
+        existing.base_amount = amt
+        existing.payable_amount = amt
+        existing.freight_date = fdate
+        existing.transport_document_no = doc_no
+        existing.save(update_fields=['base_amount', 'payable_amount', 'freight_date',
+                                     'transport_document_no', 'updated_at'])
+        existing.update_payment_status()
+        return existing
+    fa = FreightAdviceInbound(
+        source_type='PURCHASE_RECEIPT',
+        receipt_advice=receipt,
+        freight_source='INVOICE_INCLUDED',
+        freight_type='LINEHAUL',
+        base_amount=amt,
+        payable_amount=amt,
+        freight_terms='',
+        status='DRAFT',
+        freight_date=fdate,
+        transport_document_no=doc_no,
+        remarks=(f'Freight billed on vendor invoice {receipt.invoice_no or ""} '
+                 f'(receipt {receipt.receipt_advice_no}) — paid in the vendor bill').strip(),
+        created_by=getattr(user, 'stakeholder_profile', None),
+    )
+    fa.save()
+    fa.update_payment_status()
+    return fa
 
 
 def sync_invoice_freight(bill, user=None):
@@ -88,12 +152,19 @@ def _sync_invoice_freight_inner(bill, user, FreightAdviceInbound):
         if existing:
             existing.delete()   # freight line no longer on the bill
         return None
+    if not existing and bill.receipt_advice_id:
+        # The receipt already put this freight into Freight Inward — adopt
+        # that record instead of creating a second one.
+        existing = FreightAdviceInbound.objects.filter(
+            receipt_advice_id=bill.receipt_advice_id, freight_source='INVOICE_INCLUDED',
+            vendor_bill__isnull=True).first()
     if existing:
+        existing.vendor_bill = bill
         existing.base_amount = amt
         existing.payable_amount = amt
         existing.freight_date = bill.bill_date
         existing.transport_document_no = (bill.vendor_invoice_no or '')[:100]
-        existing.save(update_fields=['base_amount', 'payable_amount',
+        existing.save(update_fields=['vendor_bill', 'base_amount', 'payable_amount',
                                      'freight_date', 'transport_document_no', 'updated_at'])
         existing.update_payment_status()
         _copy_bill_docs_to_freight(bill, existing)
@@ -101,6 +172,7 @@ def _sync_invoice_freight_inner(bill, user, FreightAdviceInbound):
     fa = FreightAdviceInbound(
         source_type='VENDOR_BILL',
         vendor_bill=bill,
+        receipt_advice_id=bill.receipt_advice_id,
         freight_source='INVOICE_INCLUDED',
         freight_type='LINEHAUL',
         base_amount=amt,
