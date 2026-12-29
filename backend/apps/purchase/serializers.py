@@ -3819,7 +3819,10 @@ class FreightAdviceInboundSerializer(FieldPermissionMixin, serializers.ModelSeri
         if t is not None:
             return t.name or ''
         ra = getattr(obj, 'receipt_advice', None)
-        return (getattr(ra, 'transporter_name', '') or '') if ra is not None else ''
+        name = (getattr(ra, 'transporter_name', '') or '') if ra is not None else ''
+        if not name and obj.freight_source == 'INVOICE_INCLUDED':
+            name = 'On bill'
+        return name
     created_by_name = serializers.CharField(
         source='created_by.user.get_full_name',
         read_only=True,

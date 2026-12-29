@@ -21,6 +21,8 @@ from typing import Any, Dict, List, Optional
 
 from django.db import transaction
 
+from .invoice_freight import _is_freight_charge
+
 
 # ── small helpers ─────────────────────────────────────────────────────────
 
@@ -345,6 +347,15 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
     if charges and charges != old_charges:
         header['invoice_charges'] = {'old': _charges_text(old_charges) or '',
                                      'new': _charges_text(charges)}
+    # Freight billed on the vendor invoice: the bill is also the transport
+    # document — fill the receipt's BLANK vehicle no / transporter from it
+    # (never overwrite what the gate entered).
+    if any(_is_freight_charge(c) for c in charges):
+        veh = str(data.get('vehicle_no') or '').strip()[:50]
+        if veh and not (receipt.vehicle_number or '').strip():
+            header['vehicle_number'] = {'old': '', 'new': veh}
+        if not (receipt.transporter_name or '').strip():
+            header['transporter_name'] = {'old': '', 'new': 'On bill'}
 
     lines = []
     for it, kind, line, score in matches:
@@ -491,7 +502,7 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
             setattr(receipt, field, ch['new'])
     if plan['header']:
         receipt.save()
-    if 'invoice_charges' in plan['header']:
+    if {'invoice_charges', 'vehicle_number', 'transporter_name'} & set(plan['header']):
         from .invoice_freight import sync_receipt_invoice_freight
         sync_receipt_invoice_freight(receipt, user)
 

@@ -4583,7 +4583,7 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
                     'warnings': data.get('warnings') or [],
                 }, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
             slim = {k: data.get(k) for k in
-                    ('invoice_no', 'invoice_date', 'invoice_amount',
+                    ('invoice_no', 'invoice_date', 'invoice_amount', 'vehicle_no',
                      'vendor_name', 'extraction_status', 'model_used')}
             slim['items'] = data.get('items') or []
             slim['charges'] = data.get('charges') or []

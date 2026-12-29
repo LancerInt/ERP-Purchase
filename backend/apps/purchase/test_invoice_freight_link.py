@@ -199,6 +199,34 @@ class InvoiceFreightLinkTests(TestCase):
         self.assertEqual((fa.lorry_no, fa.driver_name), ('TN59DC2876', 'SURESH'))
         self.assertEqual(PurchaseAttachment.objects.filter(module='FREIGHT', record_id=fa.id).count(), 1)
 
+    def test_transporter_shows_on_bill_for_invoice_freight_without_one(self):
+        # Live FI-2026-00002: old receipt PUR-00012 has no transporter text.
+        fa = sync_receipt_invoice_freight(self._receipt(), self.user)
+        r = self._api().get(f'/api/purchase/freight/{fa.id}/')
+        self.assertEqual(r.data['transporter_name'], 'On bill')
+
+    def test_auto_fill_fills_blank_vehicle_and_transporter_then_freight(self):
+        from purchase.receipt_repair import build_plan, apply_plan
+        ra = self._receipt()      # no vehicle / transporter, like old PUR-00012
+        data = {'invoice_no': 'G26-27/0643', 'invoice_amount': 265816, 'vehicle_no': 'TN 14 4433',
+                'items': [], 'charges': [{'type': 'OTHER', 'label': 'Freight', 'amount': 6000, 'gst': 5}]}
+        plan = build_plan(ra, data)
+        self.assertEqual(plan['header']['vehicle_number']['new'], 'TN 14 4433')
+        self.assertEqual(plan['header']['transporter_name']['new'], 'On bill')
+        apply_plan(ra, data, self.user, add_keys=[])
+        ra.refresh_from_db()
+        self.assertEqual((ra.vehicle_number, ra.transporter_name), ('TN 14 4433', 'On bill'))
+        fa = self._fas().get(receipt_advice=ra)
+        self.assertEqual(fa.lorry_no, 'TN 14 4433')
+
+    def test_auto_fill_never_overwrites_an_existing_vehicle(self):
+        from purchase.receipt_repair import build_plan
+        ra = self._receipt_with_transport()
+        data = {'vehicle_no': 'XX 00 0000', 'items': [], 'charges': SHIPPING}
+        plan = build_plan(ra, data)
+        self.assertNotIn('vehicle_number', plan['header'])
+        self.assertNotIn('transporter_name', plan['header'])
+
     def test_non_freight_charge_creates_nothing(self):
         ra = self._receipt([{'type': 'INSURANCE', 'label': 'Insurance', 'amount': 500.0, 'gst': 18.0}])
         self.assertIsNone(sync_receipt_invoice_freight(ra, self.user))
