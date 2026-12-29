@@ -6598,6 +6598,19 @@ class VendorBillViewSet(WarehouseScopedQuerysetMixin, BulkImportMixin, viewsets.
         bill = serializer.save()
         self._sync_invoice_freight(bill)
 
+    def perform_destroy(self, instance):
+        """Deleting a bill removes its invoice-included freight. Freight linked
+        to the bill goes by CASCADE; freight the bill's receipt put into
+        Freight Inward but the bill never adopted is removed explicitly so it
+        isn't left behind."""
+        from .models import FreightAdviceInbound
+        with transaction.atomic():
+            if instance.receipt_advice_id:
+                FreightAdviceInbound.objects.filter(
+                    receipt_advice_id=instance.receipt_advice_id,
+                    freight_source='INVOICE_INCLUDED', vendor_bill__isnull=True).delete()
+            instance.delete()
+
     def _sync_invoice_freight(self, bill):
         """Mirror any freight charge line on the bill into the freight tracker
         (invoice-included). Best-effort; never blocks saving the bill."""

@@ -95,6 +95,39 @@ class InvoiceFreightLinkTests(TestCase):
         sync_receipt_invoice_freight(ra, self.user)   # bill still has the freight
         self.assertEqual(self._fas().count(), 1)
 
+    def _api(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        c.force_authenticate(self.user)
+        return c
+
+    def test_deleting_the_bill_deletes_its_freight(self):
+        ra = self._receipt()
+        sync_receipt_invoice_freight(ra, self.user)
+        bill = self._bill(ra, [{'type': 'SHIPPING', 'label': 'Shipping charge', 'amount': '3500',
+                                'add_to_total': True}])
+        sync_invoice_freight(bill, self.user)
+        r = self._api().delete(f'/api/purchase/bills/{bill.id}/')
+        self.assertIn(r.status_code, (200, 204), r.content[:300])
+        self.assertEqual(self._fas().count(), 0)
+
+    def test_deleting_the_bill_also_drops_receipt_freight_never_linked_to_it(self):
+        # Live case FA-2026-00001: receipt freight that the bill never adopted.
+        ra = self._receipt()
+        sync_receipt_invoice_freight(ra, self.user)
+        bill = self._bill(ra, [])
+        r = self._api().delete(f'/api/purchase/bills/{bill.id}/')
+        self.assertIn(r.status_code, (200, 204), r.content[:300])
+        self.assertEqual(self._fas().count(), 0)
+
+    def test_deleting_one_bill_leaves_other_receipts_freight(self):
+        ra1, ra2 = self._receipt(), self._receipt()
+        sync_receipt_invoice_freight(ra1, self.user)
+        keep = sync_receipt_invoice_freight(ra2, self.user)
+        bill = self._bill(ra1, [])
+        self._api().delete(f'/api/purchase/bills/{bill.id}/')
+        self.assertEqual(list(self._fas().values_list('id', flat=True)), [keep.id])
+
     def test_non_freight_charge_creates_nothing(self):
         ra = self._receipt([{'type': 'INSURANCE', 'label': 'Insurance', 'amount': 500.0, 'gst': 18.0}])
         self.assertIsNone(sync_receipt_invoice_freight(ra, self.user))
