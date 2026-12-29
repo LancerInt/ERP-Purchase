@@ -180,6 +180,50 @@ class RupeePaiseScaleTests(SimpleTestCase):
         self.assertEqual(float(p['invoice_amount']), 28320.00)
 
 
+def _arun_3814(shipping_line='Shipping charge: 3500.00 (GST18 (18%))'):
+    return (
+        "=== HEADER FIELDS ===\nInvoice No: AC/26-27/3814\nInvoice Amount: 78820.82\n"
+        "Vendor: Arun Canns Private Limited\n\n=== LINE ITEMS ===\n"
+        "Item 1:\n  Product: HDPE CONTAINER (250ML TAPPER YELLOW)\n  HSN: 39233090\n  Quantity: 3762\n"
+        "  UOM: pcs\n  Rate: 10.40\n  Amount: 39124.80\n\n"
+        "Item 2:\n  Product: MEASURING CUP - 75ML\n  HSN: 39235010\n  Quantity: 8250\n  UOM: pcs\n"
+        "  Rate: 2.93\n  Amount: 24172.50\n\n"
+        f"=== TOTALS ===\nSub Total: 63297.30\n{shipping_line}\nCGST9 (9%): 6011.76\n"
+        "SGST9 (9%): 6011.76\nTotal: 78820.82\n"
+    )
+
+
+class InvoiceChargesTests(SimpleTestCase):
+
+    def test_shipping_charge_with_printed_gst(self):
+        p = _parse_plain_text_response(_arun_3814())
+        self.assertEqual(len(p['items']), 2)
+        self.assertEqual(p['charges'], [{'type': 'SHIPPING', 'label': 'Shipping charge',
+                                         'amount': 3500.0, 'gst': 18.0}])
+
+    def test_shipping_charge_gst_derived_from_total(self):
+        p = _parse_plain_text_response(_arun_3814('Shipping charge: 3500.00'))
+        self.assertEqual(p['charges'][0]['amount'], 3500.0)
+        self.assertEqual(p['charges'][0]['gst'], 18.0)
+
+    def test_freight_listed_as_an_item_moves_to_charges(self):
+        # Gemini Pack G26-27/0643 prints freight as item 2 (1 x 6000).
+        text = (
+            "=== HEADER FIELDS ===\nInvoice No: G26-27/0643\nInvoice Amount: 265816\nVendor: Gemini Pack\n\n"
+            "=== LINE ITEMS ===\nItem 1:\n  Product: 5 ply corrugated paper boxes\n  Quantity: 1990\n"
+            "  UOM: set\n  Rate: 124.20\n  Amount: 247158\n\nItem 2:\n  Product: freight\n  Quantity: 1\n"
+            "  Rate: 6000\n  Amount: 6000\n\n=== TOTALS ===\nTotal Amount Before Tax: 253158.00\n"
+            "CGST @ 2.5%: 6328.95\nSGST @ 2.5%: 6328.95\nTotal Invoice Value: 265816.00\n"
+        )
+        p = _parse_plain_text_response(text)
+        self.assertEqual([i['product_name'] for i in p['items']], ['5 ply corrugated paper boxes'])
+        self.assertEqual(p['charges'], [{'type': 'OTHER', 'label': 'Freight', 'amount': 6000.0, 'gst': 5.0}])
+
+    def test_bill_without_charges_has_empty_list(self):
+        p = _parse_plain_text_response(_bill_157([0.47, 0.70, 3.90], [775.50, 2100, 9360], '14437.00'))
+        self.assertEqual(p['charges'], [])
+
+
 class RepairAddsMissingLinesTests(TestCase):
 
     @classmethod
@@ -308,6 +352,18 @@ class RepairAddsMissingLinesTests(TestCase):
         self.assertEqual(c['level'], 'error')
         self.assertIn('Drum Label', c['message'])
         apply_plan(self.ra, data, self.user, add_keys=[])  # must not crash
+
+    def test_charges_count_in_the_total_check_and_are_saved(self):
+        data = self._extraction()
+        data['invoice_amount'] = 14437.0 + 4130.0
+        data['charges'] = [{'type': 'SHIPPING', 'label': 'Shipping charge', 'amount': 3500.0, 'gst': 18.0}]
+        plan = build_plan(self.ra, data)
+        self.assertEqual(self._check(plan, 'total')['level'], 'ok')
+        self.assertIn('Shipping', self._check(plan, 'charges')['message'])
+        self.assertIn('invoice_charges', plan['header'])
+        apply_plan(self.ra, data, self.user, add_keys=[])
+        self.ra.refresh_from_db()
+        self.assertEqual(self.ra.invoice_charges[0]['amount'], 3500.0)
 
     def test_endpoint_preview_then_apply_end_to_end(self):
         """The real HTTP path: upload an image → preview → apply (AI stubbed)."""

@@ -180,6 +180,31 @@ def _addition_kind(receipt, product) -> str:
     return 'packing' if (receipt.packing_materials.exists() and not has_goods) else 'goods'
 
 
+# ── invoice charges (shipping / freight / packing …) ──────────────────────
+
+def _clean_charges(raw) -> List[Dict[str, Any]]:
+    out = []
+    for c in raw or []:
+        amt = _dec(c.get('amount')) if isinstance(c, dict) else None
+        if not amt:
+            continue
+        gst = _dec(c.get('gst'))
+        out.append({
+            'type': str(c.get('type') or 'OTHER')[:20],
+            'label': str(c.get('label') or '')[:60],
+            'amount': float(amt),
+            'gst': float(gst) if (gst is not None and _plausible_gst(gst)) else None,
+        })
+    return out
+
+
+def _charges_text(charges) -> str:
+    return '; '.join(
+        f"{c['label'] or c['type'].title()} {_fmt(c['amount'])}"
+        + (f" + GST {_fmt(c['gst'])}%" if c.get('gst') else '')
+        for c in charges)
+
+
 # ── validation (shown at the top of the confirm popup) ────────────────────
 
 def _fmt(v) -> str:
@@ -214,6 +239,13 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
     add('line_math', 'error' if bad else 'ok',
         '; '.join(bad) if bad else 'Every bill line adds up (qty × rate = amount).')
 
+    charges = _clean_charges(data.get('charges'))
+    ch_base = sum((Decimal(str(c['amount'])) for c in charges), Decimal('0'))
+    ch_gst = sum((Decimal(str(c['amount'])) * Decimal(str(c['gst'] or 0)) / 100 for c in charges), Decimal('0'))
+    goods_gst = expected - sub
+    expected += ch_base + ch_gst
+    sub_label = f'Lines {_fmt(sub)}' + (f' + charges {_fmt(ch_base)}' if charges else '')
+
     inv = _dec(data.get('invoice_amount'))
     has_gst = any(_gst_total(it) for it in items)
     if inv is None:
@@ -221,7 +253,7 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
     elif has_gst:
         diff = inv - expected
         if abs(diff) <= max(Decimal('2'), inv * Decimal('0.01')):
-            add('total', 'ok', f'Lines {_fmt(sub)} + GST {_fmt(expected - sub)} = {_fmt(expected)}, '
+            add('total', 'ok', f'{sub_label} + GST {_fmt(goods_gst + ch_gst)} = {_fmt(expected)}, '
                                f'matches the invoice total {_fmt(inv)}.')
         elif diff > 0:
             add('total', 'warn', f'Invoice total {_fmt(inv)} is {_fmt(diff)} more than lines + GST '
@@ -230,11 +262,15 @@ def _build_checks(receipt, data, items, matches, additions, unmatched) -> List[D
             add('total', 'error', f'Lines + GST = {_fmt(expected)}, but the invoice total is {_fmt(inv)} '
                                   f'(off by {_fmt(-diff)}). A rate or amount was probably misread.')
     else:
-        if inv < sub * Decimal('0.99'):
-            add('total', 'error', f'Lines add up to {_fmt(sub)}, more than the invoice total {_fmt(inv)}.')
+        if inv < (sub + ch_base) * Decimal('0.99'):
+            add('total', 'error', f'{sub_label} add up to {_fmt(sub + ch_base)}, more than the invoice '
+                                  f'total {_fmt(inv)}.')
         else:
-            add('total', 'warn', f'Lines {_fmt(sub)}, invoice total {_fmt(inv)} — GST % not read, '
+            add('total', 'warn', f'{sub_label}, invoice total {_fmt(inv)} — GST % not read, '
                                  f'so the tax can\'t be verified.')
+    if charges:
+        add('charges', 'ok', f'Extra charges on the bill: {_charges_text(charges)}. Saved on the receipt '
+                             f'and pre-filled in the bill\'s Additional Charges.')
 
     diffs = []
     for it, kind, line, _s in matches:
@@ -304,6 +340,11 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         ch = _diff(getattr(receipt, field, None), data.get(key))
         if ch:
             header[field] = ch
+    charges = _clean_charges(data.get('charges'))
+    old_charges = _clean_charges(getattr(receipt, 'invoice_charges', None))
+    if charges and charges != old_charges:
+        header['invoice_charges'] = {'old': _charges_text(old_charges) or '',
+                                     'new': _charges_text(charges)}
 
     lines = []
     for it, kind, line, score in matches:
@@ -441,9 +482,13 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
     created. Returns the plan that was applied."""
     plan = build_plan(receipt, data)
 
-    # Receipt header
+    # Receipt header (invoice_charges carries display text in the plan; the
+    # real list comes from the extraction).
     for field, ch in plan['header'].items():
-        setattr(receipt, field, ch['new'])
+        if field == 'invoice_charges':
+            receipt.invoice_charges = _clean_charges(data.get('charges'))
+        else:
+            setattr(receipt, field, ch['new'])
     if plan['header']:
         receipt.save()
 

@@ -14,9 +14,16 @@ export const CHARGE_TYPES = [
 
 export const blankCharge = () => ({ type: 'SHIPPING', label: '', amount: '', add_to_total: true });
 
-// Sum of charges the user flagged to roll into the document total.
+// GST on the charges flagged into the total (only set where the host shows
+// the GST column, e.g. vendor bills).
+export const sumChargeGst = (charges = []) =>
+  (charges || []).reduce((s, c) => s + (c.add_to_total
+    ? Math.round((parseFloat(c.amount) || 0) * (parseFloat(c.gst) || 0)) / 100 : 0), 0);
+
+// Sum of charges the user flagged to roll into the document total, incl. GST.
 export const sumAddToTotal = (charges = []) =>
-  (charges || []).reduce((s, c) => s + (c.add_to_total ? (parseFloat(c.amount) || 0) : 0), 0);
+  (charges || []).reduce((s, c) => s + (c.add_to_total ? (parseFloat(c.amount) || 0) : 0), 0)
+  + sumChargeGst(charges);
 
 // Any charge carrying a positive amount — gates the mandatory remarks.
 export const chargesHaveValue = (charges = []) =>
@@ -31,7 +38,7 @@ export const chargesHaveValue = (charges = []) =>
  * `onChange({ charges, remarks })`. Use `sumAddToTotal(charges)` to fold the
  * flagged charges into the host's grand total.
  */
-export default function AdditionalCharges({ charges = [], remarks = '', onChange, currencySymbol = '₹', className = '' }) {
+export default function AdditionalCharges({ charges = [], remarks = '', onChange, currencySymbol = '₹', className = '', withGst = false }) {
   const update = (nextCharges, nextRemarks = remarks) => onChange?.({ charges: nextCharges, remarks: nextRemarks });
   const setRow = (idx, field, value) => update(charges.map((c, i) => (i === idx ? { ...c, [field]: value } : c)));
   const addRow = () => update([...charges, blankCharge()]);
@@ -64,6 +71,13 @@ export default function AdditionalCharges({ charges = [], remarks = '', onChange
                 <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">{currencySymbol}</span>
                 <input type="number" min="0" step="any" value={c.amount} onChange={(e) => setRow(idx, 'amount', e.target.value)} placeholder="0.00" className="border border-slate-300 rounded pl-5 pr-2 py-1 text-xs w-28 text-right" />
               </div>
+              {withGst && (
+                <label className="flex items-center gap-1 text-[10px] text-slate-600">
+                  GST
+                  <input type="number" min="0" max="28" step="any" value={c.gst ?? ''} onChange={(e) => setRow(idx, 'gst', e.target.value)} placeholder="0" className="border border-slate-300 rounded px-1.5 py-1 text-xs w-14 text-right" />
+                  %
+                </label>
+              )}
               <label className="flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer select-none">
                 <input type="checkbox" checked={!!c.add_to_total} onChange={(e) => setRow(idx, 'add_to_total', e.target.checked)} className="rounded border-slate-300 text-primary-600 focus:ring-primary-500 w-3.5 h-3.5" />
                 Add to total

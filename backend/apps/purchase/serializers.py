@@ -2601,7 +2601,7 @@ class ReceiptAdviceSerializer(ClientIdMixin, FieldPermissionMixin, serializers.M
             'from_godown', 'from_godown_name', 'to_company', 'to_company_name',
             'vehicle_type', 'vehicle_type_display', 'local_freight',
             'dc_no', 'eway_bill_no', 'shift', 'shift_display', 'reference_no',
-            'invoice_no', 'invoice_date', 'invoice_amount',
+            'invoice_no', 'invoice_date', 'invoice_amount', 'invoice_charges',
             'linked_po_numbers', 'linked_pr_numbers', 'linked_pr_ids', 'receipt_lines', 'packing_materials', 'weighment_details', 'freight_details',
             'loading_unloading_wages', 'freight_payment_schedules', 'freight_advices',
             'transfer_photos',

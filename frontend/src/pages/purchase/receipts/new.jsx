@@ -747,6 +747,7 @@ export default function CreateReceiptAdvice() {
     invoice_no: '',
     invoice_date: '',
     invoice_amount: '',
+    invoice_charges: [],
   });
 
   // Auto-sync the selected company from the chosen vendor (used by AI
@@ -2466,6 +2467,9 @@ export default function CreateReceiptAdvice() {
     if (data.invoice_amount != null && data.invoice_amount !== '') {
       updates.invoice_amount = String(data.invoice_amount);
     }
+    // Shipping / freight / packing charges on the bill — saved on the receipt
+    // and pre-filled into the bill's Additional Charges.
+    updates.invoice_charges = Array.isArray(data.charges) ? data.charges : [];
 
     // PO No — exact match against existing PO list, then AWAIT the PO
     // fetch so the line-item matching block below has fresh PO lines
@@ -3306,6 +3310,12 @@ export default function CreateReceiptAdvice() {
                     className={isReadOnly('invoice_amount') ? lockedInputClass : inputClass}
                     placeholder="0.00"
                   />
+                  {(formData.invoice_charges || []).length > 0 && (
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      Includes charges: {formData.invoice_charges.map(c =>
+                        `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}${c.gst ? ` + GST ${c.gst}%` : ''}`).join('; ')}
+                    </p>
+                  )}
                 </div>
                 )}
               </div>

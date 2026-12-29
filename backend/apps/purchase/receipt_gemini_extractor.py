@@ -178,6 +178,11 @@ RULES:
 - Invoice No is the bill's own number (often contains / or letters, e.g. AC/26-27/3819). NEVER output the E-Way Bill No, IRN, Ack No or Order/PO No as the Invoice No.
 - Columns split into Rupees | Paise boxes (e.g. Rate printed as `0 | 47`) are ONE number: 0.47. Join them.
 - Rate is the per-unit price column. NEVER put a tax amount, taxable value or line total into Rate.
+- Amount is the TAXABLE value of the line (before GST). If the table has both "Taxable Value" and a
+  "Total" (incl. tax) column, use Taxable Value.
+- CGST / SGST / IGST on a line are the RATE % (e.g. 2.5), never the rupee tax amount next to it.
+- Extra charges (Shipping, Freight, Packing & Forwarding, Loading, Courier, Insurance) are NOT line
+  items. Put each in === TOTALS === as `<name>: <amount> (GST <rate>%)`, e.g. `Shipping charge: 3500 (GST 18%)`.
   Rate is always a SMALL number (price of ONE unit); Amount/Total is the LARGE
   number (Rate × Quantity). Example: Quantity 5000, Rate 114.09, Amount
   5,70,450 — output `Rate: 114.09`, NOT `Rate: 570450`. If you are not
@@ -422,6 +427,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
             parsed[field] = value
 
     parsed['items'] = _parse_items_block(items_block)
+    parsed['charges'] = _extract_charges(parsed, sections.get('TOTALS', '') + '\n' + sections.get('OTHER', ''))
 
     # Invoice Date fallback: some documents print only a bare "Date:" near
     # the invoice number (no "Invoice Date" label), which lands in
@@ -638,6 +644,7 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
 
     _fix_rupee_paise_and_subtotal(parsed, text, _line_gst_pct)
     _derive_missing_gst(parsed, text, _line_gst_pct)
+    _derive_charge_gst(parsed, _line_gst_pct)
 
     try:
         _inv_amt = float(parsed.get('invoice_amount'))
@@ -727,6 +734,97 @@ def _parse_plain_text_response(text: str) -> Dict[str, Any]:
 
 
 GST_SLABS = (0.0, 0.1, 0.25, 1.5, 2.5, 3.0, 5.0, 6.0, 9.0, 12.0, 14.0, 18.0, 28.0)
+
+# Invoice-level charges (not goods): keyword → AdditionalCharges type.
+_CHARGE_KINDS = (
+    (r'shipping', 'SHIPPING', None),
+    (r'courier', 'COURIER', None),
+    (r'packing\s*(?:&|and)\s*forwarding|forwarding|packing', 'PACKING', None),
+    (r'loading|unloading|handling', 'HANDLING', None),
+    (r'insurance', 'INSURANCE', None),
+    (r'freight|transport(?:ation)?|cartage|delivery', 'OTHER', 'Freight'),
+)
+_CHARGE_WORD = r'(?:' + '|'.join(k for k, _t, _l in _CHARGE_KINDS) + r')'
+
+
+def _charge_kind(name: str):
+    for pat, typ, label in _CHARGE_KINDS:
+        if re.search(pat, name, re.IGNORECASE):
+            return typ, label
+    return None, None
+
+
+def _extract_charges(parsed: Dict[str, Any], totals_text: str) -> List[Dict[str, Any]]:
+    """Shipping / freight / packing / loading / insurance charges on the bill.
+
+    Two sources: lines in the TOTALS block ("Shipping charge: 3500 (GST18
+    (18%))"), and item rows that are really a charge ("freight 1 x 6000") —
+    those are moved out of items so they don't pose as goods."""
+    charges = []
+
+    keep = []
+    whole = re.compile(rf'^\s*{_CHARGE_WORD}(?:\s*charges?)?\s*$', re.IGNORECASE)
+    for it in parsed.get('items') or []:
+        name = str(it.get('product_name') or '')
+        if whole.match(name):
+            typ, label = _charge_kind(name)
+            try:
+                amt = float(it.get('amount')) if it.get('amount') not in (None, '') else (
+                    float(it.get('quantity') or 1) * float(it.get('rate')))
+            except (TypeError, ValueError):
+                amt = None
+            if amt:
+                g = it.get('igst')
+                if g in (None, ''):
+                    g = (it.get('cgst') or 0) + (it.get('sgst') or 0) or it.get('tax')
+                charges.append({'type': typ, 'label': label or name.strip(),
+                                'amount': round(amt, 2), 'gst': float(g) if g else None})
+                continue
+        keep.append(it)
+    parsed['items'] = keep
+
+    line_re = re.compile(rf'^\s*(?:add\s*:?\s*)?({_CHARGE_WORD}[^:\d(]*)', re.IGNORECASE)
+    for ln in (totals_text or '').splitlines():
+        if re.search(r'total', ln, re.IGNORECASE):
+            continue
+        m = line_re.match(ln)
+        if not m:
+            continue
+        pct = re.search(r'(\d+(?:\.\d+)?)\s*%', ln)
+        clean = re.sub(r'\d+(?:\.\d+)?\s*%|GST\s*\d+|SAC\s*:?\s*\d+', ' ', ln, flags=re.IGNORECASE)
+        nums = [_coerce_number(n.replace(',', '')) for n in re.findall(r'\d[\d,]*\.?\d*', clean)]
+        nums = [n for n in nums if n]
+        if not nums:
+            continue
+        typ, label = _charge_kind(m.group(1))
+        label = label or re.sub(r'\s+', ' ', m.group(1)).strip(' :-')
+        amt = round(float(nums[-1]), 2)
+        if any(c['type'] == typ and abs(c['amount'] - amt) < 0.01 for c in charges):
+            continue
+        charges.append({'type': typ, 'label': label, 'amount': amt,
+                        'gst': float(pct.group(1)) if pct else None})
+    return charges
+
+
+def _derive_charge_gst(parsed: Dict[str, Any], gst_pct) -> None:
+    """Fill a charge's missing GST % from what is left of the invoice total
+    after goods + GST and the charge itself (78820.82 − 74690.81 − 3500 = 630
+    → 18%). Only when exactly one charge lacks a rate and it lands on a slab."""
+    charges = parsed.get('charges') or []
+    open_ = [c for c in charges if c.get('gst') is None]
+    if len(open_) != 1:
+        return
+    try:
+        inv = float(parsed.get('invoice_amount'))
+        goods = sum(float(it.get('amount')) * (1 + gst_pct(it) / 100.0) for it in parsed.get('items') or [])
+    except (TypeError, ValueError):
+        return
+    fixed = sum(c['amount'] * (1 + (c.get('gst') or 0) / 100.0) for c in charges if c not in open_)
+    c = open_[0]
+    left = inv - goods - fixed - c['amount']
+    slab = min(GST_SLABS, key=lambda s: abs(c['amount'] * s / 100 - left))
+    if abs(c['amount'] * slab / 100 - left) <= 1.0:
+        c['gst'] = slab
 
 
 def _fix_gst_amount_as_rate(items) -> None:
@@ -1221,6 +1319,7 @@ def _format_response(parsed: Dict[str, Any], model_used: str,
 
     response: Dict[str, Any] = {f: parsed.get(f, '') for f in HEADER_FIELDS}
     response['items'] = parsed.get('items') or []
+    response['charges'] = parsed.get('charges') or []
     response['extraction_status'] = status
     response['missing_fields'] = missing
     response['model_used'] = model_used

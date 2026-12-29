@@ -4578,6 +4578,7 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
                     ('invoice_no', 'invoice_date', 'invoice_amount',
                      'vendor_name', 'extraction_status', 'model_used')}
             slim['items'] = data.get('items') or []
+            slim['charges'] = data.get('charges') or []
             return Response({'extraction': slim, 'plan': build_plan(receipt, slim)})
 
         # mode == 'apply'

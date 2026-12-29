@@ -1253,6 +1253,15 @@ export default function ReceiptAdviceDetail() {
                   <span className="text-[13px] font-semibold text-slate-800">{materialTypeLabel(derivedMaterialType)}</span>
                 </div>
               )}
+              {(receipt.invoice_charges || []).length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span style={{ fontSize: 9, letterSpacing: '0.05em' }} className="text-slate-400 font-semibold uppercase">Invoice Charges</span>
+                  <span className="text-[13px] font-semibold text-slate-800">
+                    {receipt.invoice_charges.map(c =>
+                      `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}${c.gst ? ` + GST ${c.gst}%` : ''}`).join('; ')}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           {/* ==================== PACKING MATERIALS ==================== */}

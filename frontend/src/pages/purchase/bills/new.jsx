@@ -15,7 +15,7 @@ import EditGate from '../../../components/common/EditGate.jsx';
 import useValidation from '../../../hooks/useValidation.jsx';
 import useAllProducts from '../components/useAllProducts.js';
 import FileAttachments, { uploadPendingFiles } from '../components/FileAttachments';
-import AdditionalCharges, { sumAddToTotal, chargesHaveValue } from '../../../components/common/AdditionalCharges';
+import AdditionalCharges, { sumAddToTotal, sumChargeGst, chargesHaveValue, CHARGE_TYPES } from '../../../components/common/AdditionalCharges';
 import { Paperclip, FileText } from 'lucide-react';
 
 // Map a Packing Material row to a bill-line shape. Packing materials
@@ -244,6 +244,8 @@ export default function CreateVendorBill() {
   }, 0);
   const linesTotal = lines.reduce((sum, l) => sum + (parseFloat(l.amount) || 0), 0);
   const chargesTotal = sumAddToTotal(additionalCharges);
+  const chargesGst = sumChargeGst(additionalCharges);
+  const chargesBase = chargesTotal - chargesGst;
   const computedTotal = Math.round((linesTotal + chargesTotal) * 100) / 100;
   // Round-off: match the vendor's printed total (receipt invoice amount) when
   // it is within ₹1 — vendors round up or down — else the nearest rupee.
@@ -505,6 +507,19 @@ export default function CreateVendorBill() {
       // evenly across all lines so the bill total isn't zero.
       const invoiceAmt = parseFloat(r.invoice_amount) || 0;
       setReceiptInvoiceAmt(invoiceAmt);
+      // Shipping / freight / packing charges read off the vendor bill.
+      const rc = Array.isArray(r.invoice_charges) ? r.invoice_charges : [];
+      if (rc.length) {
+        const known = new Set(CHARGE_TYPES.map(t => t.value));
+        setAdditionalCharges(rc.map(c => ({
+          type: known.has(c.type) ? c.type : 'OTHER',
+          label: c.label || '',
+          amount: String(c.amount ?? ''),
+          gst: c.gst != null ? String(c.gst) : '',
+          add_to_total: true,
+        })));
+        setChargesRemarks(prev => prev || `From vendor invoice ${r.invoice_no || ''}`.trim());
+      }
       const allZero = invoiceAmt > 0 && newLines.every(l => parseFloat(l.rate) === 0);
       if (allZero && newLines.length > 0) {
         const perLine = Math.round((invoiceAmt / newLines.length) * 100) / 100;
@@ -556,7 +571,7 @@ export default function CreateVendorBill() {
         ...formData,
         subtotal: subtotal.toFixed(2),
         discount_amount: totalDiscount.toFixed(2),
-        tax_amount: totalTax.toFixed(2),
+        tax_amount: (totalTax + chargesGst).toFixed(2),
         adjustment: roundOff.toFixed(2),
         total_amount: totalAmount.toFixed(2),
         additional_charges: additionalCharges.filter(c => parseFloat(c.amount) > 0),
@@ -872,6 +887,7 @@ export default function CreateVendorBill() {
           <AdditionalCharges
             charges={additionalCharges}
             remarks={chargesRemarks}
+            withGst
             onChange={({ charges, remarks }) => { setAdditionalCharges(charges); vld.clearError('charges_remarks'); setChargesRemarks(remarks); }}
           />
           {vld.errorMsg('charges_remarks')}
@@ -895,12 +911,12 @@ export default function CreateVendorBill() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Tax</span>
-                <span className="tabular-nums">{'\u20B9'}{totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="tabular-nums">{'\u20B9'}{(totalTax + chargesGst).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
-              {chargesTotal > 0 && (
+              {chargesBase > 0 && (
                 <div className="flex justify-between">
                   <span className="text-slate-500">Charges</span>
-                  <span className="tabular-nums">{'\u20B9'}{chargesTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  <span className="tabular-nums">{'\u20B9'}{chargesBase.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
               <div className="flex justify-between items-center">
