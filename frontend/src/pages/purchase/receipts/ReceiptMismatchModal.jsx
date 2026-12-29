@@ -79,6 +79,7 @@ export default function ReceiptMismatchModal({
   mode = 'po',
   onResolve,
   onClose,
+  charges = [],
 }) {
   const isDirect = mode === 'direct';
   const [choices, setChoices] = useState({});
@@ -435,6 +436,20 @@ export default function ReceiptMismatchModal({
             );
           })}
         </div>
+
+        {/* Freight / charges on the same bill — not products, shown so the
+            operator sees they were picked up too. */}
+        {(charges || []).length > 0 && (
+          <div className="mx-4 sm:mx-6 mb-3 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-900">
+            <p className="font-semibold mb-0.5">Freight / charges on this bill (not products)</p>
+            {charges.map((c, i) => (
+              <p key={i}>
+                • {c.label || c.type} — ₹{Number(c.amount).toLocaleString('en-IN')}{c.gst ? ` + GST ${c.gst}%` : ''}
+              </p>
+            ))}
+            <p className="mt-0.5 text-[11px] text-orange-700">Filled into Freight Value and carried to the vendor bill as on-bill freight.</p>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-4 sm:px-6 py-3 border-t border-slate-100">

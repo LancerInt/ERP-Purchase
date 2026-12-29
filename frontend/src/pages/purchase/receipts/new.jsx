@@ -2476,7 +2476,14 @@ export default function CreateReceiptAdvice() {
     const vendorFreight = updates.invoice_charges
       .filter(c => c.type === 'SHIPPING' || /freight|transport|cartage|delivery/i.test(c.label || ''))
       .reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
-    if (vendorFreight > 0 && !updates.freight_value) updates.freight_value = vendorFreight.toFixed(2);
+    if (vendorFreight > 0) {
+      if (!updates.freight_value) updates.freight_value = vendorFreight.toFixed(2);
+      // The freight's bill IS the vendor invoice.
+      if (!updates.freight_bill_date && data.invoice_date) updates.freight_bill_date = data.invoice_date;
+      if (!updates.freight_bill_no && data.invoice_no) updates.freight_bill_no = data.invoice_no;
+      // No separate transporter — the vendor carried and billed it.
+      if (!updates.transporter_name) updates.transporter_name = 'On bill';
+    }
 
     // PO No — exact match against existing PO list, then AWAIT the PO
     // fetch so the line-item matching block below has fresh PO lines
@@ -2488,7 +2495,21 @@ export default function CreateReceiptAdvice() {
     let resolvedPoLines = [];
     const poNo = (data.po_no || '').trim();
     if (poNo) {
-      const match = poRawData.find(p => (p.po_no || '').trim() === poNo);
+      // Bills can list several POs ("PO TVP-310,PO TVP-335", "PO-TVP-324, 327")
+      // and print them with other spacing/hyphens than the PO master. Split,
+      // inherit the prefix for bare numbers, and compare letters+digits only.
+      const normPo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PO/, '');
+      const rawTokens = poNo.split(/\s*(?:,|;|&|\band\b)\s*/i).map(t => t.trim()).filter(Boolean);
+      const poTokens = rawTokens.map(t => ((/^\d+$/.test(t) && /\d+$/.test(rawTokens[0] || ''))
+        ? rawTokens[0].replace(/\d+$/, t) : t));
+      const poHits = poTokens.map(t => ({ t, po: poRawData.find(p => normPo(p.po_no) === normPo(t)) }));
+      const match = poHits.find(h => h.po)?.po;
+      const extraPoIds = match
+        ? [...new Set(poHits.filter(h => h.po && h.po.id !== match.id).map(h => h.po.id))] : [];
+      const missingPos = poHits.filter(h => !h.po).map(h => h.t);
+      if (match && missingPos.length) {
+        warnings.push(`PO ${missingPos.join(', ')} not found — add it from the dropdown if needed.`);
+      }
       if (match) {
         updates.po_no = match.id;
         try {
@@ -2498,6 +2519,25 @@ export default function CreateReceiptAdvice() {
           if (selectedPO?.company) setSelectedCompany(selectedPO.company);
           if (selectedPO?.vendor) updates.vendor = selectedPO.vendor;
           if (selectedPO?.warehouse) updates.warehouse = selectedPO.warehouse;
+          // Other POs on the same bill: match the bill's lines against ALL
+          // their lines (tagged with the PO no) and link them as additional
+          // POs — without seeding their pending lines, so nothing duplicates.
+          const linkedExtra = [];
+          for (const xid of extraPoIds) {
+            try {
+              const xr = await apiClient.get(`/api/purchase/orders/${xid}/`);
+              const xpo = xr.data;
+              if (xpo?.vendor && selectedPO?.vendor && xpo.vendor !== selectedPO.vendor) {
+                warnings.push(`${xpo.po_no} belongs to a different vendor — not linked.`);
+                continue;
+              }
+              resolvedPoLines = [...resolvedPoLines, ...(xpo?.po_lines || []).map(pl => ({ ...pl, _poNo: xpo.po_no }))];
+              linkedExtra.push(xid);
+            } catch {
+              warnings.push('Could not load one of the other POs on the bill.');
+            }
+          }
+          setAdditionalPoIds(linkedExtra);
           // Push PO lines into state so the form's PO summary panel and
           // any haystack rebuilds (re-open modal) see them.
           setPoLines(resolvedPoLines);
@@ -4484,6 +4524,7 @@ export default function CreateReceiptAdvice() {
       <ReceiptMismatchModal
         open={mismatchOpen}
         mismatches={mismatchRows}
+        charges={formData.invoice_charges || []}
         vendorName={(() => { const v = vendorRaw.find(v => v.id === formData.vendor); return v ? `${v.vendor_name || v.vendor_code}${v.company_name ? ` [${v.company_name}]` : ''}` : ''; })()}
         // Pass mode so the modal renders the right pills:
         //   direct → "Use master product" + "Create new" + "Remove line"
