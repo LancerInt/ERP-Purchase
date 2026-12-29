@@ -19,6 +19,8 @@ import FileAttachments, { uploadPendingFiles } from '../components/FileAttachmen
 import useGeoLocation from '../../../hooks/useGeoLocation.js';
 import useValidation from '../../../hooks/useValidation.jsx';
 import ReceiptMismatchModal from './ReceiptMismatchModal';
+import { computeBillMismatches } from './billMatch.js';
+import LancerAIWidget, { lancerToast } from './LancerAI.jsx';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
 import { MATERIAL_TYPES, MATERIAL_TYPE_VALUES } from '../../../constants/materialTypes.js';
 
@@ -800,6 +802,112 @@ export default function CreateReceiptAdvice() {
   const [receiptLines, setReceiptLines] = useState([{ ...emptyReceiptLine }]);
 
   const [packingLines, setPackingLines] = useState([]);
+
+  // ── Bill Check agent ──────────────────────────────────────────────────
+  // Compares the Gemini-scanned bill (extractResult) against what's on the
+  // form. Recomputes live as fields change (pure JS — no AI call). The check
+  // runs when the operator clicks the "Lancer AI" button; results stay live
+  // afterwards so the panel updates as fields are fixed.
+  const billMismatches = useMemo(() => {
+    if (!extractResult) return [];
+    if (['failed'].includes(extractResult.extraction_status)) return [];
+    const vendorRec = (vendorRaw || []).find(x => x.id === formData.vendor);
+    const vendorName = vendorRec ? (vendorRec.vendor_name || vendorRec.vendor_code || '') : '';
+    const lines = (receiptLines || []).map((l, i) => ({
+      name: l.item_name || (productRaw || []).find(p => p.id === l.product)?.product_name || '',
+      qty: l.quantity_received,
+      dataField: `line-qty-${i}`,
+    }));
+    const packing = (packingLines || []).map((l, i) => ({
+      name: (productRaw || []).find(p => p.id === l.packaging_sku)?.product_name || '',
+      qty: l.quantity || l.net_quantity,
+      dataField: `packing-qty-${i}`,
+    }));
+    return computeBillMismatches({ extract: extractResult, formData, vendorName, lines, packing });
+  }, [extractResult, formData, vendorRaw, receiptLines, packingLines, productRaw]);
+
+  // Lancer AI button state: idle → scanning (animation) → checked (popover + inline errors).
+  const [billScanning, setBillScanning] = useState(false);
+  const [billChecked, setBillChecked] = useState(false);
+  const [billPopoverOpen, setBillPopoverOpen] = useState(false);
+  // Auto-highlight every mismatched field inline (red border + message under it)
+  // whenever the live result changes after a check has been run. When
+  // billChecked goes back to false (e.g. a new bill was just uploaded), wipe
+  // every highlight from the PREVIOUS check instead of leaving stale red
+  // fields on screen — otherwise a resolved/old mismatch keeps showing after
+  // the operator rescans a corrected bill.
+  useEffect(() => {
+    ['invoice_no', 'invoice_date', 'invoice_amount', 'vendor'].forEach(f => vld.clearError(f));
+    (receiptLines || []).forEach((_, i) => vld.clearError(`line-qty-${i}`));
+    (packingLines || []).forEach((_, i) => vld.clearError(`packing-qty-${i}`));
+    if (!billChecked) return;
+    billMismatches.forEach(m => vld.setError(m.dataField, m.suggestion));
+  }, [billMismatches, billChecked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runBillCheck = useCallback(() => {
+    if (!extractResult || extractResult.extraction_status === 'failed') {
+      lancerToast('No bill to check yet', 'Upload and scan a vendor bill, then Lancer AI can compare it with your entries.');
+      return;
+    }
+    setBillScanning(true);
+    setBillChecked(false);
+    setBillPopoverOpen(false);
+    setTimeout(() => {
+      setBillScanning(false);
+      setBillChecked(true);
+      setBillPopoverOpen(true);
+      // Inline field highlights are applied by the effect above.
+    }, 1700);
+  }, [extractResult]);
+  // Auto-correct: push the bill's value into the right place. Header fields go
+  // to formData; line/packing qty go through their line handlers. A mismatch is
+  // only auto-fillable when it carries a value (a "product not added" row isn't —
+  // we can't guess which master item to add, so the user must pick it).
+  const canApplyBill = useCallback((m) => m && m.applyValue != null && (m.applyField || /^(line|packing)-qty-\d+$/.test(m.dataField)), []);
+  const applyBillValue = useCallback((m) => {
+    if (!canApplyBill(m)) return;
+    const df = m.dataField;
+    if (df.startsWith('line-qty-')) {
+      handleReceiptLineChange(Number(df.slice('line-qty-'.length)), 'quantity_received', m.applyValue);
+    } else if (df.startsWith('packing-qty-')) {
+      handlePackingLineChange(Number(df.slice('packing-qty-'.length)), 'quantity', m.applyValue);
+    } else if (m.applyField) {
+      setFormData(prev => ({ ...prev, [m.applyField]: m.applyValue }));
+    }
+    vld.clearError(df);
+  }, [canApplyBill]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Shown INSIDE the popover (never a separate floating toast) so the result
+  // of clicking "Auto-correct" never stacks a second card on top of the one
+  // the operator is already looking at.
+  const [billPopoverNote, setBillPopoverNote] = useState(null); // { text, tone }
+  const applyAllBillValues = useCallback(() => {
+    const fixes = billMismatches.filter(canApplyBill);
+    const manual = billMismatches.filter(m => !canApplyBill(m));
+    if (!fixes.length) {
+      const hasNotAdded = manual.some(m => /added as a line/.test(m.suggestion));
+      setBillPopoverNote({
+        tone: 'warn',
+        text: hasNotAdded
+          ? 'A product on the bill isn’t added yet — add the product line, then re-check.'
+          : 'These need your judgment (vendor / value) — pick manually.',
+      });
+      return;
+    }
+    fixes.forEach(applyBillValue);
+    const extra = manual.length ? ` ${manual.length} still need you.` : '';
+    setBillPopoverNote({ tone: 'success', text: `Filled ${fixes.length} value${fixes.length === 1 ? '' : 's'} from the bill.${extra}` });
+  }, [billMismatches, canApplyBill, applyBillValue]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Clear the note whenever the popover closes or the mismatch set changes
+  // (e.g. the operator just fixed something, so the old note is stale).
+  useEffect(() => { if (!billPopoverOpen) setBillPopoverNote(null); }, [billPopoverOpen]);
+  useEffect(() => { setBillPopoverNote(null); }, [billMismatches.length]);
+  // Once every flagged item is actually fixed (list goes to zero), briefly
+  // show "all clear" then auto-close the popover — a resolved issue never
+  // sits there "showing again"; the card disappears on its own.
+  useEffect(() => {
+    if (!billChecked || !billPopoverOpen || billMismatches.length > 0) return;
+    const t = setTimeout(() => setBillPopoverOpen(false), 1600);
+    return () => clearTimeout(t);
+  }, [billChecked, billPopoverOpen, billMismatches.length]);
 
   // One material type per receipt. PACKING_MATERIAL shows only the packing
   // lines; every other type shows only the goods lines. Each product picker
@@ -2193,6 +2301,21 @@ export default function CreateReceiptAdvice() {
       return;
     }
 
+    // Bill Check agent — only requires that the operator RUN the check at
+    // least once on a scanned bill before saving. Once they've clicked
+    // Lancer AI and seen the results, Save is never blocked again — the
+    // agent is an advisory tool, not a permanent gate. Remaining issues
+    // just get a soft reminder toast.
+    const hasScannedBill = extractResult && extractResult.extraction_status !== 'failed';
+    if (hasScannedBill && !billChecked) {
+      runBillCheck();
+      lancerToast('Run the check first', 'Tap the Lancer AI logo to compare this receipt with the scanned bill before saving.');
+      return;
+    }
+    if (billMismatches.length > 0) {
+      lancerToast(`Saving with ${billMismatches.length} unresolved item${billMismatches.length === 1 ? '' : 's'}`, 'You reviewed the Lancer AI check — proceeding anyway.', 'error');
+    }
+
     setIsLoading(true);
     try {
       const cleaned = cleanFormData(formData);
@@ -2386,6 +2509,8 @@ export default function CreateReceiptAdvice() {
     pendingAttachmentsRef.current = updated;
     setPendingAttachments(updated);
     setExtractResult(null);
+    setBillChecked(false);
+    setBillPopoverOpen(false);
     setIsExtracting(true);
     const t = toast.loading('Extracting receipt data…');
     try {
@@ -3059,7 +3184,7 @@ export default function CreateReceiptAdvice() {
                     )}
                     <button
                       type="button"
-                      onClick={() => { setUploadedFile(null); setExtractResult(null); if (aiFileInputRef.current) aiFileInputRef.current.value = ''; }}
+                      onClick={() => { setUploadedFile(null); setExtractResult(null); setBillChecked(false); setBillPopoverOpen(false); if (aiFileInputRef.current) aiFileInputRef.current.value = ''; }}
                       className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
                       title="Remove file"
                       aria-label="Remove uploaded file"
@@ -3174,12 +3299,13 @@ export default function CreateReceiptAdvice() {
               </div>
               )}
               {!isHidden('vendor') && (
-              <div>
+              <div data-field="vendor">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Vendor <span className="text-red-500">*</span></label>
-                <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required disabled={isReadOnly('vendor')} className={isReadOnly('vendor') ? lockedInputClass : inputClass}>
+                <CustomSelect name="vendor" value={formData.vendor} onChange={handleChange} required disabled={isReadOnly('vendor')} className={`${isReadOnly('vendor') ? lockedInputClass : inputClass} ${vld.fieldClass('vendor')}`}>
                   <option value="">Select Vendor</option>
                   {vendorOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </CustomSelect>
+                {vld.errorMsg('vendor')}
               </div>
               )}
               <div>
@@ -3218,7 +3344,7 @@ export default function CreateReceiptAdvice() {
             {/* Invoice No + Add-another-PO on one compact row below the fields. */}
             <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
               {!isHidden('invoice_no') && (
-                <div className="w-full sm:w-auto sm:min-w-[220px]">
+                <div className="w-full sm:w-auto sm:min-w-[220px]" data-field="invoice_no">
                   <label className="block text-xs font-semibold text-slate-700 mb-0.5">Invoice No</label>
                   <input
                     type="text"
@@ -3226,9 +3352,10 @@ export default function CreateReceiptAdvice() {
                     value={formData.invoice_no}
                     onChange={handleChange}
                     disabled={isReadOnly('invoice_no')}
-                    className={isReadOnly('invoice_no') ? lockedInputClass : inputClass}
+                    className={`${isReadOnly('invoice_no') ? lockedInputClass : inputClass} ${vld.fieldClass('invoice_no')}`}
                     placeholder="Vendor invoice number"
                   />
+                  {vld.errorMsg('invoice_no')}
                 </div>
               )}
               {formData.po_no && !formData.job_work_no && (
@@ -3281,19 +3408,20 @@ export default function CreateReceiptAdvice() {
                 {/* Invoice No moved to the Receipt Details section above
                     so it's always visible (both PO and Direct modes). */}
                 {!isHidden('invoice_date') && (
-                <div>
+                <div data-field="invoice_date">
                   <label className="block text-xs font-semibold text-slate-700 mb-0.5">Invoice Date</label>
                   <CustomDatePicker
                     name="invoice_date"
                     value={formData.invoice_date}
                     onChange={handleChange}
                     disabled={isReadOnly('invoice_date')}
-                    className={isReadOnly('invoice_date') ? lockedInputClass : inputClass}
+                    className={`${isReadOnly('invoice_date') ? lockedInputClass : inputClass} ${vld.fieldClass('invoice_date')}`}
                   />
+                  {vld.errorMsg('invoice_date')}
                 </div>
                 )}
                 {!isHidden('invoice_amount') && (
-                <div>
+                <div data-field="invoice_amount">
                   <label className="block text-xs font-semibold text-slate-700 mb-0.5">Invoice Amount</label>
                   <input
                     type="number"
@@ -3303,9 +3431,10 @@ export default function CreateReceiptAdvice() {
                     value={formData.invoice_amount}
                     onChange={handleChange}
                     disabled={isReadOnly('invoice_amount')}
-                    className={isReadOnly('invoice_amount') ? lockedInputClass : inputClass}
+                    className={`${isReadOnly('invoice_amount') ? lockedInputClass : inputClass} ${vld.fieldClass('invoice_amount')}`}
                     placeholder="0.00"
                   />
+                  {vld.errorMsg('invoice_amount')}
                 </div>
                 )}
               </div>
@@ -3565,7 +3694,7 @@ export default function CreateReceiptAdvice() {
           </div>
 
           {/* Receipt Line Items */}
-          <div className="order-2 rounded-lg border border-slate-200 px-2 py-1.5">
+          <div className="order-2 rounded-lg border border-slate-200 px-2 py-1.5" data-field="receipt-lines">
             {(() => {
               // Live banner as the operator types. Lists lines with
               // (a) Invoice Qty > PO pending (PO over-delivery) or
@@ -3832,6 +3961,7 @@ export default function CreateReceiptAdvice() {
                                 className={`${isLineRO('quantity_received') ? lockedInputClass : inputClass} ${vld.fieldClass(`line-qty-${index}`)}`}
                                 title={title}
                               />
+                              {vld.errorMsg(`line-qty-${index}`)}
                               {over > 0 && (
                                 <span className="text-[10px] text-amber-700 font-medium">
                                   Over-delivery: +{over} {line.po_uom || ''}
@@ -4251,9 +4381,10 @@ export default function CreateReceiptAdvice() {
                           </>
                         )}
                         {!isPackHidden('quantity') && (
-                          <div>
+                          <div data-field={`packing-qty-${index}`}>
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Invoice Qty</label>
-                            <input type="number" step="0.01" min="0" value={line.quantity || ''} onChange={(e) => handlePackingLineChange(index, 'quantity', e.target.value)} disabled={isPackRO('quantity')} placeholder="0.00" className={`w-full ${isPackRO('quantity') ? lockedInputClass : inputClass}`} />
+                            <input type="number" step="0.01" min="0" value={line.quantity || ''} onChange={(e) => { vld.clearError(`packing-qty-${index}`); handlePackingLineChange(index, 'quantity', e.target.value); }} disabled={isPackRO('quantity')} placeholder="0.00" className={`w-full ${isPackRO('quantity') ? lockedInputClass : inputClass} ${vld.fieldClass(`packing-qty-${index}`)}`} />
+                            {vld.errorMsg(`packing-qty-${index}`)}
                           </div>
                         )}
                         {!isPackHidden('net_quantity') && (
@@ -4449,7 +4580,7 @@ export default function CreateReceiptAdvice() {
             return (
               <div className="order-8 flex justify-end items-center gap-x-2.5 gap-y-1 pt-4 border-t">
                 <button type="button" onClick={() => navigate(-1)} className="px-3 py-1 border border-slate-200 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-                <button type="submit" disabled={isLoading} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50">{isLoading ? 'Saving...' : 'Save'}</button>
+                <button type="submit" disabled={isLoading} title={billChecked && billMismatches.length > 0 ? `Lancer AI flagged ${billMismatches.length} item(s) — you can still save` : ''} className="px-3 py-1 bg-primary-600 text-white rounded text-xs font-semibold hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed">{isLoading ? 'Saving...' : 'Save'}</button>
               </div>
             );
           })()}
@@ -4660,6 +4791,20 @@ export default function CreateReceiptAdvice() {
           </div>
         </div>
       )}
+
+      <LancerAIWidget
+        scanning={billScanning}
+        checked={billChecked}
+        popoverOpen={billPopoverOpen}
+        setPopoverOpen={setBillPopoverOpen}
+        mismatches={billMismatches}
+        note={billPopoverNote}
+        onRun={runBillCheck}
+        onApplyAll={applyAllBillValues}
+        onApplyOne={applyBillValue}
+        canApply={canApplyBill}
+        onGoToField={(m) => { setBillPopoverOpen(false); vld.highlight(m.dataField, m.suggestion); }}
+      />
 
     </MainLayout>
   );
