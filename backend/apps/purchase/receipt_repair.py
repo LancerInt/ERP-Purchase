@@ -97,15 +97,18 @@ def _match_items(receipt, items: List[Dict[str, Any]]):
     invoice quantity. Returns (matches, unmatched_items):
     matches = [(item, kind, line, score)].
     """
+    from .product_alias import remembered_product_id
     candidates = []
     for ln in receipt.receipt_lines.all():
         candidates.append({'kind': 'goods', 'line': ln,
                            'name': _line_name(ln, 'goods'),
+                           'pid': ln.product_id,
                            'hsn': (ln.hsn_code or '').strip(),
                            'qty': _dec(ln.quantity_received)})
     for ln in receipt.packing_materials.all():
         candidates.append({'kind': 'packing', 'line': ln,
                            'name': _line_name(ln, 'packing'),
+                           'pid': ln.packaging_sku_id,
                            'hsn': (ln.hsn_code or '').strip(),
                            'qty': _dec(ln.quantity)})
 
@@ -114,8 +117,12 @@ def _match_items(receipt, items: List[Dict[str, Any]]):
         iname = (it.get('product_name') or '').strip()
         ihsn = str(it.get('hsn') or '').strip()
         iqty = _dec(it.get('quantity'))
+        # A name this vendor's bills were matched to before beats any fuzzy guess.
+        mapped = remembered_product_id(receipt.vendor_id, iname)
         for c in candidates:
             s = _dice(iname, c['name'])
+            if mapped and c['pid'] == mapped:
+                s += 1.0
             if ihsn and c['hsn'] and ihsn == c['hsn']:
                 s += 0.2
             if iqty is not None and c['qty']:
@@ -449,7 +456,14 @@ def build_plan(receipt, data: Dict[str, Any]) -> Dict[str, Any]:
         if not any(it is u for u in unmatched):
             continue
         name = it.get('product_name') or ''
-        product, score, closest = _best_product(name) if name else (None, 0.0, None)
+        from .product_alias import remembered_product_id
+        from master.models import Product
+        mapped_id = remembered_product_id(receipt.vendor_id, name) if name else None
+        mapped = Product.objects.filter(pk=mapped_id, is_active=True).first() if mapped_id else None
+        if mapped:
+            product, score, closest = mapped, 1.0, mapped
+        else:
+            product, score, closest = _best_product(name) if name else (None, 0.0, None)
         if product is None or _dec(it.get('quantity')) in (None, Decimal('0')):
             still_unmatched.append({
                 'name': name or '(unnamed)', 'qty': it.get('quantity'), 'rate': it.get('rate'),
@@ -555,6 +569,16 @@ def apply_plan(receipt, data: Dict[str, Any], user, add_keys=None) -> Dict[str, 
                     category=(product.goods_sub_type or '')[:80], **common)
                 next_no += 1
     plan['added_count'] = len(picked)
+
+    # Learn this vendor's wording from what the operator just confirmed: every
+    # matched bill line and every added line becomes a remembered name.
+    from .product_alias import remember
+    learned, _unmatched = _match_items(receipt, list(data.get('items') or []))
+    for it, kind, line, _s in learned:
+        pid = line.packaging_sku_id if kind == 'packing' else line.product_id
+        remember(receipt.vendor_id, it.get('product_name'), pid, user)
+    for a in picked:
+        remember(receipt.vendor_id, a['name'], a['product_id'], user)
 
     # Linked bills — delta-update totals so unrelated charges survive.
     from .models import VendorBill, VendorBillLine

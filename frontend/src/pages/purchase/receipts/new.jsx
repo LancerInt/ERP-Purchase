@@ -1650,6 +1650,20 @@ export default function CreateReceiptAdvice() {
     // subform. Without this, an item that was unresolved during auto-
     // match would stay in Receipt Line Items even after the operator
     // confirmed it as packing material via the popup.
+    // Learn this vendor's wording for every product the operator picked, so
+    // the next bill from them matches without this popup.
+    if (formData.vendor) {
+      for (const r of resolutions) {
+        const src = receiptLines[r.idx];
+        const name = src?._extractedName || src?._productName || '';
+        const pid = r.choice === 'create' ? createdIds[r.idx] : r.productId;
+        if (name && pid && r.choice !== 'remove') {
+          apiClient.post('/api/purchase/vendor-product-mappings/?context=receipt',
+            { vendor: formData.vendor, extracted_text: name, product: pid }).catch(() => {});
+        }
+      }
+    }
+
     const migrateToPacking = [];
     setReceiptLines((prev) => {
       const next = prev.map((line, i) => {
@@ -2753,13 +2767,36 @@ export default function CreateReceiptAdvice() {
 
       const queue = [];
 
+      // Names this vendor's bills were matched to before (learned from earlier
+      // confirmations) — checked before any SKU / name / fuzzy matching.
+      const rememberedNames = {};
+      const vendorForNames = updates.vendor || formData.vendor;
+      if (vendorForNames) {
+        try {
+          const mr = await apiClient.get('/api/purchase/vendor-product-mappings/',
+            { params: { vendor: vendorForNames, context: 'receipt', page_size: 1000 } });
+          (mr.data?.results || mr.data || []).forEach(m => { rememberedNames[m.extracted_text] = m.product; });
+        } catch { /* names are a shortcut — matching still works without them */ }
+      }
+      const nameKeys = (n) => {
+        const full = String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        return [full, full.split(/[([]/)[0].trim()].filter(Boolean);
+      };
+
       const newLines = items.map((it, idx) => {
         const pName = (it.product_name || '').trim();
         const pCode = (it.product_code || '').trim();
         let match = null;
         let matchSource = '';
 
-        if (pCode) {
+        const rememberedId = nameKeys(pName).map(k => rememberedNames[k]).find(Boolean);
+        if (rememberedId) {
+          match = haystack.find(p => p.id === rememberedId)
+            || (isDirectReceipt ? masterAsHaystackAll.find(p => p.id === rememberedId) : null) || null;
+          if (match) matchSource = 'remembered';
+        }
+
+        if (!match && pCode) {
           match = haystack.find(p => (p.sku || '').trim().toLowerCase() === pCode.toLowerCase());
           if (match) matchSource = 'sku';
         }

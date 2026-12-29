@@ -9604,10 +9604,19 @@ class VendorProductMappingViewSet(viewsets.ModelViewSet):
     queryset = VendorProductMapping.objects.filter(is_active=True).select_related('vendor', 'product', 'created_by')
     serializer_class = VendorProductMappingSerializer
     permission_classes = [IsAuthenticated, HasModulePermission]
-    module_name = 'RFQ'
-    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['vendor', 'product']
+    search_fields = ['extracted_text', 'vendor__vendor_name', 'product__product_name', 'product__sku_code']
     ordering_fields = ['created_at']
+
+    # Quotes, receipts and bills all learn vendor product names here; gate by
+    # the screen the caller is on (?context=receipt|bill), RFQ by default.
+    _CONTEXT_MODULE = {'receipt': 'Receipt Advice', 'bill': 'Vendor Bill', 'vendor': 'Vendor'}
+
+    @property
+    def module_name(self):
+        ctx = (self.request.query_params.get('context') or '').lower()
+        return self._CONTEXT_MODULE.get(ctx, 'RFQ')
     # 'id' is a TIE-BREAK, not a sort anyone asked for. Ordering by a single
     # column leaves rows that share a value in no defined order, and
     # LIMIT/OFFSET over an undefined order can hand the same row back on two
