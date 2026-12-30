@@ -19,8 +19,9 @@ import FileAttachments, { uploadPendingFiles } from '../components/FileAttachmen
 import useGeoLocation from '../../../hooks/useGeoLocation.js';
 import useValidation from '../../../hooks/useValidation.jsx';
 import ReceiptMismatchModal from './ReceiptMismatchModal';
-import { computeBillMismatches } from './billMatch.js';
-import LancerAIWidget, { lancerToast } from './LancerAI.jsx';
+import { computeBillMismatches, computeFreightMismatches, computeWeighmentMismatches, bestProductMatch, normNum } from './billMatch.js';
+import LancerAIWidget from './LancerAI.jsx';
+import lancerToast from './lancerToast.jsx';
 import { UOM_OPTIONS, UOM_VALUES } from '../../../constants/uom.js';
 import { MATERIAL_TYPES, MATERIAL_TYPE_VALUES } from '../../../constants/materialTypes.js';
 
@@ -659,13 +660,16 @@ export default function CreateReceiptAdvice() {
   const [openSections, setOpenSections] = useState({ lines: false, weighment: false, transport: false, packing: false });
   const toggleSection = (k) => setOpenSections((p) => ({ ...p, [k]: !p[k] }));
   const [freightExtracting, setFreightExtracting] = useState(false);
+  // Raw extraction + source file kept (not just applied to the form) so
+  // Lancer AI can compare Transport Details against the actual scanned
+  // freight bill, and re-scan it fresh later ("check freight bill" in chat).
+  const [freightResult, setFreightResult] = useState(null);
+  const [freightFile, setFreightFile] = useState(null);
 
-  const handleTransportFile = async (file) => {
-    if (!file) return;
-    const updated = [...pendingTransportAttachmentsRef.current, file];
-    pendingTransportAttachmentsRef.current = updated;
-    setPendingTransportAttachments(updated);
-
+  // Shared by the initial "Upload Freight Bill" button AND the chat's
+  // "check freight bill" re-scan — one place calling the extractor so the
+  // two never drift (e.g. one applying a field the other forgets).
+  const runFreightExtraction = async (file) => {
     setFreightExtracting(true);
     try {
       const fd = new FormData();
@@ -677,8 +681,10 @@ export default function CreateReceiptAdvice() {
       const d = res.data || {};
       if (d.extraction_status === 'failed') {
         toast.error('Could not extract freight bill details. Fill manually.');
-        return;
+        return null;
       }
+      setFreightResult(d);
+      setFreightFile(file);
       setFormData(prev => ({
         ...prev,
         transporter_name: d.transporter_name || prev.transporter_name,
@@ -691,11 +697,20 @@ export default function CreateReceiptAdvice() {
         advance_amount: d.advance_amount || prev.advance_amount,
       }));
       toast.success('Freight bill details extracted');
+      return d;
     } catch {
       toast.error('Freight bill extraction failed. Fill manually.');
+      return null;
     } finally {
       setFreightExtracting(false);
     }
+  };
+  const handleTransportFile = async (file) => {
+    if (!file) return;
+    const updated = [...pendingTransportAttachmentsRef.current, file];
+    pendingTransportAttachmentsRef.current = updated;
+    setPendingTransportAttachments(updated);
+    await runFreightExtraction(file);
   };
   const [prefillPoNo, setPrefillPoNo] = useState('');
 
@@ -811,28 +826,74 @@ export default function CreateReceiptAdvice() {
 
   const [packingLines, setPackingLines] = useState([]);
 
+  // Weighing is the DEFAULT on a new receipt — start with one blank weighment
+  // row so it's the primary (expected) capture. All other sections (QC, freight,
+  // wages, extra charges) stay empty/optional. When editing, the load effect
+  // replaces this with the saved weighments. Declared here (rather than
+  // further down, near the rest of the Weighment UI state) so the Lancer AI
+  // mismatch memo above can reference it without a temporal-dead-zone error —
+  // a useMemo/useCallback dependency array is evaluated immediately on every
+  // render, so a referenced const must already be declared above this point.
+  const [weighmentDetails, setWeighmentDetails] = useState([{ ...emptyWeighmentDetail }]);
+
   // ── Bill Check agent ──────────────────────────────────────────────────
   // Compares the Gemini-scanned bill (extractResult) against what's on the
   // form. Recomputes live as fields change (pure JS — no AI call). The check
   // runs when the operator clicks the "Lancer AI" button; results stay live
   // afterwards so the panel updates as fields are fixed.
-  const billMismatches = useMemo(() => {
-    if (!extractResult) return [];
-    if (['failed'].includes(extractResult.extraction_status)) return [];
+  const [vendorInsights, setVendorInsights] = useState(null); // learned from this vendor's receipt history
+  // Issues the operator has explicitly told Lancer AI to stop flagging
+  // ("ignore this") — keyed by mismatch.key, filtered out of billMismatches
+  // below. Declared here (before that memo) for the same TDZ reason noted
+  // throughout this file: a dependency array is evaluated immediately.
+  const [ignoredKeys, setIgnoredKeys] = useState(() => new Set());
+  const ignoreMismatch = useCallback((m) => setIgnoredKeys(prev => new Set(prev).add(m.key)), []);
+  // Shared by the live memo below AND runDeepVerify (which needs the exact
+  // same inputs against a freshly-fetched `extract` right after a Groq
+  // call, before billMismatches itself has had a chance to re-render) —
+  // kept in one place so the two never drift out of sync with each other.
+  const buildMismatchInputs = useCallback((extract) => {
     const vendorRec = (vendorRaw || []).find(x => x.id === formData.vendor);
     const vendorName = vendorRec ? (vendorRec.vendor_name || vendorRec.vendor_code || '') : '';
+    const companyRec = (companyRaw || []).find(x => x.id === selectedCompany);
+    const warehouseRec = (warehouseRaw || []).find(x => x.id === formData.warehouse);
     const lines = (receiptLines || []).map((l, i) => ({
       name: l.item_name || (productRaw || []).find(p => p.id === l.product)?.product_name || '',
       qty: l.quantity_received,
       dataField: `line-qty-${i}`,
+      productId: l.product || '',
+      rate: l.rate,
+      rateField: `line-rate-${i}`,
+      hsn: l.hsn_code, hsnField: `line-hsn-${i}`,
+      batch: l.batch_no, batchField: `line-batch-${i}`,
     }));
     const packing = (packingLines || []).map((l, i) => ({
       name: (productRaw || []).find(p => p.id === l.packaging_sku)?.product_name || '',
       qty: l.quantity || l.net_quantity,
       dataField: `packing-qty-${i}`,
+      productId: l.packaging_sku || '',
+      rate: l.rate,
+      rateField: `packing-rate-${i}`,
+      hsn: l.hsn_code, hsnField: `packing-hsn-${i}`,
+      batch: l.batch_no, batchField: `packing-batch-${i}`,
     }));
-    return computeBillMismatches({ extract: extractResult, formData, vendorName, lines, packing });
-  }, [extractResult, formData, vendorRaw, receiptLines, packingLines, productRaw]);
+    return {
+      extract, formData, vendorName, lines, packing, insights: vendorInsights,
+      vendorGstin: vendorRec?.gstin || '',
+      companyGstin: companyRec?.gstin || '',
+      warehouseLoc: warehouseRec ? { city: warehouseRec.city, state: warehouseRec.state } : null,
+    };
+  }, [formData, vendorRaw, companyRaw, selectedCompany, warehouseRaw, receiptLines, packingLines, productRaw, vendorInsights]);
+  const billMismatches = useMemo(() => {
+    const invoiceIssues = (extractResult && extractResult.extraction_status !== 'failed')
+      ? computeBillMismatches(buildMismatchInputs(extractResult))
+      : [];
+    // Freight/Weighment are checked independently of the invoice scan —
+    // they only require the operator having scanned THAT specific document.
+    const freightIssues = computeFreightMismatches({ extract: freightResult, formData });
+    const weighmentIssues = computeWeighmentMismatches(weighmentDetails);
+    return [...invoiceIssues, ...freightIssues, ...weighmentIssues].filter(m => !ignoredKeys.has(m.key));
+  }, [extractResult, buildMismatchInputs, freightResult, formData, weighmentDetails, ignoredKeys]);
 
   // Lancer AI button state: idle → scanning (animation) → checked (popover + inline errors).
   const [billScanning, setBillScanning] = useState(false);
@@ -845,9 +906,13 @@ export default function CreateReceiptAdvice() {
   // fields on screen — otherwise a resolved/old mismatch keeps showing after
   // the operator rescans a corrected bill.
   useEffect(() => {
-    ['invoice_no', 'invoice_date', 'invoice_amount', 'vendor'].forEach(f => vld.clearError(f));
-    (receiptLines || []).forEach((_, i) => vld.clearError(`line-qty-${i}`));
-    (packingLines || []).forEach((_, i) => vld.clearError(`packing-qty-${i}`));
+    ['invoice_no', 'invoice_date', 'invoice_amount', 'vendor', 'company', 'warehouse'].forEach(f => vld.clearError(f));
+    (receiptLines || []).forEach((_, i) => {
+      ['qty', 'rate', 'hsn', 'batch'].forEach(f => vld.clearError(`line-${f}-${i}`));
+    });
+    (packingLines || []).forEach((_, i) => {
+      ['qty', 'rate', 'hsn', 'batch'].forEach(f => vld.clearError(`packing-${f}-${i}`));
+    });
     if (!billChecked) return;
     billMismatches.forEach(m => vld.setError(m.dataField, m.suggestion));
   }, [billMismatches, billChecked]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -859,63 +924,90 @@ export default function CreateReceiptAdvice() {
     setBillScanning(true);
     setBillChecked(false);
     setBillPopoverOpen(false);
+    // Pull this vendor's receipt history for duplicate-invoice / price /
+    // godown / transporter signals. Best-effort — a failure here just
+    // means those specific checks are skipped, never blocks the scan.
+    if (formData.vendor) {
+      apiClient.get('/api/purchase/receipts/vendor-insights/', { params: { vendor: formData.vendor, invoice_no: formData.invoice_no || '' } })
+        .then((r) => {
+          setVendorInsights(r.data);
+          // Vendor pattern defaults — only fill fields the operator left empty.
+          setFormData(prev => ({
+            ...prev,
+            transporter_name: prev.transporter_name || r.data.common_transporter || prev.transporter_name,
+            freight_terms: prev.freight_terms || r.data.common_freight_terms || prev.freight_terms,
+          }));
+        })
+        .catch(() => setVendorInsights(null));
+    } else {
+      setVendorInsights(null);
+    }
     setTimeout(() => {
       setBillScanning(false);
       setBillChecked(true);
       setBillPopoverOpen(true);
       // Inline field highlights are applied by the effect above.
     }, 1700);
-  }, [extractResult]);
+  }, [extractResult, formData.vendor, formData.invoice_no]);
   // Auto-correct: push the bill's value into the right place. Header fields go
   // to formData; line/packing qty go through their line handlers. A mismatch is
   // only auto-fillable when it carries a value (a "product not added" row isn't —
   // we can't guess which master item to add, so the user must pick it).
-  const canApplyBill = useCallback((m) => m && m.applyValue != null && (m.applyField || /^(line|packing)-qty-\d+$/.test(m.dataField)), []);
-  const applyBillValue = useCallback((m) => {
+  // Maps a dataField's "qty/rate/hsn/batch" slot to the actual property name
+  // on a receipt line vs a packing line (they differ for quantity).
+  const LINE_FIELD_PROP = { qty: 'quantity_received', rate: 'rate', hsn: 'hsn_code', batch: 'batch_no' };
+  const PACKING_FIELD_PROP = { qty: 'quantity', rate: 'rate', hsn: 'hsn_code', batch: 'batch_no' };
+  // Single-level undo for Lancer AI's own auto-actions (apply/add/replace) —
+  // these edit real form data on the operator's behalf, so one step back
+  // must always be available if a fix turns out wrong (e.g. a bad product
+  // match). Snapshots the 3 pieces of state Lancer AI ever touches.
+  const lastSnapshotRef = useRef(null);
+  const snapshotForUndo = useCallback(() => {
+    lastSnapshotRef.current = { formData, receiptLines, packingLines };
+  }, [formData, receiptLines, packingLines]);
+  const undoLastAction = useCallback(() => {
+    const snap = lastSnapshotRef.current;
+    if (!snap) return 'Nothing to undo.';
+    setFormData(snap.formData);
+    setReceiptLines(snap.receiptLines);
+    setPackingLines(snap.packingLines);
+    lastSnapshotRef.current = null;
+    return 'Undone — reverted to before my last change.';
+  }, []);
+  // "What did you fix" — a running log of every auto-action Lancer AI has
+  // taken this session, so the operator can review before saving.
+  const [fixLog, setFixLog] = useState([]);
+  const logFix = useCallback((text) => setFixLog(prev => [...prev, text]), []);
+  const canApplyBill = useCallback((m) => m && m.applyValue != null && (m.applyField || /^(line|packing)-(qty|rate|hsn|batch)-\d+$/.test(m.dataField)), []);
+  const applyBillValue = useCallback((m, { skipSnapshot = false } = {}) => {
     if (!canApplyBill(m)) return;
+    if (!skipSnapshot) snapshotForUndo();
     const df = m.dataField;
-    if (df.startsWith('line-qty-')) {
-      handleReceiptLineChange(Number(df.slice('line-qty-'.length)), 'quantity_received', m.applyValue);
-    } else if (df.startsWith('packing-qty-')) {
-      handlePackingLineChange(Number(df.slice('packing-qty-'.length)), 'quantity', m.applyValue);
+    const rowMatch = df.match(/^(line|packing)-(qty|rate|hsn|batch)-(\d+)$/);
+    if (rowMatch) {
+      const [, kind, field, idxStr] = rowMatch;
+      const idx = Number(idxStr);
+      const prop = (kind === 'line' ? LINE_FIELD_PROP : PACKING_FIELD_PROP)[field];
+      if (prop) (kind === 'line' ? handleReceiptLineChange : handlePackingLineChange)(idx, prop, m.applyValue);
     } else if (m.applyField) {
       setFormData(prev => ({ ...prev, [m.applyField]: m.applyValue }));
     }
     vld.clearError(df);
-  }, [canApplyBill]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown INSIDE the popover (never a separate floating toast) so the result
-  // of clicking "Auto-correct" never stacks a second card on top of the one
-  // the operator is already looking at.
-  const [billPopoverNote, setBillPopoverNote] = useState(null); // { text, tone }
+  }, [canApplyBill, snapshotForUndo]); // eslint-disable-line react-hooks/exhaustive-deps
   const applyAllBillValues = useCallback(() => {
     const fixes = billMismatches.filter(canApplyBill);
     const manual = billMismatches.filter(m => !canApplyBill(m));
     if (!fixes.length) {
       const hasNotAdded = manual.some(m => /added as a line/.test(m.suggestion));
-      setBillPopoverNote({
-        tone: 'warn',
-        text: hasNotAdded
-          ? 'A product on the bill isn’t added yet — add the product line, then re-check.'
-          : 'These need your judgment (vendor / value) — pick manually.',
-      });
-      return;
+      return hasNotAdded
+        ? 'A product on the bill isn’t added yet — add the product line, then re-check.'
+        : 'These need your judgment (vendor / value) — pick manually.';
     }
-    fixes.forEach(applyBillValue);
+    snapshotForUndo(); // once for the whole batch, not once per fix
+    fixes.forEach(m => applyBillValue(m, { skipSnapshot: true }));
     const extra = manual.length ? ` ${manual.length} still need you.` : '';
-    setBillPopoverNote({ tone: 'success', text: `Filled ${fixes.length} value${fixes.length === 1 ? '' : 's'} from the bill.${extra}` });
-  }, [billMismatches, canApplyBill, applyBillValue]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Clear the note whenever the popover closes or the mismatch set changes
-  // (e.g. the operator just fixed something, so the old note is stale).
-  useEffect(() => { if (!billPopoverOpen) setBillPopoverNote(null); }, [billPopoverOpen]);
-  useEffect(() => { setBillPopoverNote(null); }, [billMismatches.length]);
-  // Once every flagged item is actually fixed (list goes to zero), briefly
-  // show "all clear" then auto-close the popover — a resolved issue never
-  // sits there "showing again"; the card disappears on its own.
-  useEffect(() => {
-    if (!billChecked || !billPopoverOpen || billMismatches.length > 0) return;
-    const t = setTimeout(() => setBillPopoverOpen(false), 1600);
-    return () => clearTimeout(t);
-  }, [billChecked, billPopoverOpen, billMismatches.length]);
+    return `Filled ${fixes.length} value${fixes.length === 1 ? '' : 's'} from the bill.${extra}`;
+  }, [billMismatches, canApplyBill, applyBillValue, snapshotForUndo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One material type per receipt. PACKING_MATERIAL shows only the packing
   // lines; every other type shows only the goods lines. Each product picker
@@ -927,6 +1019,238 @@ export default function CreateReceiptAdvice() {
     (productRaw || []).forEach(p => { m[p.id] = (p.goods_sub_type || '').toUpperCase(); });
     return m;
   }, [productRaw]);
+  // Lancer AI "Add this line" — fuzzy-matches a bill item that isn't on the
+  // form yet to a master product and inserts it (qty from the bill, godown
+  // from this vendor's usual pick for that product, when known). Declared
+  // before the chat section below since sendChatMessage's dependency array
+  // references it directly (a useCallback deps array is evaluated eagerly
+  // every render, unlike the callback body — so declaration order matters
+  // here, not just the order things are actually called in).
+  const addMissingLine = useCallback((m) => {
+    if (!m.rawItem) return;
+    const match = bestProductMatch(m.rawItem.product_name || m.rawItem.product_code || '', productRaw);
+    if (!match) {
+      lancerToast('Pick the product manually', `Couldn't confidently match "${m.rawItem.product_name || ''}" to a master product.`);
+      return;
+    }
+    snapshotForUndo();
+    const qty = String(normNum(m.rawItem.quantity) ?? '');
+    const godown = vendorInsights?.common_godowns?.[match.id] || '';
+    if (isPM || productTypeById[match.id] === 'PACKING_MATERIAL') {
+      setPackingLines(prev => [...prev, { ...emptyPackingLine, packaging_sku: match.id, quantity: qty, godown_location: godown }]);
+    } else {
+      setReceiptLines(prev => [...prev, { ...emptyReceiptLine, product: match.id, item_name: match.name, quantity_received: qty, godown_location: godown }]);
+    }
+    vld.clearError(m.dataField);
+    logFix(`Added line "${match.name}" — qty ${qty} (from the bill).`);
+    lancerToast('Line added', `Added "${match.name}" — qty ${qty} from the bill.`, 'success');
+  }, [productRaw, vendorInsights, isPM, productTypeById, snapshotForUndo, logFix]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Replace this line" — swaps the product on an existing, likely-wrong
+  // line for the bill's actual item, instead of leaving the wrong line in
+  // place and adding a second (correct) one alongside it.
+  const replaceLine = useCallback((m) => {
+    if (!m.rawItem || !m.replaceCandidate) return;
+    const match = bestProductMatch(m.rawItem.product_name || m.rawItem.product_code || '', productRaw);
+    if (!match) {
+      lancerToast('Pick the product manually', `Couldn't confidently match "${m.rawItem.product_name || ''}" to a master product.`);
+      return;
+    }
+    snapshotForUndo();
+    const qty = String(normNum(m.rawItem.quantity) ?? '');
+    const rowMatch = m.replaceCandidate.dataField.match(/^(line|packing)-qty-(\d+)$/);
+    if (!rowMatch) return;
+    const [, kind, idxStr] = rowMatch;
+    const idx = Number(idxStr);
+    const oldName = m.replaceCandidate.name;
+    if (kind === 'line') {
+      handleReceiptLineChange(idx, 'product', match.id);
+      handleReceiptLineChange(idx, 'item_name', match.name);
+      handleReceiptLineChange(idx, 'quantity_received', qty);
+    } else {
+      handlePackingLineChange(idx, 'packaging_sku', match.id);
+      handlePackingLineChange(idx, 'quantity', qty);
+    }
+    vld.clearError(m.dataField);
+    logFix(`Replaced "${oldName}" with "${match.name}" on line ${idx + 1} (from the bill).`);
+    lancerToast('Line replaced', `Swapped "${oldName}" → "${match.name}", qty ${qty}.`, 'success');
+  }, [productRaw, snapshotForUndo, logFix]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Lancer AI chat ───────────────────────────────────────────────────
+  // Messages: { id, role: 'user'|'ai', text, mismatches?, pending? }.
+  // AI messages that reference bill issues carry the SAME mismatch objects
+  // used everywhere else, so the chat bubble can render the identical
+  // "Go to field / Use bill value / Add this line" actions inline.
+  const [chatMessages, setChatMessages] = useState([]);
+  const [deepVerifying, setDeepVerifying] = useState(false);
+  const chatMsgId = useRef(0);
+  const pushChatMessage = useCallback((msg) => {
+    chatMsgId.current += 1;
+    setChatMessages(prev => [...prev, { id: chatMsgId.current, ...msg }]);
+    return chatMsgId.current;
+  }, []);
+  const summarizeMismatches = useCallback((list) => (
+    list.length
+      ? `Found ${list.length} issue${list.length === 1 ? '' : 's'}:\n` + list.map(m => `• ${m.suggestion}`).join('\n')
+      : 'Everything matches — no issues found.'
+  ), []);
+  // "check receipt" — re-sends the actual attached file to Groq (not the
+  // cached Gemini result) and compares the fresh read against the form.
+  // At most 2 attempts per invoice (handled server-side) — no client retry
+  // loop on top of that.
+  const runDeepVerify = useCallback(async () => {
+    if (!uploadedFile) {
+      pushChatMessage({ role: 'ai', text: 'No invoice attached yet — upload one first, then ask me to check it.' });
+      return;
+    }
+    setDeepVerifying(true);
+    const pendingId = pushChatMessage({ role: 'ai', text: 'Checking the attached invoice…', pending: true });
+    try {
+      const fd = new FormData();
+      fd.append('file', uploadedFile);
+      const res = await apiClient.post('/api/purchase/receipts/deep-verify/', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }, timeout: 90000,
+      });
+      if (res.data.extraction_status === 'failed') {
+        setChatMessages(prev => prev.map(m => m.id === pendingId
+          ? { ...m, pending: false, text: `Couldn't read the invoice this time (${(res.data.warnings || [])[0] || 'try again'}).` }
+          : m));
+        return;
+      }
+      // Reuse the exact same comparison pipeline — swapping in this fresh
+      // Groq read as the active extraction makes billMismatches/inline
+      // highlights recompute against it automatically.
+      setExtractResult(res.data);
+      setBillChecked(true);
+      setChatMessages(prev => prev.map(m => m.id === pendingId ? { ...m, pending: false } : m));
+      // billMismatches hasn't recomputed yet this tick — compute inline here
+      // too, via the exact same input-builder the live memo uses.
+      const fresh = computeBillMismatches(buildMismatchInputs(res.data));
+      setChatMessages(prev => [...prev, { id: chatMsgId.current + 1, role: 'ai', text: summarizeMismatches(fresh), mismatches: fresh }]);
+      chatMsgId.current += 1;
+    } catch (err) {
+      setChatMessages(prev => prev.map(m => m.id === pendingId
+        ? { ...m, pending: false, text: `Couldn't reach the verification service — ${err?.response?.data?.error || err.message || 'try again in a moment'}.` }
+        : m));
+    } finally {
+      setDeepVerifying(false);
+    }
+  }, [uploadedFile, buildMismatchInputs, pushChatMessage, summarizeMismatches]);
+  // Conversational commands. "check receipt" triggers the real Deep Verify
+  // (async); everything else answers instantly from what's already computed.
+  const sendChatMessage = useCallback((text) => {
+    const q = (text || '').trim();
+    if (!q) return;
+    pushChatMessage({ role: 'user', text: q });
+    const ql = q.toLowerCase();
+    if (/check (the )?receipt|verify|deep.?check|re.?check/.test(ql)) {
+      runDeepVerify();
+      return;
+    }
+    if (/fix all|auto.?correct/.test(ql)) {
+      pushChatMessage({ role: 'ai', text: applyAllBillValues() });
+      return;
+    }
+    if (/add.*(product|line)/.test(ql)) {
+      const missing = billMismatches.filter(x => x.rawItem);
+      if (!missing.length) { pushChatMessage({ role: 'ai', text: 'No missing product lines to add.' }); return; }
+      missing.forEach(addMissingLine);
+      pushChatMessage({ role: 'ai', text: `Added ${missing.length} missing line(s) from the bill.` });
+      return;
+    }
+    if (/duplicate/.test(ql)) {
+      const dup = billMismatches.find(x => x.key === 'duplicate');
+      pushChatMessage({ role: 'ai', text: dup ? dup.suggestion : 'No duplicate invoice found for this vendor.' });
+      return;
+    }
+    if (/why|wrong|issue/.test(ql)) {
+      pushChatMessage({ role: 'ai', text: summarizeMismatches(billMismatches), mismatches: billMismatches.length ? billMismatches : undefined });
+      return;
+    }
+    if (/undo/.test(ql)) {
+      pushChatMessage({ role: 'ai', text: undoLastAction() });
+      return;
+    }
+    if (/what.*(fix|chang)/.test(ql)) {
+      pushChatMessage({ role: 'ai', text: fixLog.length ? fixLog.map((l, i) => `${i + 1}. ${l}`).join('\n') : "I haven't changed anything yet this session." });
+      return;
+    }
+    if (/show (the )?(bill|invoice)/.test(ql)) {
+      if (!uploadedFile) { pushChatMessage({ role: 'ai', text: 'No invoice attached yet.' }); return; }
+      window.open(URL.createObjectURL(uploadedFile), '_blank', 'noopener');
+      pushChatMessage({ role: 'ai', text: 'Opened the attached invoice in a new tab.' });
+      return;
+    }
+    if (/check freight/.test(ql)) {
+      if (!freightFile) { pushChatMessage({ role: 'ai', text: 'No freight bill attached yet — upload one in Transport Details first.' }); return; }
+      pushChatMessage({ role: 'ai', text: 'Re-checking the freight bill…', pending: true });
+      runFreightExtraction(freightFile).then((d) => {
+        setChatMessages(prev => prev.filter(m => !m.pending));
+        const issues = d ? computeFreightMismatches({ extract: d, formData }) : [];
+        pushChatMessage({ role: 'ai', text: issues.length ? summarizeMismatches(issues) : 'Freight bill re-checked — everything matches.', mismatches: issues.length ? issues : undefined });
+      });
+      return;
+    }
+    if (/check weighment/.test(ql)) {
+      const scannedRows = weighmentDetails.map((r, i) => ({ r, i })).filter(({ r }) => r._weighmentFile);
+      if (!scannedRows.length) { pushChatMessage({ role: 'ai', text: 'No weighment slip attached yet.' }); return; }
+      pushChatMessage({ role: 'ai', text: `Re-checking ${scannedRows.length} weighment slip(s)…`, pending: true });
+      Promise.all(scannedRows.map(({ i }) => {
+        const fd = new FormData();
+        fd.append('file', weighmentDetails[i]._weighmentFile);
+        return apiClient.post('/api/purchase/receipts/extract-weighment/', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 })
+          .then(res => ({ i, x: res.data?.extracted }))
+          .catch(() => ({ i, x: null }));
+      })).then((results) => {
+        setWeighmentDetails(prev => prev.map((row, idx) => {
+          const r = results.find(x => x.i === idx);
+          return r && r.x ? { ...row, _weighmentExtract: r.x } : row;
+        }));
+        setChatMessages(prev => prev.filter(m => !m.pending));
+        const updatedRows = weighmentDetails.map((row, idx) => {
+          const r = results.find(x => x.i === idx);
+          return r && r.x ? { ...row, _weighmentExtract: r.x } : row;
+        });
+        const issues = computeWeighmentMismatches(updatedRows);
+        pushChatMessage({ role: 'ai', text: issues.length ? summarizeMismatches(issues) : 'Weighment re-checked — everything matches.', mismatches: issues.length ? issues : undefined });
+      });
+      return;
+    }
+    const usualMatch = ql.match(/usual (rate|transporter|godown)/);
+    if (usualMatch && /use|vendor/.test(ql)) {
+      const field = usualMatch[1];
+      if (field === 'transporter' && vendorInsights?.common_transporter) {
+        snapshotForUndo();
+        setFormData(prev => ({ ...prev, transporter_name: vendorInsights.common_transporter }));
+        logFix(`Set transporter to this vendor's usual: "${vendorInsights.common_transporter}".`);
+        pushChatMessage({ role: 'ai', text: `Set transporter to "${vendorInsights.common_transporter}" (this vendor's usual).` });
+      } else {
+        pushChatMessage({ role: 'ai', text: `No known "usual ${field}" for this vendor yet — needs more receipt history, or name a specific line for rate.` });
+      }
+      return;
+    }
+    pushChatMessage({ role: 'ai', text: 'Try: "check receipt", "check freight bill", "check weighment", "fix all", "add missing product", "duplicate?", "why", "undo", "what did you fix", or "show bill".' });
+  }, [pushChatMessage, runDeepVerify, applyAllBillValues, billMismatches, addMissingLine, summarizeMismatches, undoLastAction, fixLog, uploadedFile, freightFile, formData, weighmentDetails, vendorInsights, snapshotForUndo, logFix]);
+  // First time the chat opens, greet + show the free/instant comparison
+  // already computed from the Auto-Fill scan — "check receipt" is reserved
+  // for the deeper, real re-read of the attachment via Groq.
+  useEffect(() => {
+    if (!billPopoverOpen || chatMessages.length > 0) return;
+    pushChatMessage({
+      role: 'ai',
+      text: `Hi, I'm Lancer AI. ${summarizeMismatches(billMismatches)}\n\nType "check receipt" to re-check against the actual attached invoice.`,
+      mismatches: billMismatches.length ? billMismatches : undefined,
+    });
+  }, [billPopoverOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once every flagged item is actually fixed, let the operator know once —
+  // doesn't auto-close the chat anymore (it's a conversation, not a popup).
+  const prevMismatchCountRef = useRef(0);
+  useEffect(() => {
+    if (billChecked && prevMismatchCountRef.current > 0 && billMismatches.length === 0 && chatMessages.length > 0) {
+      pushChatMessage({ role: 'ai', text: 'All clear now — everything matches. Good to save.', tone: 'success' });
+    }
+    prevMismatchCountRef.current = billMismatches.length;
+  }, [billMismatches.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const optionsForType = (type, current) => (
     type ? productOptions.filter(o => productTypeById[o.value] === type || o.value === current) : productOptions
   );
@@ -969,11 +1293,6 @@ export default function CreateReceiptAdvice() {
   const packMicRef = useRef(null);
   const [listeningLineIdx, setListeningLineIdx] = useState(null);
   const lineMicRef = useRef(null);
-  // Weighing is the DEFAULT on a new receipt — start with one blank weighment
-  // row so it's the primary (expected) capture. All other sections (QC, freight,
-  // wages, extra charges) stay empty/optional. When editing, the load effect
-  // replaces this with the saved weighments.
-  const [weighmentDetails, setWeighmentDetails] = useState([{ ...emptyWeighmentDetail }]);
   const [freightDetails, setFreightDetails] = useState([]);
   const [wageLines, setWageLines] = useState([]);
   const [poLines, setPoLines] = useState([]);
@@ -1593,6 +1912,7 @@ export default function CreateReceiptAdvice() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    vld.clearError(name); // harmless no-op for fields Lancer AI never flagged
     setFormData(prev => {
       const updated = { ...prev, [name]: type === 'checkbox' ? checked : value };
       // Cascade: changing from_company clears from_warehouse and from_godown
@@ -2030,6 +2350,8 @@ export default function CreateReceiptAdvice() {
   // belong to different families (mass vs volume) we fall back to the
   // raw value and toast a warning.
   const handleWeighmentChange = (index, field, value) => {
+    const WEIGHMENT_DATAFIELD = { weighment_name: 'name', weighment_number: 'number', first_weight: 'first', second_weight: 'second' };
+    if (WEIGHMENT_DATAFIELD[field]) vld.clearError(`weighment-${WEIGHMENT_DATAFIELD[field]}-${index}`);
     let netForLine = null;   // computed net (= first − second), pushed into Receipt Line
     let netSourceUom = null; // weighment UOM at the moment of edit
 
@@ -2164,6 +2486,11 @@ export default function CreateReceiptAdvice() {
         // prints "Gross Wt: 8520 kg"); otherwise keep whatever the user
         // already had selected.
         uom: x.uom || line.uom || 'KG',
+        // Raw extraction + the source file kept (not just applied) so
+        // Lancer AI can compare this row against the slip, and re-scan it
+        // fresh later ("check weighment" in the chat).
+        _weighmentExtract: x,
+        _weighmentFile: file,
       } : line));
       // Push the Net Weight (= cargo, NOT Second Weight which is the
       // empty truck) into the matching Receipt Line Item's Received
@@ -2544,6 +2871,10 @@ export default function CreateReceiptAdvice() {
     setExtractResult(null);
     setBillChecked(false);
     setBillPopoverOpen(false);
+    setChatMessages([]);
+    setIgnoredKeys(new Set());
+    setFixLog([]);
+    lastSnapshotRef.current = null;
     setIsExtracting(true);
     const t = toast.loading('Extracting receipt data…');
     try {
@@ -3291,7 +3622,7 @@ export default function CreateReceiptAdvice() {
                     )}
                     <button
                       type="button"
-                      onClick={() => { setUploadedFile(null); setExtractResult(null); setBillChecked(false); setBillPopoverOpen(false); if (aiFileInputRef.current) aiFileInputRef.current.value = ''; }}
+                      onClick={() => { setUploadedFile(null); setExtractResult(null); setBillChecked(false); setBillPopoverOpen(false); setChatMessages([]); setIgnoredKeys(new Set()); setFixLog([]); lastSnapshotRef.current = null; if (aiFileInputRef.current) aiFileInputRef.current.value = ''; }}
                       className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
                       title="Remove file"
                       aria-label="Remove uploaded file"
@@ -3416,28 +3747,30 @@ export default function CreateReceiptAdvice() {
                 {vendorCompanyMismatch && <p className="mt-0.5 text-[11px] font-medium text-red-600">{vendorCompanyMismatch}</p>}
               </div>
               )}
-              <div>
+              <div data-field="company">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Company <span className="text-red-500">*</span></label>
                 {formData.po_no ? (
                   <input type="text" readOnly value={companyOptions.find(c => c.value === selectedCompany)?.label || 'Loading...'} className={`${inputClass} bg-slate-50 cursor-not-allowed`} />
                 ) : (
-                  <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '' })); }} required className={inputClass}>
+                  <CustomSelect value={selectedCompany} onChange={(e) => { setSelectedCompany(e.target.value); setFormData(prev => ({ ...prev, warehouse: '' })); vld.clearError('company'); }} required className={`${inputClass} ${vld.fieldClass('company')}`}>
                     <option value="">Select Company</option>
                     {companyOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </CustomSelect>
                 )}
+                {vld.errorMsg('company')}
               </div>
               {!isHidden('warehouse') && (
-              <div>
+              <div data-field="warehouse">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Warehouse <span className="text-red-500">*</span></label>
                 {formData.po_no ? (
                   <input type="text" readOnly value={warehouseOptions.find(w => w.value === formData.warehouse)?.label || 'Loading...'} className={`${inputClass} bg-slate-50 cursor-not-allowed`} />
                 ) : (
-                  <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); }} required disabled={isReadOnly('warehouse')} className={isReadOnly('warehouse') ? lockedInputClass : inputClass}>
+                  <CustomSelect name="warehouse" value={formData.warehouse} onChange={(e) => { setFormData(prev => ({ ...prev, warehouse: e.target.value, godown: '' })); vld.clearError('warehouse'); }} required disabled={isReadOnly('warehouse')} className={`${isReadOnly('warehouse') ? lockedInputClass : inputClass} ${vld.fieldClass('warehouse')}`}>
                     <option value="">Select Warehouse</option>
                     {warehouseOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </CustomSelect>
                 )}
+                {vld.errorMsg('warehouse')}
               </div>
               )}
               {!isHidden('receipt_date') && (
@@ -3614,7 +3947,7 @@ export default function CreateReceiptAdvice() {
                     {weighmentDetails.map((line, index) => (
                       <tr key={index} className="border-b">
                         <td className="px-2 py-1 text-slate-500">{index + 1}</td>
-                        <td className="px-2 py-1">
+                        <td className="px-2 py-1" data-field={`weighment-name-${index}`}>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -3630,17 +3963,21 @@ export default function CreateReceiptAdvice() {
                               )}
                               <span>AI</span>
                             </button>
-                            <input type="text" value={line.weighment_name} onChange={(e) => handleWeighmentChange(index, 'weighment_name', e.target.value)} placeholder="Weighbridge name" aria-label={`Weighbridge name, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '160px' }} />
+                            <input type="text" value={line.weighment_name} onChange={(e) => handleWeighmentChange(index, 'weighment_name', e.target.value)} placeholder="Weighbridge name" aria-label={`Weighbridge name, weighment ${index + 1}`} className={`${inputClass} ${vld.fieldClass(`weighment-name-${index}`)}`} style={{ minWidth: '160px' }} />
                           </div>
+                          {vld.errorMsg(`weighment-name-${index}`)}
                         </td>
-                        <td className="px-3 py-2">
-                          <input type="text" value={line.weighment_number} onChange={(e) => handleWeighmentChange(index, 'weighment_number', e.target.value)} placeholder="Slip / Ticket No" aria-label={`Slip / ticket number, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '140px' }} />
+                        <td className="px-3 py-2" data-field={`weighment-number-${index}`}>
+                          <input type="text" value={line.weighment_number} onChange={(e) => handleWeighmentChange(index, 'weighment_number', e.target.value)} placeholder="Slip / Ticket No" aria-label={`Slip / ticket number, weighment ${index + 1}`} className={`${inputClass} ${vld.fieldClass(`weighment-number-${index}`)}`} style={{ minWidth: '140px' }} />
+                          {vld.errorMsg(`weighment-number-${index}`)}
                         </td>
-                        <td className="px-3 py-2">
-                          <input type="number" step="0.001" min="0" value={line.first_weight} onChange={(e) => handleWeighmentChange(index, 'first_weight', e.target.value)} aria-label={`First weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
+                        <td className="px-3 py-2" data-field={`weighment-first-${index}`}>
+                          <input type="number" step="0.001" min="0" value={line.first_weight} onChange={(e) => handleWeighmentChange(index, 'first_weight', e.target.value)} aria-label={`First weight, weighment ${index + 1}`} className={`${inputClass} ${vld.fieldClass(`weighment-first-${index}`)}`} style={{ minWidth: '110px' }} />
+                          {vld.errorMsg(`weighment-first-${index}`)}
                         </td>
-                        <td className="px-3 py-2">
-                          <input type="number" step="0.001" min="0" value={line.second_weight} onChange={(e) => handleWeighmentChange(index, 'second_weight', e.target.value)} aria-label={`Second weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
+                        <td className="px-3 py-2" data-field={`weighment-second-${index}`}>
+                          <input type="number" step="0.001" min="0" value={line.second_weight} onChange={(e) => handleWeighmentChange(index, 'second_weight', e.target.value)} aria-label={`Second weight, weighment ${index + 1}`} className={`${inputClass} ${vld.fieldClass(`weighment-second-${index}`)}`} style={{ minWidth: '110px' }} />
+                          {vld.errorMsg(`weighment-second-${index}`)}
                         </td>
                         <td className="px-3 py-2">
                           <input type="number" step="0.001" min="0" value={line.tare_weight} onChange={(e) => handleWeighmentChange(index, 'tare_weight', e.target.value)} aria-label={`Net / tare weight, weighment ${index + 1}`} className={inputClass} style={{ minWidth: '110px' }} />
@@ -3716,9 +4053,10 @@ export default function CreateReceiptAdvice() {
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-2">
               {!isHidden('driver_name') && (
-              <div>
+              <div data-field="driver_name">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Driver Name <span className="text-red-500">*</span></label>
-                <input type="text" name="driver_name" value={formData.driver_name} onChange={handleChange} disabled={isReadOnly('driver_name')} className={isReadOnly('driver_name') ? lockedInputClass : inputClass} />
+                <input type="text" name="driver_name" value={formData.driver_name} onChange={handleChange} disabled={isReadOnly('driver_name')} className={`${isReadOnly('driver_name') ? lockedInputClass : inputClass} ${vld.fieldClass('driver_name')}`} />
+                {vld.errorMsg('driver_name')}
               </div>
               )}
               {!isHidden('driver_phone') && (
@@ -3738,33 +4076,39 @@ export default function CreateReceiptAdvice() {
               </div>
               )}
               {!isHidden('vehicle_number') && (
-              <div>
+              <div data-field="vehicle_number">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Lorry No <span className="text-red-500">*</span></label>
-                <input type="text" name="vehicle_number" value={formData.vehicle_number} onChange={handleChange} disabled={isReadOnly('vehicle_number')} className={isReadOnly('vehicle_number') ? lockedInputClass : inputClass} placeholder="e.g. TN-01-AB-1234" />
+                <input type="text" name="vehicle_number" value={formData.vehicle_number} onChange={handleChange} disabled={isReadOnly('vehicle_number')} className={`${isReadOnly('vehicle_number') ? lockedInputClass : inputClass} ${vld.fieldClass('vehicle_number')}`} placeholder="e.g. TN-01-AB-1234" />
+                {vld.errorMsg('vehicle_number')}
               </div>
               )}
-              <div>
+              <div data-field="transporter_name">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Transporter Name</label>
-                <CreatableSelect name="transporter_name" value={formData.transporter_name} onChange={handleChange} options={transporterOptions.map(o => o.label)} placeholder="Pick or type transporter" className={inputClass} />
+                <CreatableSelect name="transporter_name" value={formData.transporter_name} onChange={handleChange} options={transporterOptions.map(o => o.label)} placeholder="Pick or type transporter" className={`${inputClass} ${vld.fieldClass('transporter_name')}`} />
+                {vld.errorMsg('transporter_name')}
               </div>
-              <div>
+              <div data-field="freight_bill_no">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Bill No</label>
-                <input type="text" name="freight_bill_no" value={formData.freight_bill_no} onChange={handleChange} className={inputClass} placeholder="e.g. FB-2024-001" />
+                <input type="text" name="freight_bill_no" value={formData.freight_bill_no} onChange={handleChange} className={`${inputClass} ${vld.fieldClass('freight_bill_no')}`} placeholder="e.g. FB-2024-001" />
+                {vld.errorMsg('freight_bill_no')}
               </div>
-              <div>
+              <div data-field="freight_bill_date">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Bill Date</label>
-                <input type="date" name="freight_bill_date" value={formData.freight_bill_date} onChange={handleChange} className={inputClass} />
+                <input type="date" name="freight_bill_date" value={formData.freight_bill_date} onChange={handleChange} className={`${inputClass} ${vld.fieldClass('freight_bill_date')}`} />
+                {vld.errorMsg('freight_bill_date')}
               </div>
               {!isHidden('advance_amount') && (
-              <div>
+              <div data-field="advance_amount">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Advance Amount</label>
-                <input type="number" step="0.01" min="0" name="advance_amount" value={formData.advance_amount} onChange={handleChange} disabled={isReadOnly('advance_amount')} className={isReadOnly('advance_amount') ? lockedInputClass : inputClass} placeholder="0.00" />
+                <input type="number" step="0.01" min="0" name="advance_amount" value={formData.advance_amount} onChange={handleChange} disabled={isReadOnly('advance_amount')} className={`${isReadOnly('advance_amount') ? lockedInputClass : inputClass} ${vld.fieldClass('advance_amount')}`} placeholder="0.00" />
+                {vld.errorMsg('advance_amount')}
               </div>
               )}
               {!isHidden('freight_value') && (
-              <div>
+              <div data-field="freight_value">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Value</label>
-                <input type="number" step="0.01" min="0" name="freight_value" value={formData.freight_value} onChange={handleChange} disabled={isReadOnly('freight_value')} className={isReadOnly('freight_value') ? lockedInputClass : inputClass} placeholder="0.00" />
+                <input type="number" step="0.01" min="0" name="freight_value" value={formData.freight_value} onChange={handleChange} disabled={isReadOnly('freight_value')} className={`${isReadOnly('freight_value') ? lockedInputClass : inputClass} ${vld.fieldClass('freight_value')}`} placeholder="0.00" />
+                {vld.errorMsg('freight_value')}
                 {(formData.invoice_charges || []).length > 0 && (
                   <p className="mt-0.5 text-[11px] text-amber-700">
                     From the vendor's invoice ({formData.invoice_charges.map(c => `${c.label || c.type} ₹${Number(c.amount).toLocaleString('en-IN')}`).join('; ')}) —
@@ -3774,13 +4118,14 @@ export default function CreateReceiptAdvice() {
               </div>
               )}
               {!isHidden('freight_terms') && (
-              <div>
+              <div data-field="freight_terms">
                 <label className="block text-xs font-semibold text-slate-700 mb-0.5">Freight Terms <span className="text-red-500">*</span></label>
-                <CustomSelect name="freight_terms" value={formData.freight_terms} onChange={handleChange} disabled={isReadOnly('freight_terms')} className={isReadOnly('freight_terms') ? lockedInputClass : inputClass}>
+                <CustomSelect name="freight_terms" value={formData.freight_terms} onChange={handleChange} disabled={isReadOnly('freight_terms')} className={`${isReadOnly('freight_terms') ? lockedInputClass : inputClass} ${vld.fieldClass('freight_terms')}`}>
                   <option value="">Select Freight Terms</option>
                   <option value="PAID">Paid</option>
                   <option value="TO_PAY">To Pay</option>
                 </CustomSelect>
+                {vld.errorMsg('freight_terms')}
               </div>
               )}
             </div>
@@ -4176,19 +4521,20 @@ export default function CreateReceiptAdvice() {
                       {(
                         <>
                           {!isLineHidden('rate') && (
-                          <td className="px-2 py-1">
+                          <td className="px-2 py-1" data-field={`line-rate-${index}`}>
                             <input
                               type="number"
                               step="0.01"
                               min="0"
                               value={line.rate || ''}
-                              onChange={(e) => handleReceiptLineChange(index, 'rate', e.target.value)}
+                              onChange={(e) => { vld.clearError(`line-rate-${index}`); handleReceiptLineChange(index, 'rate', e.target.value); }}
                               disabled={isLineRO('rate')}
-                              className={isLineRO('rate') ? lockedInputClass : inputClass}
+                              className={`${isLineRO('rate') ? lockedInputClass : inputClass} ${vld.fieldClass(`line-rate-${index}`)}`}
                               style={{ minWidth: '90px' }}
                               placeholder="0.00"
                               required={isDirectReceipt}
                             />
+                            {vld.errorMsg(`line-rate-${index}`)}
                             {line._poUnitPrice && line.rate && parseFloat(line._poUnitPrice) !== parseFloat(line.rate) && (
                               <span className="mt-0.5 block whitespace-nowrap rounded bg-amber-50 px-1 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200" title={`PO rate ₹${line._poUnitPrice} → invoice ₹${line.rate}`}>
                                 PO Rate Changed
@@ -4241,16 +4587,17 @@ export default function CreateReceiptAdvice() {
                             )}
                           </td>
                           )}
-                          <td className="px-2 py-1">
+                          <td className="px-2 py-1" data-field={`line-hsn-${index}`}>
                             <input
                               type="text"
                               value={line.hsn_code || ''}
-                              onChange={(e) => handleReceiptLineChange(index, 'hsn_code', e.target.value)}
-                              className={inputClass}
+                              onChange={(e) => { vld.clearError(`line-hsn-${index}`); handleReceiptLineChange(index, 'hsn_code', e.target.value); }}
+                              className={`${inputClass} ${vld.fieldClass(`line-hsn-${index}`)}`}
                               style={{ minWidth: '80px' }}
                               placeholder="HSN"
                               title="HSN/SAC from the invoice"
                             />
+                            {vld.errorMsg(`line-hsn-${index}`)}
                           </td>
                         </>
                       )}
@@ -4280,8 +4627,9 @@ export default function CreateReceiptAdvice() {
                       </td>
                       )}
                       {!isLineHidden('batch_no') && (
-                      <td className="px-2 py-1">
-                        <input type="text" value={line.batch_no} onChange={(e) => handleReceiptLineChange(index, 'batch_no', e.target.value)} disabled={isLineRO('batch_no')} className={isLineRO('batch_no') ? lockedInputClass : inputClass} style={{ minWidth: '100px' }} />
+                      <td className="px-2 py-1" data-field={`line-batch-${index}`}>
+                        <input type="text" value={line.batch_no} onChange={(e) => { vld.clearError(`line-batch-${index}`); handleReceiptLineChange(index, 'batch_no', e.target.value); }} disabled={isLineRO('batch_no')} className={`${isLineRO('batch_no') ? lockedInputClass : inputClass} ${vld.fieldClass(`line-batch-${index}`)}`} style={{ minWidth: '100px' }} />
+                        {vld.errorMsg(`line-batch-${index}`)}
                       </td>
                       )}
                       {!isLineHidden('godown_location') && (
@@ -4328,6 +4676,16 @@ export default function CreateReceiptAdvice() {
                             {listeningLineIdx === index ? <MicOff size={14} /> : <Mic size={14} />}
                           </button>
                         </div>
+                        {getReceiptLineFlag(line)?.mismatchBy ? (
+                          <button type="button" onClick={() => {
+                            const flag = getReceiptLineFlag(line);
+                            const invQty = parseFloat(line.quantity_received) || 0;
+                            const diff = Math.abs(flag.mismatchBy);
+                            const pct = invQty ? Math.round((diff / invQty) * 100) : 0;
+                            handleReceiptLineChange(index, 'remarks', `Received ${line.net_quantity} ${flag.uom} vs invoice ${invQty} ${flag.uom} — ${flag.mismatchBy > 0 ? 'short' : 'over'} by ${diff} (${pct}%).`);
+                            vld.clearError(`line-remarks-${index}`);
+                          }} className="mt-0.5 text-[10px] font-medium text-indigo-600 hover:underline">Suggest remarks</button>
+                        ) : null}
                       </td>
                       <td className="px-2 py-1">
                         <button type="button" onClick={() => removeReceiptLine(index)} disabled={receiptLines.length <= 1} aria-label={`Remove receipt line ${index + 1}`} className="text-red-500 hover:text-red-700 disabled:opacity-30">
@@ -4550,18 +4908,21 @@ export default function CreateReceiptAdvice() {
                             <input type="number" step="0.01" min="0" max="100" value={line.gst_percentage || ''} onChange={(e) => handlePackingLineChange(index, 'gst_percentage', e.target.value)} placeholder="0" className={`w-full ${inputClass}`} />
                           </div>
                         )}
-                        <div>
+                        <div data-field={`packing-rate-${index}`}>
                           <label className="block text-[11px] font-medium text-slate-500 mb-1">Rate</label>
-                          <input type="number" step="0.01" min="0" value={line.rate || ''} onChange={(e) => handlePackingLineChange(index, 'rate', e.target.value)} placeholder="0.00" className={`w-full ${inputClass}`} />
+                          <input type="number" step="0.01" min="0" value={line.rate || ''} onChange={(e) => { vld.clearError(`packing-rate-${index}`); handlePackingLineChange(index, 'rate', e.target.value); }} placeholder="0.00" className={`w-full ${inputClass} ${vld.fieldClass(`packing-rate-${index}`)}`} />
+                          {vld.errorMsg(`packing-rate-${index}`)}
                         </div>
-                        <div>
+                        <div data-field={`packing-hsn-${index}`}>
                           <label className="block text-[11px] font-medium text-slate-500 mb-1">HSN</label>
-                          <input type="text" value={line.hsn_code || ''} onChange={(e) => handlePackingLineChange(index, 'hsn_code', e.target.value)} placeholder="HSN" className={`w-full ${inputClass}`} />
+                          <input type="text" value={line.hsn_code || ''} onChange={(e) => { vld.clearError(`packing-hsn-${index}`); handlePackingLineChange(index, 'hsn_code', e.target.value); }} placeholder="HSN" className={`w-full ${inputClass} ${vld.fieldClass(`packing-hsn-${index}`)}`} />
+                          {vld.errorMsg(`packing-hsn-${index}`)}
                         </div>
                         {!isPackHidden('batch_no') && (
-                          <div>
+                          <div data-field={`packing-batch-${index}`}>
                             <label className="block text-[11px] font-medium text-slate-500 mb-1">Batch No</label>
-                            <input type="text" value={line.batch_no || ''} onChange={(e) => handlePackingLineChange(index, 'batch_no', e.target.value)} disabled={isPackRO('batch_no')} placeholder="Batch" className={`w-full ${isPackRO('batch_no') ? lockedInputClass : inputClass}`} />
+                            <input type="text" value={line.batch_no || ''} onChange={(e) => { vld.clearError(`packing-batch-${index}`); handlePackingLineChange(index, 'batch_no', e.target.value); }} disabled={isPackRO('batch_no')} placeholder="Batch" className={`w-full ${isPackRO('batch_no') ? lockedInputClass : inputClass} ${vld.fieldClass(`packing-batch-${index}`)}`} />
+                            {vld.errorMsg(`packing-batch-${index}`)}
                           </div>
                         )}
                         {!isPackHidden('godown_location') && (
@@ -4920,12 +5281,16 @@ export default function CreateReceiptAdvice() {
         popoverOpen={billPopoverOpen}
         setPopoverOpen={setBillPopoverOpen}
         mismatches={billMismatches}
-        note={billPopoverNote}
+        messages={chatMessages}
+        onSend={sendChatMessage}
+        deepVerifying={deepVerifying}
         onRun={runBillCheck}
-        onApplyAll={applyAllBillValues}
         onApplyOne={applyBillValue}
+        onAddLine={addMissingLine}
+        onReplaceLine={replaceLine}
         canApply={canApplyBill}
         onGoToField={(m) => { setBillPopoverOpen(false); vld.highlight(m.dataField, m.suggestion); }}
+        onIgnore={(m) => { ignoreMismatch(m); vld.clearError(m.dataField); pushChatMessage({ role: 'ai', text: `OK — won't flag "${m.label}" again for this receipt.` }); }}
       />
 
     </MainLayout>

@@ -60,6 +60,13 @@ HEADER_FIELDS: List[str] = [
     'freight_value',
     'advance_amount',
     'remarks',
+    # Added for Lancer AI's full-page check: lets the frontend verify the
+    # SELECTED Vendor/Company/Warehouse against what the bill itself says,
+    # not just the vendor NAME.
+    'vendor_gstin',    # seller's own GSTIN — cross-checked against the selected Vendor master record
+    'buyer_gstin',     # bill-to/consignee GSTIN — cross-checked against the selected Company
+    'ship_to_city',    # consignee/ship-to city — cross-checked against the selected Warehouse
+    'ship_to_state',
 ]
 LINE_FIELDS: List[str] = [
     'product_name',
@@ -108,7 +115,21 @@ LR No: LR-44512
 Freight Terms: Paid
 Freight Value: 2500
 Advance Amount: 5000
+Vendor GSTIN: 33AAAFR6524Q1ZW
+Buyer GSTIN: 33AAMCS0974N1ZT
+Ship To City: Salem
+Ship To State: Tamil Nadu
 (include any other header field you find)
+
+IMPORTANT — GSTIN DISAMBIGUATION (the document usually prints TWO GSTINs):
+- The GSTIN printed near the SELLER's letterhead/company name/logo at the
+  TOP of the document (the one issuing the invoice) → output as `Vendor GSTIN:`
+- The GSTIN printed under "Buyer", "Bill To", or "Consignee" / "Ship To"
+  (the one RECEIVING the goods) → output as `Buyer GSTIN:`
+- Never output a bare, unqualified `GSTIN:` line — always attribute it to
+  Vendor or Buyer based on which block it appears under.
+- Also extract the city and state from the "Consignee"/"Ship To" address
+  block (not the seller's address) as `Ship To City:` and `Ship To State:`.
 
 IMPORTANT DATE DISAMBIGUATION:
 - "Invoice Date" / "Bill Date" / "DC Date" / "GRN Date" → output as `Invoice Date:` (the vendor's bill date)
@@ -285,6 +306,13 @@ LABEL_TO_FIELD: List[Tuple[List[str], str]] = [
     (['freight value', 'freight charges', 'freight amount'], 'freight_value'),
     (['advance amount', 'advance', 'advance paid'], 'advance_amount'),
     (['remarks', 'notes', 'comments', 'special instructions'], 'remarks'),
+    (['vendor gstin', 'seller gstin', 'supplier gstin'], 'vendor_gstin'),
+    (['buyer gstin', 'bill to gstin', 'consignee gstin', 'ship to gstin'], 'buyer_gstin'),
+    (['ship to city', 'consignee city', 'delivery city'], 'ship_to_city'),
+    (['ship to state', 'consignee state', 'delivery state'], 'ship_to_state'),
+    # A bare, unqualified "GSTIN:" the model didn't attribute to Vendor/Buyer
+    # per the prompt's instruction — safer to ignore than guess which party
+    # it belongs to (same for other generic tax-id-ish labels).
     (['gstin', 'gst no', 'gst number', 'gst in', 'tax id', 'tin', 'pan', 'pan no'], '_ignore'),
 ]
 LINE_LABEL_TO_FIELD: List[Tuple[List[str], str]] = [

@@ -4055,6 +4055,94 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
     @action(
         detail=False,
         methods=['post'],
+        url_path='deep-verify',
+        parser_classes=[MultiPartParser, FormParser],
+    )
+    def deep_verify(self, request):
+        """POST /api/purchase/receipts/deep-verify/ — Lancer AI's second
+        opinion. Re-reads the SAME attached file through Groq (not the
+        Gemini model that did the original Auto-Fill scan) so the mismatch
+        check compares against a fresh, independent read of the document
+        instead of only the cached result from the model that filled the
+        form in the first place. Same request/response shape as `extract`.
+        """
+        from .receipt_groq_extractor import extract_receipt_groq
+
+        upload = request.FILES.get('file')
+        if not upload:
+            return Response(
+                {'error': 'No file uploaded. Send multipart form with key "file".'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        max_bytes = 20 * 1024 * 1024
+        if upload.size > max_bytes:
+            return Response(
+                {'error': f'File too large ({upload.size} bytes). Max {max_bytes} bytes.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            file_bytes = upload.read()
+        except Exception as exc:
+            return Response({'error': f'Failed to read upload: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+        result = extract_receipt_groq(file_bytes, upload.name or 'document')
+        return Response(result, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['get'], url_path='vendor-insights')
+    def vendor_insights(self, request):
+        """GET /api/purchase/receipts/vendor-insights/?vendor=<id>&invoice_no=<str>
+
+        Lightweight learning signals for the Lancer AI agent on the Receipt
+        create page — pulled from this vendor's receipt history so the UI
+        can warn/pre-fill instead of asking cold every time:
+          duplicate          — an earlier receipt with the same invoice no
+          common_transporter / common_freight_terms — most frequent past value
+          product_rates      — {product_id: {avg_rate, count}} from past lines
+          common_godowns     — {product_id: godown_id} most frequently used
+        """
+        from django.db.models import Avg, Count
+        vendor_id = request.query_params.get('vendor')
+        invoice_no = (request.query_params.get('invoice_no') or '').strip()
+        if not vendor_id:
+            return Response({'detail': 'vendor is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        data = {'duplicate': None, 'common_transporter': '', 'common_freight_terms': '', 'product_rates': {}, 'common_godowns': {}}
+
+        if invoice_no:
+            dup = ReceiptAdvice.objects.filter(vendor_id=vendor_id, invoice_no__iexact=invoice_no, is_active=True).order_by('-created_at').first()
+            if dup:
+                data['duplicate'] = {'receipt_id': str(dup.id), 'receipt_no': dup.receipt_advice_no, 'receipt_date': str(dup.receipt_date.date()) if dup.receipt_date else ''}
+
+        recent_ids = list(ReceiptAdvice.objects.filter(vendor_id=vendor_id, is_active=True).order_by('-created_at').values_list('id', flat=True)[:50])
+        if recent_ids:
+            tr = ReceiptAdvice.objects.filter(id__in=recent_ids).exclude(transporter_name='').values('transporter_name').annotate(c=Count('id')).order_by('-c').first()
+            if tr:
+                data['common_transporter'] = tr['transporter_name']
+            ft = ReceiptAdvice.objects.filter(id__in=recent_ids).exclude(freight_terms='').values('freight_terms').annotate(c=Count('id')).order_by('-c').first()
+            if ft:
+                data['common_freight_terms'] = ft['freight_terms']
+
+            for Model, product_field, godown_field in ((ReceiptLine, 'product', 'godown_location'), (PackingMaterialLine, 'packaging_sku', 'godown_location')):
+                rate_rows = Model.objects.filter(receipt_id__in=recent_ids, **{f'{product_field}__isnull': False}).values(product_field).annotate(avg_rate=Avg('rate'), n=Count('id'))
+                for r in rate_rows:
+                    pid = str(r[product_field])
+                    prev = data['product_rates'].get(pid)
+                    if not prev or r['n'] > prev['count']:
+                        data['product_rates'][pid] = {'avg_rate': float(r['avg_rate'] or 0), 'count': r['n']}
+                god_rows = (Model.objects.filter(receipt_id__in=recent_ids, **{f'{product_field}__isnull': False, f'{godown_field}__isnull': False})
+                            .values(product_field, godown_field).annotate(c=Count('id')).order_by(product_field, '-c'))
+                seen = set()
+                for r in god_rows:
+                    pid = str(r[product_field])
+                    if pid in seen:
+                        continue
+                    seen.add(pid)
+                    data['common_godowns'][pid] = str(r[godown_field])
+
+        return Response(data)
+
+    @action(
+        detail=False,
+        methods=['post'],
         url_path='extract-freight-bill',
         parser_classes=[MultiPartParser, FormParser],
     )
