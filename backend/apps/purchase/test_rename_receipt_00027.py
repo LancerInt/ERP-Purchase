@@ -80,3 +80,64 @@ class RenameReceiptTests(TestCase):
         mig.backwards(django_apps, None)
         self.r.refresh_from_db()
         self.assertEqual(self.r.receipt_advice_no, 'PUR-2026-00027')
+
+
+mig33 = importlib.import_module('purchase.migrations.0033_free_deleted_receipt_numbers')
+
+
+class FreeDeletedNumbersTests(TestCase):
+    """The live case: deleted receipts are only hidden, so PUR-2026-00011 and the
+    duplicate PUR-2026-00026 still hold their numbers (0032 did nothing)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        co = Company.objects.create(legal_name='SSB', company_code='SSB')
+        cls.wh = Warehouse.objects.create(name='TVP-SS', warehouse_code='TVPSS', company=co, warehouse_type='FACTORY')
+        cls.arun = Vendor.objects.create(vendor_name='Arun cans private limited', vendor_code='AC', company=co)
+
+    def make(self, no, invoice='', active=True):
+        r = ReceiptAdvice.objects.create(warehouse=self.wh, vendor=self.arun, invoice_no=invoice)
+        ReceiptAdvice.objects.filter(pk=r.pk).update(receipt_advice_no=no, is_active=active)
+        return ReceiptAdvice.objects.get(pk=r.pk)
+
+    def setUp(self):
+        self.active = {n: self.make(f'PUR-2026-{n:05d}') for n in (10, 12, 25)}
+        self.hidden11 = self.make('PUR-2026-00011', active=False)
+        self.hidden26 = self.make('PUR-2026-00026', invoice='AC/26-27/3814', active=False)   # the deleted duplicate
+        self.hidden5 = self.make('PUR-2026-00005', active=False)                          # below 25: left alone
+        self.r = self.make('PUR-2026-00027', invoice='AC/26-27/3814')
+
+    def test_0032_alone_does_nothing_because_00011_is_hidden_not_gone(self):
+        mig.forwards(django_apps, None)
+        self.r.refresh_from_db()
+        self.assertEqual(self.r.receipt_advice_no, 'PUR-2026-00027')
+
+    def test_frees_hidden_numbers_renames_and_next_is_26(self):
+        mig.forwards(django_apps, None)
+        mig33.forwards(django_apps, None)
+        for obj in (self.r, self.hidden11, self.hidden26, self.hidden5):
+            obj.refresh_from_db()
+        self.assertEqual(self.r.receipt_advice_no, 'PUR-2026-00011')
+        self.assertEqual(self.hidden11.receipt_advice_no, 'DEL-PUR-2026-00011')
+        self.assertEqual(self.hidden26.receipt_advice_no, 'DEL-PUR-2026-00026')
+        self.assertEqual(self.hidden5.receipt_advice_no, 'PUR-2026-00005')
+        for n, obj in self.active.items():
+            obj.refresh_from_db()
+            self.assertEqual(obj.receipt_advice_no, f'PUR-2026-{n:05d}')
+        if datetime.now().year == 2026:
+            new = ReceiptAdvice.objects.create(warehouse=self.wh, vendor=self.arun)
+            self.assertEqual(new.receipt_advice_no, 'PUR-2026-00026')
+
+    def test_reversible(self):
+        mig33.forwards(django_apps, None)
+        mig33.backwards(django_apps, None)
+        for obj in (self.r, self.hidden11, self.hidden26):
+            obj.refresh_from_db()
+        self.assertEqual((self.r.receipt_advice_no, self.hidden11.receipt_advice_no, self.hidden26.receipt_advice_no),
+                         ('PUR-2026-00027', 'PUR-2026-00011', 'PUR-2026-00026'))
+
+    def test_never_touches_another_database(self):
+        ReceiptAdvice.objects.filter(pk=self.r.pk).update(invoice_no='OTHER')
+        mig33.forwards(django_apps, None)
+        self.hidden11.refresh_from_db()
+        self.assertEqual(self.hidden11.receipt_advice_no, 'PUR-2026-00011')
