@@ -2097,6 +2097,7 @@ class ReceiptLineSerializer(FieldPermissionMixin, serializers.ModelSerializer):
             'item_type', 'item_name', 'item_code',
             'batch_no', 'expiry_date', 'quantity_received',
             'net_quantity', 'density', 'specific_gravity', 'quantity_in_litres', 'uom',
+            'invoice_quantity', 'invoice_uom',
             'extra_commission', 'agent_commission', 'quantity_accepted',
             'quantity_rejected', 'godown_location', 'godown_name', 'remarks',
             'is_debit_note',
@@ -2279,7 +2280,7 @@ class PackingMaterialLineSerializer(FieldPermissionMixin, serializers.ModelSeria
         fields = [
             'id', 'packaging_sku', 'packaging_sku_name',
             'po_line', 'po_line_info', 'po_quantity', 'already_received', 'po_uom',
-            'quantity', 'net_quantity',
+            'quantity', 'net_quantity', 'invoice_quantity', 'invoice_uom',
             'gst_percentage', 'cgst_percentage', 'sgst_percentage', 'igst_percentage',
             'rate', 'hsn_code', 'po_rate', 'po_rate_changed',
             'length', 'breadth', 'width', 'weight',

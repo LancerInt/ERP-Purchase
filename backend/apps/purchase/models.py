@@ -2066,6 +2066,16 @@ class ReceiptLine(BaseModel):
         help_text='Derived at save time: quantity_received / specific_gravity.',
     )
     uom = models.CharField(max_length=10)
+    # Billed in a different unit from the one counted (e.g. a vendor bills
+    # 204.6 KG of bags that the store counted as 9,232 NOS). Blank = billed as
+    # counted. The Bill uses these; stock keeps the counted quantity. `rate`
+    # is then per invoice unit.
+    invoice_quantity = models.DecimalField(
+        max_digits=18, decimal_places=4, null=True, blank=True,
+        help_text='Quantity as billed, when the invoice uses another unit (see invoice_uom).',
+    )
+    invoice_uom = models.CharField(max_length=10, blank=True, default='',
+                                   help_text='Unit the vendor billed in, when different from uom.')
     extra_commission = models.DecimalField(
         max_digits=18,
         decimal_places=4,
@@ -2360,6 +2370,15 @@ class PackingMaterialLine(BaseModel):
         help_text='Received quantity after physical count / inspection.',
     )
     uom = models.CharField(max_length=10)
+    # Billed in a different unit from the one counted (e.g. 204.6 KG of bags
+    # counted as 9,232 NOS). Blank = billed as counted. The Bill uses these;
+    # stock keeps the counted quantity. `rate` is then per invoice unit.
+    invoice_quantity = models.DecimalField(
+        max_digits=18, decimal_places=4, null=True, blank=True,
+        help_text='Quantity as billed, when the invoice uses another unit (see invoice_uom).',
+    )
+    invoice_uom = models.CharField(max_length=10, blank=True, default='',
+                                   help_text='Unit the vendor billed in, when different from uom.')
     # GST for the packing line, captured like ReceiptLine: the total plus the
     # split the invoice prints (CGST+SGST intra-state, or IGST inter-state),
     # so the Bill page can prefill and the form can show the right fields.

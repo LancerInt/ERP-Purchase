@@ -164,6 +164,39 @@ export default function ReceiptAdviceDetail() {
   // Keys of bill items (missing on the receipt) the operator wants added.
   const [repairAdd, setRepairAdd] = useState([]);
   const toggleRepairAdd = (k) => setRepairAdd(prev => (prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]));
+  // Bill items the operator tied to a receipt line by hand ("This is: …"):
+  // { "<bill item index>": "packing:<line id>" }. Re-plans on the server
+  // without reading the invoice again.
+  const [repairLinks, setRepairLinks] = useState({});
+  const [replanning, setReplanning] = useState(false);
+  const replanRepair = async (nextLinks) => {
+    if (!repairPreview) return;
+    setReplanning(true);
+    try {
+      const fd = new FormData();
+      fd.append('mode', 'plan');
+      fd.append('extraction', JSON.stringify(repairPreview.extraction));
+      fd.append('links', JSON.stringify(nextLinks));
+      const res = await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
+        { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+      setRepairLinks(res.data?.plan?.links || nextLinks);
+      setRepairPreview(prev => ({ ...prev, plan: res.data.plan }));
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not update the check. Try again.');
+    } finally {
+      setReplanning(false);
+    }
+  };
+  const linkRepairItem = (idx, value) => {
+    const next = { ...repairLinks };
+    if (value) next[String(idx)] = value; else delete next[String(idx)];
+    replanRepair(next);
+  };
+  const unlinkRepairLine = (line) => {
+    const next = Object.fromEntries(Object.entries(repairLinks).filter(([, v]) => v !== `${line.kind}:${line.id}`));
+    replanRepair(next);
+  };
+  const REPAIR_FIELD_LABEL = { invoice_quantity: 'billed qty', invoice_uom: 'billed unit' };
 
   const handleRepairFiles = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -180,6 +213,7 @@ export default function ReceiptAdviceDetail() {
       toast.dismiss(t);
       setRepairPreview({ ...res.data, files });
       setRepairAdd((res.data?.plan?.additions || []).map(a => a.key));
+      setRepairLinks({});
     } catch (err) {
       toast.dismiss(t);
       toast.error(err.response?.data?.error || 'Could not read the invoice.');
@@ -198,6 +232,7 @@ export default function ReceiptAdviceDetail() {
       fd.append('mode', 'apply');
       fd.append('extraction', JSON.stringify(repairPreview.extraction));
       fd.append('add_lines', JSON.stringify(repairAdd));
+      fd.append('links', JSON.stringify(repairLinks));
       await apiClient.post(`/api/purchase/receipts/${id}/repair-invoice/`, fd,
         { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
       toast.dismiss(t);
@@ -1073,6 +1108,12 @@ export default function ReceiptAdviceDetail() {
                                 {line.item_type === 'MACHINERY' ? 'Machinery' : 'Service'}
                               </span>
                             )}
+                            {parseFloat(line.invoice_quantity) > 0 && (
+                              <span className="block text-[10px] font-medium text-teal-700" title="The vendor billed in another unit; stock keeps the counted quantity">
+                                Billed as {Number(line.invoice_quantity).toLocaleString('en-IN', { maximumFractionDigits: 3 })} {line.invoice_uom || ''}
+                                {line.rate ? ` @ ₹${line.rate}/${line.invoice_uom || 'unit'}` : ''}
+                              </span>
+                            )}
                           </span>
                         )}</td>
                         )}
@@ -1337,7 +1378,17 @@ export default function ReceiptAdviceDetail() {
                             <option value="">Select Product</option>
                             {optionsForType(materialType ? 'PACKING_MATERIAL' : '', line.packaging_sku).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </CustomSelect>
-                        ) : (line.packaging_sku_name || '-')}</td>
+                        ) : (
+                          <>
+                            {line.packaging_sku_name || '-'}
+                            {parseFloat(line.invoice_quantity) > 0 && (
+                              <span className="block text-[10px] font-medium text-teal-700" title="The vendor billed in another unit; stock keeps the counted quantity">
+                                Billed as {Number(line.invoice_quantity).toLocaleString('en-IN', { maximumFractionDigits: 3 })} {line.invoice_uom || ''}
+                                {line.rate ? ` @ ₹${line.rate}/${line.invoice_uom || 'unit'}` : ''}
+                              </span>
+                            )}
+                          </>
+                        )}</td>
                         )}
                         <td className="px-2 py-1.5 text-slate-600 text-[11px] whitespace-nowrap">{line.po_line_info || '-'}</td>
                         {!isPackHidden('length') && (
@@ -1872,16 +1923,29 @@ export default function ReceiptAdviceDetail() {
                 <div>
                   <p className="font-semibold text-slate-700 mb-1">Lines ({repairPreview.plan.lines.length})</p>
                   {repairPreview.plan.lines.map((l) => (
-                    <div key={l.id} className="mb-2 rounded border border-slate-100 p-2">
-                      <p className="font-medium text-slate-700">
+                    <div key={l.id} className={`mb-2 rounded border p-2 ${l.linked ? 'border-teal-200 bg-teal-50/40' : 'border-slate-100'}`}>
+                      <p className="font-medium text-slate-700 flex flex-wrap items-center gap-1.5">
                         {l.name} <span className="text-slate-400">({l.kind === 'packing' ? 'Packing' : 'Goods'})</span>
                         {l.po_rate_changed && (
-                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">PO Rate Changed (PO ₹{l.po_rate})</span>
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 text-[10px] font-semibold text-amber-700 border border-amber-200">PO Rate Changed (PO ₹{l.po_rate})</span>
+                        )}
+                        {l.linked && (
+                          <>
+                            <span className="px-1.5 py-0.5 rounded bg-teal-100 text-[10px] font-semibold text-teal-800 border border-teal-200">Linked by you</span>
+                            <button type="button" onClick={() => unlinkRepairLine(l)} disabled={replanning}
+                              className="text-[11px] text-slate-500 underline hover:text-red-600">Unlink</button>
+                          </>
                         )}
                       </p>
+                      {l.linked && l.bill_name && (
+                        <p className="text-[11px] text-slate-500 mb-0.5">Bill says: "{l.bill_name}" — remembered for this vendor's next bills.</p>
+                      )}
+                      {l.billed_unit && (
+                        <p className="text-[11px] font-medium text-teal-800 bg-white border border-teal-200 rounded px-2 py-1 my-1">{l.billed_unit.note}</p>
+                      )}
                       {Object.entries(l.changes).map(([f, ch]) => (
                         <div key={f} className="flex justify-between gap-2 py-0.5">
-                          <span className="text-slate-500">{f.replace(/_percentage|_percent/, ' %').replace(/_/g, ' ')}</span>
+                          <span className="text-slate-500">{REPAIR_FIELD_LABEL[f] || f.replace(/_percentage|_percent/, ' %').replace(/_/g, ' ')}</span>
                           <span><span className="text-slate-400 line-through mr-1">{ch.old || '—'}</span><span className="font-semibold text-emerald-700">{ch.new}</span></span>
                         </div>
                       ))}
@@ -1937,20 +2001,45 @@ export default function ReceiptAdviceDetail() {
               )}
               {(repairPreview.plan?.unmatched || []).length > 0 && (
                 <div className="rounded border border-amber-200 bg-amber-50 p-2">
-                  <p className="font-semibold text-amber-800 mb-1">Not matched (no product in master — add it in Masters first)</p>
-                  {repairPreview.plan.unmatched.map((u, i) => (
-                    <p key={i} className="text-amber-700">
-                      • {u.name}{u.qty ? ` — qty ${u.qty}` : ''}{u.rate ? ` @ ${u.rate}` : ''}
-                      {u.closest ? <span className="block text-[11px] text-amber-600 pl-3">Closest in master: "{u.closest}" ({Math.round((u.closest_score || 0) * 100)}% match, need 60%)</span> : null}
-                    </p>
+                  <p className="font-semibold text-amber-800 mb-0.5">Not matched — which receipt line is it?</p>
+                  <p className="text-[11px] text-amber-700 mb-1.5">
+                    The vendor uses its own name. Pick the line on this receipt it is; the rate, HSN and GST are copied
+                    and the name is remembered. If it is not on the receipt, add the product in Masters first.
+                  </p>
+                  {repairPreview.plan.unmatched.map((u) => (
+                    <div key={u.idx ?? u.name} className="py-1 border-t border-amber-100 first:border-t-0">
+                      <p className="text-amber-800">
+                        • <span className="font-medium">{u.name}</span>{u.qty ? ` — qty ${u.qty}${u.uom ? ` ${u.uom}` : ''}` : ''}{u.rate ? ` @ ${u.rate}` : ''}
+                      </p>
+                      {u.idx != null && (repairPreview.plan.link_options || []).length > 0 ? (
+                        <label className="flex items-center gap-2 pl-3 mt-1 text-[11px] text-amber-800">
+                          This is:
+                          <select value={repairLinks[String(u.idx)] || ''} disabled={replanning}
+                            onChange={(e) => linkRepairItem(u.idx, e.target.value)}
+                            className="flex-1 min-w-0 px-2 py-1 border border-amber-300 rounded bg-white text-xs text-slate-800">
+                            <option value="">— not on this receipt —</option>
+                            {repairPreview.plan.link_options.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label} ({o.kind === 'packing' ? 'Packing' : 'Goods'}{o.qty ? `, ${o.qty} ${o.uom || ''}` : ''})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : u.closest ? (
+                        <span className="block text-[11px] text-amber-600 pl-3">Closest in master: "{u.closest}" ({Math.round((u.closest_score || 0) * 100)}% match, need 60%)</span>
+                      ) : null}
+                    </div>
                   ))}
+                  {replanning && <p className="text-[11px] text-amber-700 mt-1">Checking again…</p>}
                 </div>
               )}
               {Object.keys(repairPreview.plan?.header || {}).length === 0
                 && (repairPreview.plan?.lines || []).length === 0
                 && (repairPreview.plan?.bills || []).length === 0
                 && (repairPreview.plan?.additions || []).length === 0 && (
-                <p className="text-slate-500 text-center py-4">The invoice matches what is already on this receipt — nothing to change.</p>
+                (repairPreview.plan?.unmatched || []).length > 0
+                  ? <p className="text-amber-700 text-center py-3">Pick which receipt line the item above is, or Cancel.</p>
+                  : <p className="text-slate-500 text-center py-4">The invoice matches what is already on this receipt — nothing to change.</p>
               )}
             </div>
             <div className="border-t px-4 py-3 flex justify-end gap-2">

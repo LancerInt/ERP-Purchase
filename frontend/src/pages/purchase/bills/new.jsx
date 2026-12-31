@@ -24,10 +24,23 @@ import { Paperclip, FileText } from 'lucide-react';
 // goods receipt lines so the vendor can bill the operator for them.
 // Without this, packing-only receipts produced an empty Line Items
 // table on the bill form even though the Approval allowed them.
-function packingLineToBillLine(pm) {
+// A receipt line billed in ANOTHER unit than it was counted in (e.g. bags
+// billed 204.6 KG @ Rs.210 but counted as 9,232 NOS) carries invoice_quantity
+// + invoice_uom: the bill uses those, and the counted qty is not compared
+// (different units). Otherwise the line's own qty / unit.
+export function billedQtyUom(line, countedQty, countedUom) {
+  const iq = parseFloat(line.invoice_quantity);
+  if (!isNaN(iq) && iq > 0) {
+    return { qty: iq, uom: line.invoice_uom || countedUom || '', otherUnit: true };
+  }
+  return { qty: countedQty, uom: countedUom || '', otherUnit: false };
+}
+
+export function packingLineToBillLine(pm) {
   const itemId = pm.packaging_sku || pm.packaging_sku_id || '';
-  const qty = parseFloat(pm.quantity) || 1;
-  const netQty = parseFloat(pm.net_quantity);
+  const billed = billedQtyUom(pm, parseFloat(pm.quantity) || 1, pm.uom);
+  const qty = billed.qty;
+  const netQty = billed.otherUnit ? NaN : parseFloat(pm.net_quantity);
   const diffQty = !isNaN(netQty) ? Math.round((qty - netQty) * 100) / 100 : null;
   return {
     item_type: 'PRODUCT',
@@ -39,7 +52,7 @@ function packingLineToBillLine(pm) {
     max_quantity: qty,
     net_quantity: !isNaN(netQty) ? netQty : null,
     diff_quantity: diffQty,
-    uom: pm.uom || '',
+    uom: billed.uom,
     // Invoice-sourced pricing captured on the packing line (scan/manual).
     rate: pm.rate != null && pm.rate !== '' ? String(pm.rate) : '0',
     po_rate: null,
@@ -342,8 +355,9 @@ export default function CreateVendorBill() {
         const itemType = (rl.item_type || 'PRODUCT').toUpperCase();
         const itemId = rl.product || rl.machinery || rl.service_catalogue || rl.product_service || '';
         const prod = productOptions.find(p => p.value === itemId);
-        const qty = parseFloat(rl.quantity_received) || 1;
-        const netQty = parseFloat(rl.net_quantity);
+        const billed = billedQtyUom(rl, parseFloat(rl.quantity_received) || 1, rl.uom || (prod ? prod.uom : ''));
+        const qty = billed.qty;
+        const netQty = billed.otherUnit ? NaN : parseFloat(rl.net_quantity);
         const diffQty = !isNaN(netQty) ? Math.round((qty - netQty) * 100) / 100 : null;
         return {
           item_type: itemType,
@@ -355,7 +369,7 @@ export default function CreateVendorBill() {
           max_quantity: qty,
           net_quantity: !isNaN(netQty) ? netQty : null,
           diff_quantity: diffQty,
-          uom: rl.uom || (prod ? prod.uom : ''),
+          uom: billed.uom,
           // Invoice-sourced pricing captured on the receipt line.
           rate: rl.rate != null && rl.rate !== '' ? String(rl.rate) : '0',
           po_rate: null,
@@ -452,8 +466,9 @@ export default function CreateVendorBill() {
       const goodsLines = receiptLines.map(rl => {
         const itemType = (rl.item_type || 'PRODUCT').toUpperCase();
         const itemId = rl.product || rl.machinery || rl.service_catalogue || rl.product_service || '';
-        const qty = parseFloat(rl.quantity_received) || 1;
-        const netQty = parseFloat(rl.net_quantity);
+        const billed = billedQtyUom(rl, parseFloat(rl.quantity_received) || 1, rl.uom);
+        const qty = billed.qty;
+        const netQty = billed.otherUnit ? NaN : parseFloat(rl.net_quantity);
         const diffQty = !isNaN(netQty) ? Math.round((qty - netQty) * 100) / 100 : null;
         const rlRate = parseFloat(rl.rate) || 0;
         const rlGst = parseFloat(rl.gst_percentage) || 0;
@@ -469,7 +484,7 @@ export default function CreateVendorBill() {
           max_quantity: qty,
           net_quantity: !isNaN(netQty) ? netQty : null,
           diff_quantity: diffQty,
-          uom: rl.uom || '',
+          uom: billed.uom,
           rate: String(rlRate),
           po_rate: null,
           discount_percent: '0',

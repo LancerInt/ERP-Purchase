@@ -4653,6 +4653,23 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         mode = (request.data.get('mode') or 'preview').lower()
         files = request.FILES.getlist('file')
 
+        def _links():
+            try:
+                v = _json.loads(request.data.get('links') or '{}')
+            except (TypeError, ValueError):
+                return {}
+            return v if isinstance(v, dict) else {}
+
+        if mode == 'plan':
+            # Re-plan from the echoed extraction (no re-read of the invoice) —
+            # used when the operator ties a "Not matched" bill item to a line.
+            try:
+                data = _json.loads(request.data.get('extraction') or '')
+            except (TypeError, ValueError):
+                return Response({'error': 'Missing/invalid extraction payload.'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            return Response({'extraction': data, 'plan': build_plan(receipt, data, _links())})
+
         if mode == 'preview':
             if not files:
                 return Response({'error': 'Upload at least one invoice file.'},
@@ -4688,7 +4705,8 @@ class ReceiptAdviceViewSet(StaleUpdateCheckMixin, WarehouseScopedQuerysetMixin, 
         except (TypeError, ValueError):
             add_keys = []
         plan = apply_plan(receipt, data, request.user,
-                          add_keys=add_keys if isinstance(add_keys, list) else [])
+                          add_keys=add_keys if isinstance(add_keys, list) else [],
+                          links=_links())
         if files:
             try:
                 pdf_bytes, _pages = merge_files_to_pdf(files)
