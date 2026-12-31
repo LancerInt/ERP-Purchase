@@ -55,6 +55,8 @@ from purchase.item_rate_trend_views import PurchaseItemRateTrendView, PurchaseIt
 from purchase.tds_summary_views import TdsSummaryView
 from purchase.tds_bill_views import TdsBillsView
 from purchase.stock_views import StockView, StockProductView
+from purchase.stock_entry_views import StockEntryView, StockEntryUndoView
+from purchase.speech_translate import translate_speech
 from inventory.views import (
     StockDeclarationViewSet,
     StockTransferDCViewSet, WarehouseShiftingViewSet, StockMovementRequestViewSet,
@@ -215,6 +217,12 @@ urlpatterns = [
     path('api/purchase/tds-bills/', TdsBillsView.as_view(), name='tds-bills'),
     # Stock on-hand (derived from purchase receipts)
     path('api/purchase/stock/', StockView.as_view(), name='purchase-stock'),
+    # Daily stock entry (factory floor): used / returned / damage / scrap
+    path('api/purchase/stock/entry/', StockEntryView.as_view(), name='purchase-stock-entry'),
+    path('api/purchase/stock/entry/<uuid:pk>/', StockEntryUndoView.as_view(), name='purchase-stock-entry-undo'),
+    # Voice typing: the browser transcribes (Tamil, Hindi ...); this turns it into English.
+    # Used by components/common/VoiceDictation.jsx (Receipts, Daily Stock Entry).
+    path('api/purchase/speech/translate/', translate_speech, name='speech-translate'),
     path('api/purchase/stock/<uuid:product_id>/', StockProductView.as_view(), name='purchase-stock-product'),
     # Inventory analytics
     path('api/inventory/analytics/', InventoryAnalyticsView.as_view(), name='inventory-analytics'),

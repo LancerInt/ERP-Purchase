@@ -17,54 +17,10 @@ GLOBAL_ROLES = ['Office Manager', 'Purchase Coordinator']
 
 
 def _compute_on_hand(product_id, warehouse_id=None):
-    """Quick on-hand for a single product (optionally scoped to a warehouse)."""
-    from purchase.models import ReceiptLine
-    from inventory.models import OpeningStock, StockIssue, InventoryLedger
-
-    received = (
-        ReceiptLine.objects
-        .filter(is_active=True, product_id=product_id)
-        .exclude(receipt__approval_status='REJECTED')
-    )
-    if warehouse_id:
-        received = received.filter(receipt__warehouse_id=warehouse_id)
-    received_qty = received.aggregate(t=Sum('quantity_received'))['t'] or Decimal('0')
-
-    opening_qs = OpeningStock.objects.filter(product_id=product_id)
-    if warehouse_id:
-        opening_qs = opening_qs.filter(warehouse_id=warehouse_id)
-    opening_qty = Decimal('0')
-    seen = set()
-    for op in opening_qs.order_by('product_id', 'warehouse_id', '-as_of_date'):
-        key = (op.product_id, op.warehouse_id)
-        if key not in seen:
-            opening_qty += op.quantity or Decimal('0')
-            seen.add(key)
-
-    issue_qs = StockIssue.objects.filter(product_id=product_id)
-    if warehouse_id:
-        issue_qs = issue_qs.filter(warehouse_id=warehouse_id)
-    issued_qty = issue_qs.aggregate(t=Sum('quantity'))['t'] or Decimal('0')
-
-    ledger_qs = InventoryLedger.objects.filter(product_id=product_id, is_active=True)
-    if warehouse_id:
-        ledger_qs = ledger_qs.filter(warehouse_id=warehouse_id)
-    ledger_agg = ledger_qs.aggregate(
-        tin=Sum('quantity_in'), tout=Sum('quantity_out')
-    )
-    ledger_net = (ledger_agg['tin'] or Decimal('0')) - (ledger_agg['tout'] or Decimal('0'))
-
-    from purchase.models import VendorBillLine
-    bill_qs = (
-        VendorBillLine.objects
-        .filter(is_active=True, product_id=product_id, bill__receipt_advice__isnull=True)
-        .exclude(bill__status='CANCELLED')
-    )
-    if warehouse_id:
-        bill_qs = bill_qs.filter(bill__warehouse_id=warehouse_id)
-    bill_qty = bill_qs.aggregate(t=Sum('quantity'))['t'] or Decimal('0')
-
-    return opening_qty + received_qty + bill_qty - issued_qty + ledger_net
+    """On-hand for a single product (optionally scoped to a warehouse) — the same
+    number the Stock page shows (purchase.stock_engine)."""
+    from purchase.stock_calc import on_hand_total
+    return on_hand_total(product_id, warehouse_id)
 
 
 def check_low_stock(product_id, warehouse_id=None):

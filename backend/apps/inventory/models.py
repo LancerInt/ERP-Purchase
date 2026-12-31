@@ -373,14 +373,30 @@ class OpeningStock(BaseModel):
 
 
 class StockIssue(BaseModel):
-    """A quantity of a product ISSUED / USED / consumed out of stock, entered
-    manually on the Stock page. On-hand = Opening + Received − Σ(StockIssue).
-    One row per issue event (date + qty + optional note)."""
+    """A stock movement entered by hand on the Stock page (or the factory screen):
+    material USED in production, RETURNED to store, DAMAGED or SCRAPPED.
+    Return adds to stock; the other three take it out. One row per event
+    (date + qty + type + optional production reference / note).
+    The stock engine (purchase.stock_engine) counts only rows dated AFTER the
+    opening stock date of that product at that warehouse."""
+    USAGE, RETURN, DAMAGE, SCRAP = 'USAGE', 'RETURN', 'DAMAGE', 'SCRAP'
+    MOVEMENT_TYPE_CHOICES = (
+        (USAGE, _('Used')),
+        (RETURN, _('Returned to store')),
+        (DAMAGE, _('Damage')),
+        (SCRAP, _('Scrap')),
+    )
+    INWARD_TYPES = (RETURN,)
+    OUTWARD_TYPES = (USAGE, DAMAGE, SCRAP)
+
     product = models.ForeignKey('master.Product', on_delete=models.CASCADE, related_name='stock_issues')
     warehouse = models.ForeignKey('core.Warehouse', on_delete=models.SET_NULL, null=True, blank=True)
     issue_date = models.DateField(db_index=True)
+    movement_type = models.CharField(max_length=10, choices=MOVEMENT_TYPE_CHOICES, default=USAGE, db_index=True)
     quantity = models.DecimalField(max_digits=15, decimal_places=3, default=0)
     uom = models.CharField(max_length=10, blank=True, default='')
+    reference = models.CharField(max_length=100, blank=True, default='',
+                                 help_text='Production batch / work order the material went to or came back from.')
     note = models.CharField(max_length=255, blank=True, default='')
 
     class Meta:

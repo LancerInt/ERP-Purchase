@@ -12,6 +12,7 @@ Covers:
   * the API: PM + 'PCS' is accepted 201;
   * the API: PM + 'MT' + force_uom=true is accepted 201 (override).
 """
+import datetime
 from decimal import Decimal
 from unittest import mock
 
@@ -62,6 +63,11 @@ class IssueUomApiTests(TestCase):
         cls.product = Product.objects.create(
             product_name='Bag / Liner', sku_code='SKU-PM-TEST',
         )
+        # Stock to issue from: an issue larger than the stock in hand is refused
+        # (tested in test_stock_phase0); these tests are about the unit only.
+        from inventory.models import OpeningStock
+        OpeningStock.objects.create(product=cls.product, warehouse=None,
+                                    as_of_date=datetime.date(2026, 11, 1), quantity=Decimal('100'))
 
     def setUp(self):
         self.client = APIClient()

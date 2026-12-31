@@ -67,83 +67,31 @@ class InventoryAnalyticsView(APIView):
         last_month_start = (month_start - datetime.timedelta(days=1)).replace(day=1)
         slow_mover_cutoff = today - datetime.timedelta(days=30)
 
-        # ── Gather all product IDs with any stock activity ──
-        receipt_qs = ReceiptLine.objects.filter(is_active=True, product__isnull=False)
-        receipt_qs = receipt_qs.exclude(receipt__approval_status='REJECTED')
-        if company_id:
-            receipt_qs = receipt_qs.filter(receipt__warehouse__company_id=company_id)
-        if warehouse_id:
-            receipt_qs = receipt_qs.filter(receipt__warehouse_id=warehouse_id)
+        # ── On-hand: the same stock engine as the Stock page ──
+        # (opening cut-off, packing materials, returns / damage / scrap, transfers)
+        from purchase.stock_engine import compute_stock
+        stock = compute_stock(company_id=company_id, warehouse_id=warehouse_id)
+        oh_by_pid = {}
+        for (pid, _wh), b in stock.buckets.items():
+            oh_by_pid[pid] = oh_by_pid.get(pid, Decimal('0')) + b.on_hand
 
-        received_agg = dict(
-            receipt_qs
-            .values('product_id')
-            .annotate(total=Sum('quantity_received'))
-            .values_list('product_id', 'total')
-        )
-
-        # Bill-in (receipt-less bills)
-        bill_in_qs = (VendorBillLine.objects
-                      .filter(is_active=True, product__isnull=False,
-                              bill__receipt_advice__isnull=True)
-                      .exclude(bill__status='CANCELLED'))
-        if company_id:
-            bill_in_qs = bill_in_qs.filter(bill__warehouse__company_id=company_id)
-        if warehouse_id:
-            bill_in_qs = bill_in_qs.filter(bill__warehouse_id=warehouse_id)
-        bill_in_agg = dict(
-            bill_in_qs
-            .values('product_id')
-            .annotate(total=Sum('quantity'))
-            .values_list('product_id', 'total')
-        )
-
-        # Opening stock — use only the latest as_of_date per (product, warehouse)
-        opening_base = OpeningStock.objects.all()
-        if company_id:
-            opening_base = opening_base.filter(warehouse__company_id=company_id)
-        if warehouse_id:
-            opening_base = opening_base.filter(warehouse_id=warehouse_id)
-        # Get latest date per (product, warehouse) pair, then sum at that date
-        latest_per_pw = {}
-        for row in opening_base.values('product_id', 'warehouse_id').annotate(
-                latest=Max('as_of_date')):
-            latest_per_pw[(row['product_id'], row['warehouse_id'])] = row['latest']
-        opening_agg = {}
-        for (pid, wh_id), latest_dt in latest_per_pw.items():
-            qty = (opening_base
-                   .filter(product_id=pid, warehouse_id=wh_id, as_of_date=latest_dt)
-                   .aggregate(total=Sum('quantity'))['total'])
-            if qty:
-                opening_agg[pid] = opening_agg.get(pid, Decimal('0')) + qty
-
-        # Issues (used)
-        issue_qs = StockIssue.objects.all()
+        # Consumption figures (this month, trend, top issued, recent) count
+        # material USED only, not returns, damage or scrap.
+        issue_qs = StockIssue.objects.filter(movement_type=StockIssue.USAGE)
         if company_id:
             issue_qs = issue_qs.filter(warehouse__company_id=company_id)
         if warehouse_id:
             issue_qs = issue_qs.filter(warehouse_id=warehouse_id)
-        used_agg = dict(
-            issue_qs
-            .values('product_id')
-            .annotate(total=Sum('quantity'))
-            .values_list('product_id', 'total')
-        )
 
-        # Ledger net (transfers/shifting)
+        # Transfers / shifting (counts shown on the page)
         ledger_qs = InventoryLedger.objects.filter(is_active=True, product__isnull=False)
         if company_id:
             ledger_qs = ledger_qs.filter(warehouse__company_id=company_id)
         if warehouse_id:
             ledger_qs = ledger_qs.filter(warehouse_id=warehouse_id)
-        ledger_agg = {}
-        for row in (ledger_qs.values('product_id')
-                    .annotate(tin=Sum('quantity_in'), tout=Sum('quantity_out'))):
-            ledger_agg[row['product_id']] = (row['tin'] or Decimal('0')) - (row['tout'] or Decimal('0'))
 
         # All product IDs with stock activity
-        all_pids = (set(received_agg) | set(bill_in_agg) | set(opening_agg)
-                    | set(used_agg) | set(ledger_agg))
+        all_pids = set(oh_by_pid)
 
         # Category map + UOM map
         cat_map = _cat_map(all_pids)
@@ -162,11 +110,7 @@ class InventoryAnalyticsView(APIView):
             cat = cat_map.get(pid, '')
             if category_filter and cat != category_filter:
                 continue
-            opening = opening_agg.get(pid) or Decimal('0')
-            received = (received_agg.get(pid) or Decimal('0')) + (bill_in_agg.get(pid) or Decimal('0'))
-            used = used_agg.get(pid) or Decimal('0')
-            ledger_net = ledger_agg.get(pid, Decimal('0'))
-            on_hand = opening + received - used + ledger_net
+            on_hand = oh_by_pid.get(pid, Decimal('0'))
 
             p = prod_info.get(pid)
             rl = p.reorder_level if p else None
@@ -217,48 +161,10 @@ class InventoryAnalyticsView(APIView):
 
         # ── Stock by warehouse (on-hand per warehouse) ──
         # Build per-(product, warehouse) on-hand from opening/received/used/ledger
-        wh_product_oh = {}  # (wh_id, pid) → on_hand
-        # Opening per product × warehouse
-        for row in opening_base.values('product_id', 'warehouse_id').annotate(
-                latest=Max('as_of_date')):
-            pid, wh_id, latest_dt = row['product_id'], row['warehouse_id'], row['latest']
-            if not wh_id:
-                continue
-            qty = (opening_base.filter(product_id=pid, warehouse_id=wh_id,
-                                       as_of_date=latest_dt)
-                   .aggregate(t=Sum('quantity'))['t'] or Decimal('0'))
-            wh_product_oh[(wh_id, pid)] = wh_product_oh.get((wh_id, pid), Decimal('0')) + qty
-        # Received from receipts per warehouse
-        for row in receipt_qs.values('product_id', 'receipt__warehouse_id').annotate(
-                total=Sum('quantity_received')):
-            wh_id = row['receipt__warehouse_id']
+        wh_product_oh = {}  # (wh_id, pid) → on_hand, from the same stock engine
+        for (pid, wh_id), b in stock.buckets.items():
             if wh_id:
-                key = (wh_id, row['product_id'])
-                wh_product_oh[key] = wh_product_oh.get(key, Decimal('0')) + (row['total'] or Decimal('0'))
-        # Received from receipt-less bills per warehouse
-        for row in bill_in_qs.values('product_id', 'bill__warehouse_id').annotate(
-                total=Sum('quantity')):
-            wh_id = row['bill__warehouse_id']
-            if wh_id:
-                key = (wh_id, row['product_id'])
-                wh_product_oh[key] = wh_product_oh.get(key, Decimal('0')) + (row['total'] or Decimal('0'))
-        # Subtract issues per warehouse
-        issue_wh_qs = StockIssue.objects.all()
-        if company_id:
-            issue_wh_qs = issue_wh_qs.filter(warehouse__company_id=company_id)
-        if warehouse_id:
-            issue_wh_qs = issue_wh_qs.filter(warehouse_id=warehouse_id)
-        for row in issue_wh_qs.filter(warehouse__isnull=False).values(
-                'product_id', 'warehouse_id').annotate(total=Sum('quantity')):
-            key = (row['warehouse_id'], row['product_id'])
-            wh_product_oh[key] = wh_product_oh.get(key, Decimal('0')) - (row['total'] or Decimal('0'))
-        # Add ledger net per warehouse
-        for row in ledger_qs.filter(warehouse__isnull=False).values(
-                'product_id', 'warehouse_id').annotate(
-                tin=Sum('quantity_in'), tout=Sum('quantity_out')):
-            net = (row['tin'] or Decimal('0')) - (row['tout'] or Decimal('0'))
-            key = (row['warehouse_id'], row['product_id'])
-            wh_product_oh[key] = wh_product_oh.get(key, Decimal('0')) + net
+                wh_product_oh[(wh_id, pid)] = b.on_hand
 
         # Aggregate to warehouse level by RM/PM
         wh_data = {}

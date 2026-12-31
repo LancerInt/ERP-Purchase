@@ -1,5 +1,7 @@
-// Stock — on-hand qty per product. Stock = opening balance + receipts up to the
-// selected period's end, so picking a past period recomputes stock dynamically.
+// Stock — on-hand qty per product x warehouse, as at the selected period's end.
+// Stock = opening + receipts (incl. packing materials) + returns − used −
+// damage/scrap ± transfers, counting only movements after the opening date
+// (worked out on the server by purchase/stock_engine.py).
 // Uses the shared DataTable (same look as the Bills page) + the standard
 // compact header, period filter and global company filter.
 import { useState, useEffect, useCallback } from 'react';
@@ -13,6 +15,7 @@ import { PeriodNavigator, usePeriodFilter, todayISO } from '@/components/common/
 import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import apiClient from '../../../utils/api.js';
 import { categoryChipCls } from '../../../utils/constants.js';
+import StockMovementModal from './StockMovementModal.jsx';
 
 const fmtQty = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 
@@ -89,6 +92,7 @@ export default function Stock() {
     try {
       await apiClient.post('/api/purchase/stock/', {
         product: edit.product_id, quantity: edit.qty, as_of_date: edit.date, uom: edit.uom || '',
+        warehouse: edit.warehouse_id || null,
       });
       toast.success('Opening stock saved.');
       setEdit(null);
@@ -112,20 +116,25 @@ export default function Stock() {
     }
   };
 
-  const saveIssue = async (e) => {
-    e.preventDefault();
-    try {
-      await apiClient.post('/api/purchase/stock/', {
-        action: 'issue', product: issue.product_id, quantity: issue.qty,
-        issue_date: issue.date, uom: issue.uom || '', note: issue.note || '',
-      });
-      toast.success('Stock usage recorded.');
-      setIssue(null);
-      load();
-    } catch (err) {
-      toast.error(err.response?.data?.detail || 'Could not record stock usage.');
+  // One product's stock per warehouse, from the rows on screen (a warehouse
+  // can span several godown rows; its figures add up across them).
+  const warehousesFor = (productId) => {
+    const m = new Map();
+    for (const r of rows) {
+      if (r.product_id !== productId) continue;
+      const k = r.warehouse_id || '';
+      const cur = m.get(k) || { id: k, name: r.warehouse || '', on_hand: 0, opening_date: '' };
+      cur.on_hand += Number(r.on_hand || 0);
+      if (r.opening_date) cur.opening_date = r.opening_date;
+      m.set(k, cur);
     }
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
   };
+  const openMovement = (row) => setIssue({
+    product_id: row.product_id, product: row.product, uom: row.uom,
+    warehouses: warehousesFor(row.product_id), warehouse_id: row.warehouse_id || '',
+    date: asOf && asOf < todayISO() ? asOf : todayISO(),
+  });
 
   const columns = [
     { key: 'product', label: 'Product', sortable: true,
@@ -147,8 +156,12 @@ export default function Stock() {
       render: (v) => Number(v) ? fmtQty(v) : '—' },
     { key: 'received', label: 'Received', sortable: true, align: 'right',
       render: (v) => fmtQty(v) },
+    { key: 'returned', label: 'Returned', sortable: true, align: 'right',
+      render: (v) => Number(v) ? <span className="text-teal-700">{fmtQty(v)}</span> : '—' },
     { key: 'used', label: 'Used', sortable: true, align: 'right',
       render: (v) => Number(v) ? <span className="text-rose-600">{fmtQty(v)}</span> : '—' },
+    { key: 'damaged', label: 'Damage / Scrap', sortable: true, align: 'right',
+      render: (v) => Number(v) ? <span className="text-amber-700">{fmtQty(v)}</span> : '—' },
     { key: 'on_hand', label: 'On Hand', sortable: true, align: 'right',
       render: (v, row) => {
         const s = row.stock_status;
@@ -170,14 +183,14 @@ export default function Stock() {
     { key: '_edit', label: '', sortable: false, align: 'right',
       render: (_v, row) => (
         <div className="flex items-center justify-end gap-2">
-          <button title="Record stock used / issued"
-            onClick={(e) => { e.stopPropagation(); setIssue({ product_id: row.product_id, product: row.product, uom: row.uom, qty: '', date: asOf || todayISO(), note: '' }); }}
+          <button title="Record used / returned / damage / scrap"
+            onClick={(e) => { e.stopPropagation(); openMovement(row); }}
             className="text-slate-400 hover:text-rose-600"><MinusCircle size={14} /></button>
           <button title="Set reorder level"
             onClick={(e) => { e.stopPropagation(); setReorder({ product_id: row.product_id, product: row.product, level: row.reorder_level || '' }); }}
             className={`hover:text-amber-600 ${row.reorder_level ? 'text-amber-500' : 'text-slate-400'}`}><AlertTriangle size={14} /></button>
           <button title="Set opening stock"
-            onClick={(e) => { e.stopPropagation(); setEdit({ product_id: row.product_id, product: row.product, uom: row.uom, qty: row.opening || '', date: asOf || todayISO() }); }}
+            onClick={(e) => { e.stopPropagation(); setEdit({ product_id: row.product_id, product: row.product, uom: row.uom, knownUom: !!row.uom, qty: Number(row.opening) ? row.opening : '', date: row.opening_date || asOf || todayISO(), warehouse_id: row.warehouse_id || '', warehouse: row.warehouse || '' }); }}
             className="text-slate-400 hover:text-indigo-600"><Pencil size={14} /></button>
         </div>
       ) },
@@ -236,7 +249,11 @@ export default function Stock() {
               <h3 className="font-semibold text-slate-800">Opening Stock</h3>
               <button type="button" onClick={() => setEdit(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
             </div>
-            <p className="text-sm text-slate-500 mb-4">{edit.product}</p>
+            <p className="text-sm text-slate-500 mb-1">{edit.product}</p>
+            <p className="text-xs text-slate-500 mb-3">{edit.warehouse ? <>Warehouse: <span className="font-medium text-slate-700">{edit.warehouse}</span></> : 'No warehouse'}</p>
+            <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 mb-3">
+              Opening = the counted stock at the <b>end</b> of this day. Receipts and usage are counted from the next day, so nothing is counted twice.
+            </p>
             <label className="block text-xs font-medium text-slate-600 mb-1">As of date</label>
             <input type="date" required value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value })}
               className="w-full h-10 px-3 mb-3 rounded-lg border border-slate-300 text-sm" />
@@ -248,8 +265,13 @@ export default function Stock() {
               </div>
               <div className="w-24">
                 <label className="block text-xs font-medium text-slate-600 mb-1">UOM</label>
-                <input type="text" value={edit.uom || ''} onChange={(e) => setEdit({ ...edit, uom: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase" placeholder="KG" />
+                {edit.knownUom ? (
+                  <span className="flex items-center h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700"
+                    title="The item's unit">{String(edit.uom).toUpperCase()}</span>
+                ) : (
+                  <input type="text" value={edit.uom || ''} onChange={(e) => setEdit({ ...edit, uom: e.target.value })}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase" placeholder="PCS" />
+                )}
               </div>
             </div>
             <div className="flex justify-end gap-2">
@@ -261,37 +283,16 @@ export default function Stock() {
       )}
 
       {issue && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIssue(null)}>
-          <form onClick={(e) => e.stopPropagation()} onSubmit={saveIssue} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-slate-800">Record stock used</h3>
-              <button type="button" onClick={() => setIssue(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
-            </div>
-            <p className="text-sm text-slate-500 mb-4">{issue.product}</p>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Date used</label>
-            <input type="date" required value={issue.date} onChange={(e) => setIssue({ ...issue, date: e.target.value })}
-              className="w-full h-10 px-3 mb-3 rounded-lg border border-slate-300 text-sm" />
-            <div className="flex gap-2 mb-3">
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-slate-600 mb-1">Quantity used</label>
-                <input type="number" step="any" min="0" required value={issue.qty} onChange={(e) => setIssue({ ...issue, qty: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" placeholder="0" />
-              </div>
-              <div className="w-24">
-                <label className="block text-xs font-medium text-slate-600 mb-1">UOM</label>
-                <input type="text" value={issue.uom || ''} onChange={(e) => setIssue({ ...issue, uom: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase" placeholder="MT" />
-              </div>
-            </div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Note <span className="text-slate-400">(optional)</span></label>
-            <input type="text" value={issue.note} onChange={(e) => setIssue({ ...issue, note: e.target.value })}
-              className="w-full h-10 px-3 mb-4 rounded-lg border border-slate-300 text-sm" placeholder="e.g. issued to production" />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setIssue(null)} className="px-3 h-9 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-              <button type="submit" className="px-4 h-9 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700">Record usage</button>
-            </div>
-          </form>
-        </div>
+        <StockMovementModal
+          productId={issue.product_id}
+          productName={issue.product}
+          uom={issue.uom}
+          warehouses={issue.warehouses}
+          defaultWarehouseId={issue.warehouse_id}
+          defaultDate={issue.date}
+          onClose={() => setIssue(null)}
+          onSaved={() => { setIssue(null); load(); }}
+        />
       )}
       {reorder && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setReorder(null)}>

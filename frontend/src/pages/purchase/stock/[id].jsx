@@ -1,18 +1,19 @@
-// Stock → product movement history: opening stock + each receipt (in) and each
-// issue/used (out), with a running balance that builds this product's on-hand.
+// Stock → product movement history: the latest opening per warehouse, then each
+// receipt (incl. packing materials), return (in) and each use / damage / scrap
+// (out) after it, with a running balance that builds this product's on-hand.
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { MinusCircle, X } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { MinusCircle } from 'lucide-react';
 import MainLayout from '../../../components/layout/MainLayout';
 import PageHeader from '../../../components/common/PageHeader';
 import DataTable from '../../../components/common/DataTable';
 import { useGlobalCompany } from '../../../hooks/useGlobalCompany.js';
 import apiClient from '../../../utils/api.js';
+import StockMovementModal from './StockMovementModal.jsx';
 
 const fmtQty = (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export default function StockProductDetail() {
   const { id } = useParams();
@@ -20,7 +21,7 @@ export default function StockProductDetail() {
   const { company } = useGlobalCompany();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [issue, setIssue] = useState(null);   // { qty, date, note }
+  const [issue, setIssue] = useState(null);   // movement box open?
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,26 +41,18 @@ export default function StockProductDetail() {
 
   useEffect(() => { load(); }, [load]);
 
-  const saveIssue = async (e) => {
-    e.preventDefault();
-    try {
-      await apiClient.post('/api/purchase/stock/', {
-        action: 'issue', product: id, quantity: issue.qty,
-        issue_date: issue.date, uom: issue.uom || '', note: issue.note || '',
-      });
-      toast.success('Stock usage recorded.');
-      setIssue(null);
-      load();
-    } catch (err) {
-      toast.error(err.response?.data?.detail || 'Could not record stock usage.');
-    }
-  };
+  const warehouses = (data?.by_warehouse || []).map((w) => ({
+    id: w.warehouse_id, name: w.warehouse, on_hand: Number(w.on_hand || 0), opening_date: w.opening_date,
+  }));
 
   const TYPE_CLS = {
     'Opening Stock': 'bg-slate-50 text-slate-600 border-slate-200',
     'Receipt': 'bg-emerald-50 text-emerald-700 border-emerald-200',
     'Bill': 'bg-sky-50 text-sky-700 border-sky-200',
     'Issued': 'bg-rose-50 text-rose-700 border-rose-200',
+    'Returned': 'bg-teal-50 text-teal-700 border-teal-200',
+    'Damage': 'bg-amber-50 text-amber-700 border-amber-200',
+    'Scrap': 'bg-slate-100 text-slate-700 border-slate-300',
     'Transfer In': 'bg-teal-50 text-teal-700 border-teal-200',
     'Transfer Out': 'bg-orange-50 text-orange-700 border-orange-200',
     'Shifting In': 'bg-cyan-50 text-cyan-700 border-cyan-200',
@@ -101,10 +94,11 @@ export default function StockProductDetail() {
           { label: data?.product || 'Product' },
         ]}
         actions={{ right: (
-          <button type="button"
-            onClick={() => setIssue({ qty: '', date: todayISO(), uom: defaultUom, note: '' })}
-            className="inline-flex items-center gap-2 px-3 h-9 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700">
-            <MinusCircle size={16} /> Record usage
+          <button type="button" disabled={!warehouses.length}
+            title={warehouses.length ? 'Record used / returned / damage / scrap' : 'No stock at any warehouse yet'}
+            onClick={() => setIssue(true)}
+            className="inline-flex items-center gap-2 px-3 h-9 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 disabled:opacity-50">
+            <MinusCircle size={16} /> Record movement
           </button>
         ) }}
       />
@@ -117,6 +111,11 @@ export default function StockProductDetail() {
           <span className={`inline-block text-[10px] font-semibold rounded px-1.5 py-0.5 border ${data.is_used ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
             {data.is_used ? 'Used' : 'Unused'}
           </span>
+          {warehouses.length > 1 && warehouses.map((w) => (
+            <span key={w.id || 'none'} className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 whitespace-nowrap">
+              {w.name || 'No warehouse'}: <span className="font-semibold text-slate-700">{fmtQty(w.on_hand)}</span>
+            </span>
+          ))}
         </div>
       )}
 
@@ -132,37 +131,16 @@ export default function StockProductDetail() {
       />
 
       {issue && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIssue(null)}>
-          <form onClick={(e) => e.stopPropagation()} onSubmit={saveIssue} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-slate-800">Record stock used</h3>
-              <button type="button" onClick={() => setIssue(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
-            </div>
-            <p className="text-sm text-slate-500 mb-4">{data?.product}</p>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Date used</label>
-            <input type="date" required value={issue.date} onChange={(e) => setIssue({ ...issue, date: e.target.value })}
-              className="w-full h-10 px-3 mb-3 rounded-lg border border-slate-300 text-sm" />
-            <div className="flex gap-2 mb-3">
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-slate-600 mb-1">Quantity used</label>
-                <input type="number" step="any" min="0" required value={issue.qty} onChange={(e) => setIssue({ ...issue, qty: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" placeholder="0" />
-              </div>
-              <div className="w-24">
-                <label className="block text-xs font-medium text-slate-600 mb-1">UOM</label>
-                <input type="text" value={issue.uom} onChange={(e) => setIssue({ ...issue, uom: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase" placeholder="MT" />
-              </div>
-            </div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Note <span className="text-slate-400">(optional)</span></label>
-            <input type="text" value={issue.note} onChange={(e) => setIssue({ ...issue, note: e.target.value })}
-              className="w-full h-10 px-3 mb-4 rounded-lg border border-slate-300 text-sm" placeholder="e.g. issued to production" />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setIssue(null)} className="px-3 h-9 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-              <button type="submit" className="px-4 h-9 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700">Record usage</button>
-            </div>
-          </form>
-        </div>
+        <StockMovementModal
+          productId={id}
+          productName={data?.product}
+          uom={data?.uom || defaultUom}
+          warehouses={warehouses}
+          defaultWarehouseId={(warehouses.find((w) => w.id) || warehouses[0])?.id || ''}
+          defaultDate={todayISO()}
+          onClose={() => setIssue(null)}
+          onSaved={() => { setIssue(null); load(); }}
+        />
       )}
     </MainLayout>
   );

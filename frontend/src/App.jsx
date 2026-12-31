@@ -149,6 +149,7 @@ const PurchaseDashboard = lazy(() => import('./pages/purchase/workspace/index.js
 const PurchaseDashboardOverview = lazy(() => import('./pages/purchase/overview/index.jsx'));
 const PurchaseStock = lazy(() => import('./pages/purchase/stock/index.jsx'));
 const PurchaseStockDetail = lazy(() => import('./pages/purchase/stock/[id].jsx'));
+const DailyStockEntry = lazy(() => import('./pages/inventory/daily-entry/index.jsx'));
 const PurchaseTdsSummary = lazy(() => import('./pages/purchase/tds/index.jsx'));
 const PurchaseTdsReconcile = lazy(() => import('./pages/purchase/tds-reconcile/index.jsx'));
 const VendorCustomerReport = lazy(() => import('./pages/reports/vendor-customer/index.jsx'));
@@ -610,6 +611,7 @@ function App() {
           <Route path="/purchase/overview" element={<ProtectedRoute module="Purchase Dashboard"><PurchaseDashboardOverview /></ProtectedRoute>} />
           <Route path="/purchase/stock" element={<ProtectedRoute module="Stock"><PurchaseStock /></ProtectedRoute>} />
           <Route path="/purchase/stock/:id" element={<ProtectedRoute module="Stock"><PurchaseStockDetail /></ProtectedRoute>} />
+          <Route path="/inventory/daily-entry" element={<ProtectedRoute module="Stock"><DailyStockEntry /></ProtectedRoute>} />
           <Route path="/purchase/tds" element={<ProtectedRoute module="TDS Summary"><PurchaseTdsSummary /></ProtectedRoute>} />
           <Route path="/purchase/tds-reconcile" element={<ProtectedRoute module="TDS Reconciliation"><PurchaseTdsReconcile /></ProtectedRoute>} />
           <Route path="/purchase/analytics" element={<ProtectedRoute module="Purchase Dashboard"><PurchaseDashboard /></ProtectedRoute>} />
