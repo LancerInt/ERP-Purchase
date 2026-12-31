@@ -448,7 +448,7 @@ class StockProductView(APIView):
 
         # Receipt lines for this product.
         rlq = (ReceiptLine.objects.filter(product_id=product_id, is_active=True)
-               .exclude(receipt__approval_status='REJECTED')
+               .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED')
                .select_related('receipt', 'receipt__vendor', 'receipt__warehouse', 'godown_location'))
         if company_id:
             rlq = rlq.filter(receipt__warehouse__company_id=company_id)
@@ -473,7 +473,7 @@ class StockProductView(APIView):
         # Packing materials received on receipts (containers, caps, labels ...).
         from .models import PackingMaterialLine
         pmq = (PackingMaterialLine.objects.filter(packaging_sku_id=product_id, is_active=True)
-               .exclude(receipt__approval_status='REJECTED')
+               .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED')
                .select_related('receipt', 'receipt__vendor', 'receipt__warehouse', 'godown_location'))
         if company_id:
             pmq = pmq.filter(receipt__warehouse__company_id=company_id)
@@ -502,7 +502,7 @@ class StockProductView(APIView):
         # the receipt above already counted them (no double count).
         from .models import VendorBillLine as _VBL
         blq = (_VBL.objects.filter(product_id=product_id, is_active=True,
-                                   bill__receipt_advice__isnull=True)
+                                   bill__receipt_advice__isnull=True, bill__is_active=True)
                .exclude(bill__status='CANCELLED')
                .select_related('bill', 'bill__vendor', 'bill__warehouse'))
         if company_id:

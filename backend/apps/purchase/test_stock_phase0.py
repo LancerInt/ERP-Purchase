@@ -143,6 +143,33 @@ class CutoffAndPackingTests(Phase0Base):
         self.assertEqual(top.get('Container Naga 100 ml'), page)
 
 
+class DeletedDocumentsTests(Phase0Base):
+    """Live, 31-12-2026: BMS caps showed 24,750 while active receipts held 8,250.
+    Deleting a receipt hides the header only; its lines stay is_active=True."""
+
+    def test_deleted_receipt_and_bill_never_count_anywhere(self):
+        from purchase.models import VendorBill, VendorBillLine
+        dup = ReceiptAdvice.objects.create(warehouse=self.wh, vendor=self.vendor)
+        PackingMaterialLine.objects.create(receipt=dup, packaging_sku=self.cap, quantity=D('8250'), uom='NOS')
+        ReceiptLine.objects.create(receipt=dup, product=self.rm, line_no=1, quantity_received=D('999'), uom='LTR')
+        ReceiptAdvice.objects.filter(pk=dup.pk).update(receipt_date=at(AFTER), is_active=False)   # deleted duplicate
+        bill = VendorBill.objects.create(vendor=self.vendor, warehouse=self.wh, bill_date=AFTER, status='OPEN',
+                                         subtotal=D('0'), total_amount=D('0'), purchase_category='PACKING')
+        VendorBillLine.objects.create(bill=bill, product=self.cap, quantity=D('777'), uom='NOS')
+        VendorBill.objects.filter(pk=bill.pk).update(is_active=False)                            # deleted bill
+
+        caps = self.line('BMS Measuring Cap')
+        self.assertEqual((caps['received'], caps['on_hand']), (D('8250'), D('8250')))   # not 16,500 / 17,277
+        self.assertEqual(self.line('Methanol')['received'], D('40'))                    # goods line too
+        self.assertEqual(D(on_hand_by_product(self.wh.id)[str(self.cap.id)]), D('8250'))
+        self.assertEqual(_compute_on_hand(self.cap.id, self.wh.id), D('8250'))
+        hist = self.client.get(f'/api/purchase/stock/{self.cap.id}/').data
+        self.assertEqual(D(hist['on_hand']), D('8250'))
+        self.assertEqual(len([m for m in hist['moves'] if m['type'] in ('Receipt', 'Bill')]), 1)
+        # Issuing is checked against the same number.
+        self.assertEqual(self.issue(self.cap, 8251, TODAY).status_code, 400)
+
+
 class PreviewCommandTests(Phase0Base):
     def test_preview_explains_changes_and_writes_nothing(self):
         from io import StringIO

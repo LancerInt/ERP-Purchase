@@ -68,7 +68,8 @@ def packing_received(company_id=None, warehouse_id=None):
     """Packing materials on receipts per (product, warehouse) — never counted before."""
     from django.db.models.functions import Coalesce
     from purchase.models import PackingMaterialLine
-    qs = PackingMaterialLine.objects.filter(is_active=True).exclude(receipt__approval_status='REJECTED')
+    qs = (PackingMaterialLine.objects.filter(is_active=True, receipt__is_active=True)
+          .exclude(receipt__approval_status='REJECTED'))
     if warehouse_id:
         qs = qs.filter(receipt__warehouse_id=warehouse_id)
     if company_id:

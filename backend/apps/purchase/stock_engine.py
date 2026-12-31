@@ -25,8 +25,10 @@ product's company-wide count: it keeps its own warehouse-less bucket, and its
 date is also the cut-off for that product's warehouses that have no opening of
 their own, so receipts before it are not counted twice.
 
-A rejected receipt and a cancelled bill never count. A draft receipt counts
-(same rule as before).
+A rejected receipt and a cancelled bill never count, nor does a DELETED
+receipt or bill (deleting only hides the header, is_active=False; its lines
+stay active, so the header is checked). A draft receipt counts (same rule
+as before).
 """
 import datetime
 from collections import Counter, defaultdict
@@ -148,9 +150,9 @@ def compute_stock(*, company_id=None, warehouse_id=None, godown_id=None, product
     gd_rows = defaultdict(lambda: {'qty': ZERO, 'receipts': set()})
 
     rq = scope(ReceiptLine.objects.filter(is_active=True, product__isnull=False)
-               .exclude(receipt__approval_status='REJECTED'), wh_field='receipt__warehouse')
+               .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED'), wh_field='receipt__warehouse')
     pq = scope(PackingMaterialLine.objects.filter(is_active=True)
-               .exclude(receipt__approval_status='REJECTED'),
+               .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED'),
                wh_field='receipt__warehouse', prod_field='packaging_sku')
     if as_of:
         rq = rq.filter(receipt__receipt_date__date__lte=as_of)
@@ -191,7 +193,7 @@ def compute_stock(*, company_id=None, warehouse_id=None, godown_id=None, product
 
     # ── Receipt-less bills (a bill linked to a receipt is carried by it) ───
     bq = scope(VendorBillLine.objects.filter(is_active=True, product__isnull=False,
-                                             bill__receipt_advice__isnull=True)
+                                             bill__receipt_advice__isnull=True, bill__is_active=True)
                .exclude(bill__status='CANCELLED'), wh_field='bill__warehouse')
     if as_of:
         bq = bq.filter(bill__bill_date__lte=as_of)
@@ -267,15 +269,15 @@ def dated_changes(product_id, warehouse_id):
 
     wh = {'receipt__warehouse_id': warehouse_id}
     for d, q in (ReceiptLine.objects.filter(is_active=True, product_id=product_id, **wh)
-                 .exclude(receipt__approval_status='REJECTED')
+                 .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED')
                  .values_list(TruncDate('receipt__receipt_date'), 'quantity_received')):
         add(d, q or ZERO)
     for d, q, nq in (PackingMaterialLine.objects.filter(is_active=True, packaging_sku_id=product_id, **wh)
-                     .exclude(receipt__approval_status='REJECTED')
+                     .filter(receipt__is_active=True).exclude(receipt__approval_status='REJECTED')
                      .values_list(TruncDate('receipt__receipt_date'), 'quantity', 'net_quantity')):
         add(d, (nq if nq is not None else q) or ZERO)
     for d, q in (VendorBillLine.objects.filter(is_active=True, product_id=product_id,
-                                               bill__receipt_advice__isnull=True, bill__warehouse_id=warehouse_id)
+                                               bill__receipt_advice__isnull=True, bill__is_active=True, bill__warehouse_id=warehouse_id)
                  .exclude(bill__status='CANCELLED').values_list('bill__bill_date', 'quantity')):
         add(d, q or ZERO)
     for d, t, q in (StockIssue.objects.filter(product_id=product_id, warehouse_id=warehouse_id)
